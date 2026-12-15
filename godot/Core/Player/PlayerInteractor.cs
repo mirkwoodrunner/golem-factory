@@ -782,14 +782,14 @@ namespace GolemFactory.Player
             }
 
             Vector3 at = BenchPosition(bench);
-            Popup(at, YieldPopupText.Gain(recipe.outputItemType, recipe.outputQuantity * batches),
+            Popup(at, YieldPopupText.IntoPack(recipe.outputItemType, recipe.outputQuantity * batches, Pack),
                 InteractionPopupKind.Gain);
 
             // The byproduct gets its own line rather than sharing one: a different good arriving
             // in the same stockpile, and R4's Slag is the case the player most needs told plainly.
             if (recipe.HasByproduct)
             {
-                Popup(at, YieldPopupText.Gain(recipe.byproductItemType, recipe.byproductQuantity * batches),
+                Popup(at, YieldPopupText.IntoPack(recipe.byproductItemType, recipe.byproductQuantity * batches, Pack),
                     InteractionPopupKind.Refused, SecondaryPopupHeight);
             }
         }
@@ -1202,7 +1202,8 @@ namespace GolemFactory.Player
 
             LastStatusMessage = "Collected " + CrateTransfer.Describe(moved) + ".";
             Collected?.Invoke();
-            Popup(at, string.Join("  ", moved.Select(r => YieldPopupText.Gain(r.ItemType, r.Moved))), InteractionPopupKind.Gain);
+            // A good a line: with the pack's counts, several goods no longer fit across.
+            Popup(at, string.Join("\n", moved.Select(r => YieldPopupText.IntoPack(r.ItemType, r.Moved, Pack))), InteractionPopupKind.Gain);
             return true;
         }
 
@@ -1486,7 +1487,7 @@ namespace GolemFactory.Player
             _stockpile.Deposit(_stockpileBufferId, ItemType.Coke, amount);
             LastStatusMessage = "Took " + amount + " Coke from " + boiler.CokeHolderInSentence + ".";
             Collected?.Invoke();
-            Popup(at, YieldPopupText.Gain(ItemType.Coke, amount), InteractionPopupKind.Gain);
+            Popup(at, YieldPopupText.IntoPack(ItemType.Coke, amount, Pack), InteractionPopupKind.Gain);
             return true;
         }
 
@@ -1578,7 +1579,7 @@ namespace GolemFactory.Player
             _stockpile?.Deposit(_stockpileBufferId, item.ItemType);
 
             LastStatusMessage = $"Harvested {item.ItemType}.";
-            Popup(marker.Position, YieldPopupText.Gain(item.ItemType, 1), InteractionPopupKind.Gain);
+            Popup(marker.Position, YieldPopupText.IntoPack(item.ItemType, 1, Pack), InteractionPopupKind.Gain);
             return true;
         }
 

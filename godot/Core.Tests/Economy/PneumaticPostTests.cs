@@ -250,7 +250,7 @@ namespace GolemFactory.Tests.EditMode
             {
                 SandboxWorld world = Compose();
                 PlacePost(world, new Vector2Int(4, 4));
-                PlacePost(world, new Vector2Int(8, 8)).SetFilter(ItemType.Coke);
+                PlacePost(world, new Vector2Int(8, 8)).SetLabels(ItemType.Coke);
                 world.Buffers.Deposit(SandboxWorld.PostBufferId, ItemType.Scrap, 150);
                 world.Buffers.Deposit(SandboxWorld.PostBufferId, ItemType.Coke, 7);
                 world.SaveTo(path);
@@ -267,7 +267,7 @@ namespace GolemFactory.Tests.EditMode
                     .Where(c => c != null && !c.OwnsBuffer).ToList();
                 Assert.AreEqual(2, crates.Count, "both Post crates rebuilt");
                 Assert.IsTrue(crates.All(c => c.Buffer == crates[0].Buffer), "onto the one store");
-                Assert.AreEqual(ItemType.Coke, crates.Single(c => c.FilterItemType != null).FilterItemType, "the label kept");
+                Assert.AreEqual(ItemType.Coke, crates.Single(c => c.Labels.Count > 0).Labels.Single(), "the label kept");
 
                 world.SaveTo(path);
                 world.LoadFrom(path);

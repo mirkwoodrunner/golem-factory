@@ -132,7 +132,7 @@ namespace GolemFactory.Save
                 var depot = building.GetPart<GolemFactory.Buildings.PlaceableDepot>();
                 if (depot != null)
                 {
-                    entry.depotFilterItemType = depot.FilterItemType;
+                    entry.depotLabels = depot.Labels.ToList();
                 }
 
                 var crate = building.GetPart<GolemFactory.Buildings.ICrate>();
@@ -519,13 +519,13 @@ namespace GolemFactory.Save
                 boiler.Boiler.SetCoke(entry.cokeStock);
             }
 
-            // SetFilter, not a bare field write: the rebuilder has already placed this depot and
+            // SetLabels, not a bare field write: the rebuilder has already placed this depot and
             // published an UNFILTERED endpoint on its cell, so the label has to re-register the
-            // tile to mean anything. That is exactly why PlaceableDepot.SetFilter re-publishes.
+            // tile to mean anything. That is exactly why PlaceableDepot.SetLabels re-publishes.
             var depot = building.GetPart<GolemFactory.Buildings.PlaceableDepot>();
             if (depot != null)
             {
-                depot.SetFilter(entry.depotFilterItemType);
+                depot.SetLabels(entry.depotLabels?.ToArray() ?? new[] { entry.depotFilterItemType });
             }
 
             // After the label, into the crate the rebuild just made empty, without a clamp. A save

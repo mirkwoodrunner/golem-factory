@@ -1,18 +1,18 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace GolemFactory.Economy
 {
     /// <summary>
-    /// What a depot's <c>[E]</c> key cycles through: the short, live list of labels a crate can
-    /// wear right now.
+    /// The goods a crate's label can name right now: the short, live list its picker offers, each
+    /// ticked or not (docs/inventory-screens-design.md §10; a label was one good, cycled with
+    /// <c>[E]</c>, before).
     ///
     /// <para>
-    /// <b>Why the list is dynamic rather than the whole roster.</b> There are 24 goods in §5.1.
-    /// Cycling all of them one key press at a time is not a control scheme, it is a punishment,
-    /// and 20 of the entries would be for goods the player has never seen. The cycle is instead
-    /// built from what the stockpile has actually handled: you can only label a crate for
-    /// something that has been in it. Four to eight entries a few minutes into a game, growing
-    /// with the factory, which is the scale that makes one key work.
+    /// <b>Why the list is dynamic rather than the whole roster.</b> There are 24 goods in §5.1, and
+    /// early on 20 of the entries would be for goods the player has never seen. The list is
+    /// instead built from what the factory has actually made: four to eight entries a few minutes
+    /// into a game, growing with the factory.
     /// </para>
     ///
     /// <para>
@@ -25,8 +25,7 @@ namespace GolemFactory.Economy
     {
         /// <summary>
         /// The "accepts anything" entry. <c>null</c> rather than a magic string, because it is
-        /// the same value <c>PlaceableDepot.FilterItemType</c> holds when unset -- so a depot
-        /// authored before filters existed already reads as this, and no migration is needed.
+        /// what an unset one-good field held: the picker's first entry, which takes every label off.
         /// </summary>
         public const string AnyGoods = null;
 
@@ -34,24 +33,23 @@ namespace GolemFactory.Economy
         public const string AnyGoodsLabel = "any goods";
 
         /// <summary>
-        /// The options this depot can cycle through, in order.
+        /// The options this depot's picker offers, in order.
         ///
         /// <para>
-        /// Always leads with <see cref="AnyGoods"/>, so one more press always gets back to the
-        /// default from anywhere in the list. Then every type in <paramref name="knownTypes"/>
+        /// Always leads with <see cref="AnyGoods"/>, the way back to the default. Then every type in <paramref name="knownTypes"/>
         /// in <see cref="ItemTiers.CanonicalOrder"/>, deduplicated. Then
-        /// <paramref name="currentFilter"/> if it is not already present.
+        /// <paramref name="current"/>, any not already present.
         /// </para>
         ///
         /// <para>
         /// THAT LAST RULE IS THE ONE THAT MATTERS. A depot filtered for Iron Plate whose last
         /// Plate has just been consumed would otherwise find its own setting missing from its own
-        /// cycle, and the next press would silently retune it to something else. A label stays on
+        /// list, with no way to untick it. A label stays on
         /// the crate until the player takes it off.
         /// </para>
         /// </summary>
         public static IReadOnlyList<string> BuildCycle(
-            IEnumerable<string> knownTypes, string currentFilter)
+            IEnumerable<string> knownTypes, params string[] current)
         {
             var options = new List<string> { AnyGoods };
             var seen = new HashSet<string>();
@@ -67,9 +65,12 @@ namespace GolemFactory.Economy
                 }
             }
 
-            if (!string.IsNullOrEmpty(currentFilter) && seen.Add(currentFilter))
+            foreach (string label in current ?? System.Array.Empty<string>())
             {
-                options.Add(currentFilter);
+                if (!string.IsNullOrEmpty(label) && seen.Add(label))
+                {
+                    options.Add(label);
+                }
             }
 
             // Sorted AFTER collection rather than inserted in order, so the caller may hand over
@@ -87,6 +88,32 @@ namespace GolemFactory.Economy
             string.IsNullOrEmpty(filterItemType)
                 ? AnyGoodsLabel
                 : ItemTiers.DisplayName(filterItemType);
+
+        /// <summary>
+        /// A crate's whole label: "any goods", "Copper Ore", "Scrap, Coke", or for more than three
+        /// "Scrap, Coke and 4 more".
+        /// </summary>
+        public static string DescribeAll(IReadOnlyList<string> labels)
+        {
+            if (labels == null || labels.Count == 0)
+            {
+                return AnyGoodsLabel;
+            }
+            int named = labels.Count <= 3 ? labels.Count : 2;
+            string text = string.Join(", ", labels.Take(named).Select(ItemTiers.DisplayName));
+            return named == labels.Count ? text : text + " and " + (labels.Count - named) + " more";
+        }
+
+        /// <summary>
+        /// Labels as a crate keeps them: each good once, in tier order, with no blanks. Empty
+        /// means any goods, so two crates labelled in a different order read and hand out alike.
+        /// </summary>
+        public static IReadOnlyList<string> Normalise(IEnumerable<string> goods)
+        {
+            List<string> labels = (goods ?? System.Array.Empty<string>()).Where(g => !string.IsNullOrEmpty(g)).Distinct().ToList();
+            labels.Sort(CanonicalComparer.Instance);
+            return labels.AsReadOnly();
+        }
 
         /// <summary>
         /// Whether two filter values mean the same thing. Null and empty both mean

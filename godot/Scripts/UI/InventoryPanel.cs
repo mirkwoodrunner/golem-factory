@@ -12,7 +12,7 @@ namespace GolemFactory.Nodes
     /// One 380x520 panel of the Pack or Crate screen (docs/inventory-screens-design.md §4.2-4.3):
     /// plate, title, Close, cap line and a scrolling list of rows from
     /// <see cref="CrateScreenReadout"/>. It only draws; a row's click goes to the screen with the
-    /// good and whether Shift was down. Rows are kept by good, never found by node name.
+    /// good and how many the click moves. Rows are kept by good, never found by node name.
     /// </summary>
     internal sealed class InventoryPanel
     {
@@ -22,6 +22,9 @@ namespace GolemFactory.Nodes
         private static readonly Color RowPressed = new Color(0.85f, 0.66f, 0.32f, 0.25f);
         private const float DimAlpha = 0.55f;
 
+        /// <summary>A pack row's mark for a good the open crate's golems take.</summary>
+        public const string NeededText = "needed";
+
         private static readonly StyleBoxFlat Plain = new StyleBoxFlat { BgColor = ManagementScreen.RowTint };
         private static readonly StyleBoxFlat Hover = new StyleBoxFlat { BgColor = RowHover };
         private static readonly StyleBoxFlat Pressed = new StyleBoxFlat { BgColor = RowPressed };
@@ -29,7 +32,7 @@ namespace GolemFactory.Nodes
 
         private readonly Dictionary<string, Button> _rows = new Dictionary<string, Button>();
         private readonly Dictionary<string, Button> _postRows = new Dictionary<string, Button>();
-        private readonly Action<string, bool> _click;
+        private readonly Action<string, MoveAmount> _click;
         private readonly VBoxContainer _content;
         private string _signature;
 
@@ -37,6 +40,9 @@ namespace GolemFactory.Nodes
         public Label Title { get; }
         public Label Cap { get; }
         public ScrollContainer Scroll { get; }
+
+        /// <summary>Null on a panel beside another, which carries the pair's one Close.</summary>
+        public Button CloseButton { get; }
 
         /// <summary>The row drawn for each good, by item type.</summary>
         public IReadOnlyDictionary<string, Button> Rows => _rows;
@@ -50,28 +56,33 @@ namespace GolemFactory.Nodes
         public IReadOnlyDictionary<string, Button> PostRows => _postRows;
 
         /// <param name="listTop">The list's top inset: 96 under a crate's label button, 64 in a pack panel.</param>
-        /// <param name="click">A row's click: the good, and whether Shift was down. Null for a panel only shown.</param>
-        public InventoryPanel(string name, float listTop, Action close, Action<string, bool> click)
+        /// <param name="close">What Close does; null for a panel with no Close, its title then running the full width.</param>
+        /// <param name="click">A row's click: the good, and how many: one, ten (right) or all (Shift). Null for a panel only shown.</param>
+        /// <param name="listBottom">The list's bottom inset: 52 over one line and a button, 72 over a line above them.</param>
+        public InventoryPanel(string name, float listTop, Action close, Action<string, MoveAmount> click, float listBottom = 52f)
         {
             _click = click;
             Root = new Control { Name = name, MouseFilter = Control.MouseFilterEnum.Stop };
             Root.AddChild(Ugui.Fill(Ugui.Image("Plate", Ugui.NineSlice(Hud + "hud_panel_plain.png", 8), new Color(0.13f, 0.11f, 0.09f))));
 
-            Title = Ugui.Place(Ugui.Text("Title", "", 17, ManagementScreen.HeaderInk, bold: true), 0f, 1f, 1f, 1f, -32f, -10f, -88f, 26f, 0.5f, 1f);
+            Title = Ugui.Place(Ugui.Text("Title", "", 17, ManagementScreen.HeaderInk, bold: true), 0f, 1f, 1f, 1f, close == null ? 0f : -32f, -10f, close == null ? -24f : -88f, 26f, 0.5f, 1f);
             Root.AddChild(Title);
 
-            Button closeButton = Ugui.Place(ManagementScreen.PlateButton("CloseButton", Hud + "hud_button_close.png", new Color(0.35f, 0.10f, 0.10f), "Close", 12, Colors.White, bold: false),
-                1f, 1f, 1f, 1f, -10f, -8f, 60f, 24f, 1f, 1f);
-            closeButton.Pressed += close;
-            Root.AddChild(closeButton);
+            if (close != null)
+            {
+                CloseButton = Ugui.Place(ManagementScreen.PlateButton("CloseButton", Hud + "hud_button_close.png", new Color(0.35f, 0.10f, 0.10f), "Close", 12, Colors.White, bold: false),
+                    1f, 1f, 1f, 1f, -10f, -8f, 60f, 24f, 1f, 1f);
+                CloseButton.Pressed += close;
+                Root.AddChild(CloseButton);
+            }
 
             Cap = Ugui.Place(Ugui.Text("Cap", "", 12, ManagementScreen.DimInk), 0f, 1f, 1f, 1f, 0f, -38f, -24f, 18f, 0.5f, 1f);
             Root.AddChild(Cap);
 
-            // Insets 8 left and right, listTop above, 52 below: Place's centre-pivot form.
-            float height = -(listTop + 52f);
+            // Insets 8 left and right, listTop above, listBottom below: Place's centre-pivot form.
+            float height = -(listTop + listBottom);
             Scroll = Ugui.Place(new ScrollContainer { Name = "Scroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled },
-                0f, 0f, 1f, 1f, 0f, (52f - listTop) / 2f, -16f, height, 0.5f, 0.5f);
+                0f, 0f, 1f, 1f, 0f, (listBottom - listTop) / 2f, -16f, height, 0.5f, 0.5f);
             Root.AddChild(Scroll);
             var margin = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             foreach (string side in new[] { "margin_left", "margin_right", "margin_top", "margin_bottom" })
@@ -201,7 +212,7 @@ namespace GolemFactory.Nodes
 
         /// <summary><paramref name="row"/>'s good's row: the one it had, updated, else a new one.</summary>
         private Control Keep(CrateScreenRow row, Dictionary<string, (Button button, RowParts parts)> old,
-            Dictionary<string, (Button button, RowParts parts)> kept, Dictionary<string, Button> lookup, Action<string, bool> click)
+            Dictionary<string, (Button button, RowParts parts)> kept, Dictionary<string, Button> lookup, Action<string, MoveAmount> click)
         {
             if (old.TryGetValue(row.ItemType, out var had))
             {
@@ -238,6 +249,7 @@ namespace GolemFactory.Nodes
             public Button Button;
             public TextureRect Icon;
             public Label Name;
+            public Label Needed;
             public Control Bar;
             public Label Quantity;
 
@@ -251,6 +263,7 @@ namespace GolemFactory.Nodes
                 {
                     Quantity.Text = row.QuantityText;
                 }
+                Needed.Visible = row.Needed;
                 Quantity.AddThemeColorOverride("font_color", row.Bar.IsFull ? ManagementScreen.FullFill : ManagementScreen.QuantityInk);
                 ManagementScreen.SetBar(Bar, row.Bar);
                 // A good that can't move still takes the click, which says why where the player looks.
@@ -267,12 +280,12 @@ namespace GolemFactory.Nodes
             foreach (CrateScreenRow r in rows)
             {
                 b.Append(r.ItemType).Append('|').Append(r.Name).Append('|').Append(r.QuantityText).Append('|')
-                 .Append(r.CanMove).Append('|').Append(r.Reason).Append('\n');
+                 .Append(r.CanMove).Append('|').Append(r.Reason).Append('|').Append(r.Needed).Append('\n');
             }
             return b.ToString();
         }
 
-        private static Control ItemRow(CrateScreenRow row, Dictionary<string, Button> lookup, Action<string, bool> click, List<RowParts> parts)
+        private static Control ItemRow(CrateScreenRow row, Dictionary<string, Button> lookup, Action<string, MoveAmount> click, List<RowParts> parts)
         {
             var button = new Button { Name = "Row", CustomMinimumSize = new Vector2(0f, 30f), FocusMode = Control.FocusModeEnum.None };
             // Shared by every row: a style per row cost a resource each, three a row (D8).
@@ -291,7 +304,11 @@ namespace GolemFactory.Nodes
                 {
                     if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } press)
                     {
-                        click(good, press.ShiftPressed);
+                        click(good, press.ShiftPressed ? MoveAmount.All : MoveAmount.One);
+                    }
+                    else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+                    {
+                        click(good, MoveAmount.Ten);
                     }
                 };
             }
@@ -311,12 +328,16 @@ namespace GolemFactory.Nodes
             line.AddChild(icon);
             Control name = ManagementScreen.Flex(Ugui.Text("Name", row.Name, 13, ManagementScreen.ItemNameInk));
             line.AddChild(name);
+            // A word, not only a colour: what some golem takes from the open crate (§9).
+            var needed = (Label)ManagementScreen.Fixed(Ugui.Text("Needed", NeededText, 11, ManagementScreen.HeaderInk, align: 4), 46f);
+            needed.Visible = row.Needed;
+            line.AddChild(needed);
             Control bar = ManagementScreen.Bar(row.Bar);
             line.AddChild(bar);
             var quantity = (Label)ManagementScreen.Fixed(Ugui.Text("Quantity", row.QuantityText, 13,
                 row.Bar.IsFull ? ManagementScreen.FullFill : ManagementScreen.QuantityInk, align: 4, bold: true), 60f);
             line.AddChild(quantity);
-            parts.Add(new RowParts { Button = button, Icon = icon, Name = (Label)name, Bar = bar, Quantity = quantity });
+            parts.Add(new RowParts { Button = button, Icon = icon, Name = (Label)name, Needed = needed, Bar = bar, Quantity = quantity });
 
             // A good that can't move still takes the click, which says why where the player looks.
             if (!row.CanMove)

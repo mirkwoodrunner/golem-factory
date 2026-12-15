@@ -1792,7 +1792,8 @@ namespace GolemFactory.Tutorial
             new TutorialStep(
                 "work-smelter", "Smelt",
                 "Put the Aether-Hauler on the marked tile between the two depots, facing the second. Watch what it "
-                + $"pushes: Iron Plate, and Slag with it. Its crate holds {CrateHolds} of each, and a full Slag slot stops it.",
+                + $"pushes: Iron Plate, and Slag with it. Its crate holds {CrateHolds} of each, and a full Slag slot stops it. "
+                + "When the crate behind it runs low, press [[inventory]] there and click Fill: it puts in what the smelter takes.",
                 w => Haulers.Any(g => IsSmelter(g) && _completedSinceEntry.Contains(g.GolemId)),
                 w => Haulers.Any(g => g.Cell == SmelterSpot) ? SmelterSpot
                     : Haulers.Where(IsSmelter).Select(g => (Vector2Int?)g.Cell).FirstOrDefault() ?? SmelterSpot,
@@ -1917,10 +1918,10 @@ namespace GolemFactory.Tutorial
             new TutorialStep(
                 "copper-depot", "A labelled depot",
                 "A belt only hands goods to another belt, so the ore stops at the end. Build a Depot on the "
-                + "marked tile past it, then stand by it, press [[inventory]] and choose Copper Ore for its label.",
-                w => DepotAt(CopperDepotSpot)?.FilterItemType == ItemType.CopperOre,
+                + "marked tile past it, then stand by it, press [[inventory]], open its label and tick Copper Ore.",
+                w => DepotAt(CopperDepotSpot)?.Labels.Contains(ItemType.CopperOre) == true,
                 w => DepotAt(CopperDepotSpot) == null ? ScrapFirst(DepotScrap, CopperDepotSpot) : CopperDepotSpot,
-                w => DepotAt(CopperDepotSpot) == null ? Count(ItemType.Scrap, DepotScrap) : "Label: " + DepotAt(CopperDepotSpot).FilterLabel,
+                w => DepotAt(CopperDepotSpot) == null ? Count(ItemType.Scrap, DepotScrap) : "Label: " + DepotFilterOptions.DescribeAll(DepotAt(CopperDepotSpot).Labels),
                 menuKey: "DepotPrefab",
                 spot: () => CopperDepotSpot,
                 builds: IsDepot, exactTile: true, crate: true),

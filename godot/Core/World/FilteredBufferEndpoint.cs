@@ -1,10 +1,13 @@
+using System.Collections.Generic;
+using System.Linq;
 using GolemFactory.Belts;
 using GolemFactory.Economy;
 
 namespace GolemFactory.World
 {
     /// <summary>
-    /// A depot tile that has been given a label: <b>this crate is for Iron Plate</b>.
+    /// A depot tile that has been given a label: <b>this crate is for Iron Plate</b>, or for
+    /// several goods (docs/inventory-screens-design.md §10).
     ///
     /// <para>
     /// One concept doing two jobs, and the second one is the valuable half. A filter restricts
@@ -27,62 +30,72 @@ namespace GolemFactory.World
     public sealed class FilteredBufferEndpoint : IItemEndpoint, IFilteredEndpoint
     {
         private readonly StorageBuffer _buffer;
-        private readonly string _filterItemType;
+        private readonly IReadOnlyList<string> _labels;
 
-        public FilteredBufferEndpoint(StorageBuffer buffer, string filterItemType)
+        public FilteredBufferEndpoint(StorageBuffer buffer, params string[] labels)
         {
             _buffer = buffer;
-            // Normalised to null once, here, so every comparison below is against one
-            // representation. A serialized "" and a code-written null are the same crate.
-            _filterItemType = string.IsNullOrEmpty(filterItemType) ? null : filterItemType;
+            _labels = DepotFilterOptions.Normalise(labels);
         }
 
         public StorageBuffer Buffer => _buffer;
 
-        /// <summary>The good this crate is labelled for. Never null on a filtered endpoint.</summary>
-        public string AcceptedItemType => _filterItemType;
+        /// <summary>The goods this crate is labelled for, in tier order. Never empty on a published endpoint.</summary>
+        public IReadOnlyList<string> AcceptedGoods => _labels;
 
         public string DisplayName => _buffer != null ? _buffer.BufferId : "depot";
+
+        // A loop, not a closure: golems ask on every retry.
+        private bool Accepts(string itemType)
+        {
+            for (int i = 0; i < _labels.Count; i++)
+            {
+                if (string.Equals(itemType, _labels[i], System.StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         // --- Take ---------------------------------------------------------------------------
 
         public bool TryTake(out ItemStack item)
         {
             item = default;
-            if (_buffer == null || _filterItemType == null)
+            string good = PeekAvailableType();
+            if (good == null || !_buffer.TryWithdraw(good))
             {
                 return false;
             }
 
-            if (!_buffer.TryWithdraw(_filterItemType))
-            {
-                return false;
-            }
-
-            item = new ItemStack { ItemType = _filterItemType };
+            item = new ItemStack { ItemType = good };
             return true;
         }
 
         /// <summary>
-        /// The label, or null when the crate is empty of it. Deliberately NOT "whatever else is
-        /// in the shared stockpile": the whole point of labelling a crate is that what comes out
-        /// of it is predictable, and an untyped take that reached past the label would make a
-        /// filtered depot dispense the one good the player specifically excluded.
+        /// The first labelled good the crate holds, or null when it is empty of them all.
+        /// Deliberately NOT "whatever else is in the shared stockpile": the whole point of
+        /// labelling a crate is that what comes out of it is predictable, and an untyped take that
+        /// reached past the label would make a filtered depot dispense a good the player
+        /// specifically excluded.
         /// </summary>
-        public string PeekAvailableType() =>
-            _buffer != null && _filterItemType != null && _buffer.GetQuantity(_filterItemType) > 0
-                ? _filterItemType
-                : null;
+        public string PeekAvailableType()
+        {
+            for (int i = 0; _buffer != null && i < _labels.Count; i++)
+            {
+                if (_buffer.GetQuantity(_labels[i]) > 0)
+                {
+                    return _labels[i];
+                }
+            }
+            return null;
+        }
 
         public bool TryTake(string itemType, int quantity, out int taken)
         {
             taken = 0;
-            if (_buffer == null || _filterItemType == null || quantity <= 0)
-            {
-                return false;
-            }
-
-            if (!string.Equals(itemType, _filterItemType, System.StringComparison.Ordinal))
+            if (_buffer == null || quantity <= 0 || !Accepts(itemType))
             {
                 return false;
             }
@@ -109,34 +122,35 @@ namespace GolemFactory.World
 
         /// <summary>
         /// "Could this crate accept ANYTHING at all?" -- and for a labelled crate the honest
-        /// answer is "only if there is room for its own good".
+        /// answer is "only if there is room for one of its own goods".
         ///
         /// <para>
         /// THIS DIVERGES FROM <see cref="StorageBufferEndpoint.CanGive()"/> ON PURPOSE, and the
         /// divergence is not a §10 deadlock. That rule -- a full Slag slot must never block Iron
-        /// Plate -- is about one type blocking a DIFFERENT type, and a labelled crate has only
-        /// one type by construction. Answering false here is what lets <c>PushStockInto</c>'s
+        /// Plate -- is about one type blocking a DIFFERENT type, and this is false only once every
+        /// labelled good is full. Answering false then is what lets <c>PushStockInto</c>'s
         /// early-out skip a full labelled crate in one question instead of walking every type in
         /// the golem's hold to be told no each time, exactly as it already does for a full belt.
         /// </para>
         /// </summary>
-        public bool CanGive() =>
-            _buffer != null && _filterItemType != null && _buffer.RoomFor(_filterItemType) > 0;
+        public bool CanGive()
+        {
+            for (int i = 0; _buffer != null && i < _labels.Count; i++)
+            {
+                if (_buffer.RoomFor(_labels[i]) > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         public bool CanGive(string itemType) =>
-            _buffer != null &&
-            _filterItemType != null &&
-            string.Equals(itemType, _filterItemType, System.StringComparison.Ordinal) &&
-            _buffer.RoomFor(itemType) > 0;
+            _buffer != null && Accepts(itemType) && _buffer.RoomFor(itemType) > 0;
 
         public bool TryGive(ItemStack item)
         {
-            if (_buffer == null || _filterItemType == null)
-            {
-                return false;
-            }
-
-            if (!string.Equals(item.ItemType, _filterItemType, System.StringComparison.Ordinal))
+            if (_buffer == null || !Accepts(item.ItemType))
             {
                 return false;
             }

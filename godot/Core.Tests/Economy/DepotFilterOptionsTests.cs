@@ -78,6 +78,19 @@ namespace GolemFactory.Tests.EditMode
         }
 
         [Test]
+        public void SeveralLabels_AreKeptInTierOrder_AndReadShort()
+        {
+            string[] labels = { ItemType.Gear, "", ItemType.Coke, ItemType.Scrap, ItemType.Coke, null };
+            CollectionAssert.AreEqual(new[] { ItemType.Scrap, ItemType.Coke, ItemType.Gear }, DepotFilterOptions.Normalise(labels));
+            Assert.IsEmpty(DepotFilterOptions.Normalise(null));
+
+            Assert.AreEqual("any goods", DepotFilterOptions.DescribeAll(DepotFilterOptions.Normalise(null)));
+            Assert.AreEqual("Scrap, Coke, Gear", DepotFilterOptions.DescribeAll(DepotFilterOptions.Normalise(labels)));
+            Assert.AreEqual("Scrap, Coke and 2 more",
+                DepotFilterOptions.DescribeAll(new[] { ItemType.Scrap, ItemType.Coke, ItemType.Gear, ItemType.IronPlate }));
+        }
+
+        [Test]
         public void DescribeNamesTheGoodReadably()
         {
             Assert.AreEqual(DepotFilterOptions.AnyGoodsLabel, DepotFilterOptions.Describe(null));

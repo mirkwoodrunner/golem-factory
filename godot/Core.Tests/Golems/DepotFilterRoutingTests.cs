@@ -78,6 +78,28 @@ namespace GolemFactory.Tests.EditMode
         }
 
         [Test]
+        public void ACrateForTwoGoods_TakesBoth_AndAFullOneIsNotAMismatch()
+        {
+            var crate = new StorageBuffer("Capped", capacityPerType: 4);
+            SpatialEndpointRegistry endpoints = AddHolder<SpatialEndpointRegistry>();
+            endpoints.Register(new Vector2Int(0, 2), new FilteredBufferEndpoint(crate, ItemType.Scrap, ItemType.Coke));
+            GolemEntity golem = PushOnlyGolem(endpoints);
+            golem.Inventory.AddInput(ItemType.Scrap, 4);
+            golem.Inventory.AddInput(ItemType.Coke, 2);
+            golem.Inventory.AddInput(ItemType.Slag, 1);
+
+            golem.Tick(0);
+            Assert.AreEqual(4, crate.GetQuantity(ItemType.Scrap));
+            Assert.AreEqual(2, crate.GetQuantity(ItemType.Coke));
+            Assert.AreEqual(1, golem.Inventory.GetInput(ItemType.Slag));
+
+            GolemEntity second = PushOnlyGolem(endpoints);
+            second.Inventory.AddInput(ItemType.Scrap, 1);
+            second.Tick(0);
+            Assert.AreEqual(StallReason.BeltFull, second.StallReason, "full of Scrap, not labelled for something else");
+        }
+
+        [Test]
         public void AHoldWithNoneOfTheLabelStallsFilterMismatch_NamingTheGoodItIsStuckWith()
         {
             var stockpile = new StorageBuffer("FactoryStockpile");

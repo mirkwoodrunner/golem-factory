@@ -39,7 +39,7 @@ namespace GolemFactory.Tests.EditMode
             Assert.AreEqual("Crate (3,-2)", CrateScreenReadout.Title(crate));
             Assert.AreEqual("Holds 50 of each good", CrateScreenReadout.CapLine(crate));
             Assert.AreEqual("Label: any goods", CrateScreenReadout.LabelText(crate, picking: false));
-            Assert.AreEqual("Choose a label", CrateScreenReadout.LabelText(crate, picking: true));
+            Assert.AreEqual("Done", CrateScreenReadout.LabelText(crate, picking: true));
             Assert.AreEqual("Carries 100 of each good", world.Inventory.PackCapLine);
         }
 
@@ -65,23 +65,23 @@ namespace GolemFactory.Tests.EditMode
             ICrate crate = PlaceDepot(world, new Vector2Int(4, 4));
             Give(world, ItemType.Coke, 30);
 
-            Assert.AreEqual("Moved 30 Coke into the crate", world.Inventory.Put(crate, ItemType.Coke, shift: true));
+            Assert.AreEqual("Moved 30 Coke into the crate", world.Inventory.Put(crate, ItemType.Coke, MoveAmount.All));
             Assert.AreEqual(30, crate.Buffer.GetQuantity(ItemType.Coke));
             Assert.AreEqual(0, Pack(world, ItemType.Coke));
 
             Give(world, ItemType.Coke, 30);
             crate.Buffer.Deposit(ItemType.Coke, 18);
             int total = Total(world, crate, ItemType.Coke);
-            Assert.AreEqual("Moved 2 Coke into the crate · Crate full of Coke", world.Inventory.Put(crate, ItemType.Coke, shift: true));
+            Assert.AreEqual("Moved 2 Coke into the crate · Crate full of Coke", world.Inventory.Put(crate, ItemType.Coke, MoveAmount.All));
             Assert.AreEqual(50, crate.Buffer.GetQuantity(ItemType.Coke));
             Assert.AreEqual(total, Total(world, crate, ItemType.Coke), "nothing lost, nothing made");
 
             CrateScreenRow coke = world.Inventory.PackRows(crate).Single(r => r.ItemType == ItemType.Coke);
             Assert.IsFalse(coke.CanMove);
             Assert.AreEqual("Crate full of Coke", coke.Reason);
-            Assert.AreEqual("Crate full of Coke", world.Inventory.Put(crate, ItemType.Coke, shift: true));
+            Assert.AreEqual("Crate full of Coke", world.Inventory.Put(crate, ItemType.Coke, MoveAmount.All));
 
-            Assert.AreEqual("Moved 1 Coke to your pack", world.Inventory.Take(crate, ItemType.Coke, shift: false));
+            Assert.AreEqual("Moved 1 Coke to your pack", world.Inventory.Take(crate, ItemType.Coke, MoveAmount.One));
             Assert.AreEqual(49, crate.Buffer.GetQuantity(ItemType.Coke));
             Assert.AreEqual(total, Total(world, crate, ItemType.Coke));
         }
@@ -102,8 +102,8 @@ namespace GolemFactory.Tests.EditMode
             Assert.IsTrue(options.Skip(1).All(o => world.TechTree.Ledger.HasItem(o)), "only goods the factory has seen");
             CollectionAssert.Contains(options.ToList(), ItemType.CopperOre);
 
-            Assert.AreEqual("Label: Copper Ore", world.Inventory.SetLabel(crate, ItemType.CopperOre));
-            Assert.AreEqual(ItemType.CopperOre, crate.FilterItemType);
+            Assert.AreEqual("Label: Copper Ore", world.Inventory.ToggleLabel(crate, ItemType.CopperOre));
+            CollectionAssert.AreEqual(new[] { ItemType.CopperOre }, crate.Labels);
             Assert.IsTrue(world.Endpoints.TryGetEndpoint(cell, out IItemEndpoint endpoint));
             Assert.IsInstanceOf<FilteredBufferEndpoint>(endpoint, "re-published as a labelled crate");
 
@@ -111,15 +111,15 @@ namespace GolemFactory.Tests.EditMode
             CrateScreenRow scrap = world.Inventory.PackRows(crate).Single(r => r.ItemType == ItemType.Scrap);
             Assert.IsFalse(scrap.CanMove);
             Assert.AreEqual("This crate is for Copper Ore", scrap.Reason);
-            Assert.AreEqual("This crate is for Copper Ore", world.Inventory.Put(crate, ItemType.Scrap, shift: false));
+            Assert.AreEqual("This crate is for Copper Ore", world.Inventory.Put(crate, ItemType.Scrap, MoveAmount.One));
             Assert.AreEqual(total, Total(world, crate, ItemType.Scrap));
             Assert.AreEqual(5, crate.Buffer.GetQuantity(ItemType.Scrap), "goods already inside stay");
 
-            Assert.AreEqual("Moved 5 Scrap to your pack", world.Inventory.Take(crate, ItemType.Scrap, shift: true));
+            Assert.AreEqual("Moved 5 Scrap to your pack", world.Inventory.Take(crate, ItemType.Scrap, MoveAmount.All));
             Assert.AreEqual(total, Total(world, crate, ItemType.Scrap));
 
-            world.Inventory.SetLabel(crate, null);
-            Assert.IsNull(crate.FilterItemType);
+            world.Inventory.ToggleLabel(crate, null);
+            Assert.IsEmpty(crate.Labels);
             Assert.IsNotInstanceOf<FilteredBufferEndpoint>(world.Endpoints.TryGetEndpoint(cell, out IItemEndpoint plain) ? plain : null);
         }
 
@@ -133,8 +133,8 @@ namespace GolemFactory.Tests.EditMode
             CrateScreenRow scrap = world.Inventory.PackRows(crate).Single(r => r.ItemType == ItemType.Scrap);
             Assert.AreEqual("140/100", scrap.QuantityText);
             Assert.IsTrue(scrap.Bar.IsFull);
-            Assert.AreEqual("Moved 1 Scrap into the crate", world.Inventory.Put(crate, ItemType.Scrap, shift: false));
-            Assert.AreEqual("Pack full of Scrap", world.Inventory.Take(crate, ItemType.Scrap, shift: false));
+            Assert.AreEqual("Moved 1 Scrap into the crate", world.Inventory.Put(crate, ItemType.Scrap, MoveAmount.One));
+            Assert.AreEqual("Pack full of Scrap", world.Inventory.Take(crate, ItemType.Scrap, MoveAmount.One));
             Assert.AreEqual("Pack full of Scrap", world.Inventory.CrateRows(crate).Single().Reason);
             Assert.AreEqual(139, Pack(world, ItemType.Scrap));
             Assert.AreEqual(1, crate.Buffer.GetQuantity(ItemType.Scrap));
@@ -174,8 +174,8 @@ namespace GolemFactory.Tests.EditMode
             Assert.AreEqual("Freight Mast (6,6)", CrateScreenReadout.Title(mast));
             Assert.AreEqual("A mast's crate takes no label", CrateScreenReadout.LabelText(mast, picking: false));
             Assert.AreEqual(0, world.Inventory.LabelOptions(mast).Count);
-            Assert.AreEqual("A mast's crate takes no label", world.Inventory.SetLabel(mast, ItemType.Scrap));
-            Assert.IsNull(mast.FilterItemType);
+            Assert.AreEqual("A mast's crate takes no label", world.Inventory.ToggleLabel(mast, ItemType.Scrap));
+            Assert.IsEmpty(mast.Labels);
         }
 
         [Test]

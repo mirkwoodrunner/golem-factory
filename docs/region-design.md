@@ -145,8 +145,8 @@ still run their per-frame work (about 2.4 ms and 1.9 ms at 160 golems). Proposed
   scenario adds a `flowing-far` phase at the farthest zoom. Re-measured, **the cap stays 112**:
   the p95s hold to 144, but single frames over 33.3 ms remain past 112
   (`performance-report-endless.md` §5, with the three spikes fixed on the way).
-- **Not built:** step 6's Zeppelin launch between the regions is the existing mast and Zeppelin,
-  untouched; the `docks` scenario covers the walk, the barge, a row, and a save.
+- **Step 6's Zeppelin** launching between the regions is the existing mast and Zeppelin, untouched;
+  the `docks` scenario covers the walk, the barge, a row, that flight (since 2026-12-15) and a save.
 
 **After the design audit (2026-11-08):**
 - **The gate says why it is shut.** A player at the street's east end sees "The Docks · open once

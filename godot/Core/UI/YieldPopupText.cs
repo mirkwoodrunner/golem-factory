@@ -39,5 +39,18 @@ namespace GolemFactory.UI
 
             return "+" + quantity + " " + ItemTiers.DisplayName(itemType);
         }
+
+        /// <summary>
+        /// <c>"+12 Scrap · 57/100"</c>: a gain that landed in the pack, with what the pack now holds
+        /// of it against its cap, so the player sees it filling without opening it
+        /// (docs/inventory-screens-design.md §9). The gain alone where nothing caps the pack.
+        /// </summary>
+        public static string IntoPack(string itemType, int quantity, StorageBuffer pack)
+        {
+            string gain = Gain(itemType, quantity);
+            return gain == "" || pack == null || pack.CapacityPerType <= 0
+                ? gain
+                : gain + " · " + pack.GetQuantity(itemType) + "/" + pack.CapacityPerType;
+        }
     }
 }

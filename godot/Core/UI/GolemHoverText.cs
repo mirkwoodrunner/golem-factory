@@ -226,7 +226,7 @@ namespace GolemFactory.UI
                     string label = tiles?.Label(golem.TargetCell);
                     return string.IsNullOrEmpty(label)
                         ? target + " won't take " + Good(resource)
-                        : target + " takes only " + Good(label) + "; it carries " + Good(resource);
+                        : target + " takes only " + label + "; it carries " + Good(resource);
                 }
                 case StallReason.InputFull:
                     return "its hold is full of " + Good(resource) + ", and no step uses it";

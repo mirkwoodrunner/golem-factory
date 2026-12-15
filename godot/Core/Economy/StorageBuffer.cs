@@ -188,10 +188,11 @@ namespace GolemFactory.Economy
         }
 
         /// <summary>
-        /// A load's setter, and nothing else's: the quantity a save recorded, above the cap if
-        /// that is what it recorded (docs/crates-design.md §0.2, "a load never clamps"). Not a
-        /// deposit -- the flow totals are untouched, since nothing flowed.
-        /// <see cref="Deposit"/> stays the only way goods arrive in play.
+        /// A load's setter: the quantity a save recorded, above the cap if that is what it
+        /// recorded (docs/crates-design.md §0.2, "a load never clamps"). Not a deposit -- the
+        /// flow totals are untouched, since nothing flowed. <see cref="Deposit"/> stays the only
+        /// way goods arrive in play; the Pack screen's Undo alone puts back here what it threw
+        /// away, for the same reason (a pack above its cap gets back what it held).
         /// </summary>
         public void RestoreQuantity(string itemType, int quantity)
         {

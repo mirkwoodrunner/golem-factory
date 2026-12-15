@@ -44,7 +44,7 @@ test in `Core.Tests` when it is built.
     buffer id, as `IdRoutedDemoRegressionTests` pins. A depot given an explicit `bufferId` keeps
     publishing that buffer (opt-in by null, `cozy-automation-design.md` §0.6).
 11. **Labels keep their meaning** (`cozy-automation-design.md` §1): a labelled crate takes and
-    gives only its good to golems. The player's hands may still take anything out of it, so a
+    gives only its goods to golems. The player's hands may still take anything out of it, so a
     label never strands goods.
 
 ## 1. The problem
@@ -127,7 +127,8 @@ interactor and the save.
   fixture keeps the old behaviour.
 - **One interface for both:** `ICrate` (new, `Core/Buildings`), implemented by `PlaceableDepot` and
   `PlaceableFreightMast`: `CrateId`, `Buffer`, `OwnsBuffer` (false for a Post crate),
-  `FilterItemType`, `CanLabel` (false for a mast) and `SetFilter`. The interactor, the screens,
+  `Labels`, `CanLabel` (false for a mast) and `SetLabels` (one good, `FilterItemType` and
+  `SetFilter`, until `inventory-screens-design.md` §10). The interactor, the screens,
   demolition and the save ask `ICrate`, never the concrete part.
 - **A label wraps the crate's own buffer:** `FilteredBufferEndpoint(crateBuffer, label)`, unchanged.
   `PublishEndpoint` already re-registers on the same cell when the label changes.

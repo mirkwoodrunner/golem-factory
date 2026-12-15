@@ -25,8 +25,9 @@ namespace GolemFactory.UI
             _masts = masts;
         }
 
-        /// <summary>The good a labelled crate on <paramref name="cell"/> takes, or null.</summary>
-        public string Label(Vector2Int cell) => (EndpointAt(cell) as IFilteredEndpoint)?.AcceptedItemType;
+        /// <summary>The goods a labelled crate on <paramref name="cell"/> takes, as the player reads them ("Scrap, Coke"), or null.</summary>
+        public string Label(Vector2Int cell) =>
+            EndpointAt(cell) is IFilteredEndpoint { AcceptedGoods: { Count: > 0 } goods } ? DepotFilterOptions.DescribeAll(goods) : null;
 
         public static string Cell(Vector2Int cell) => "(" + cell.x + "," + cell.y + ")";
 

@@ -322,7 +322,7 @@ namespace GolemFactory.Nodes
 
         /// <summary>
         /// The stop <paramref name="dir"/> leads to from <paramref name="from"/>: within a list, up
-        /// and down step through it (a row of a grid at a time); otherwise the nearest stop that way on screen, preferring one
+        /// and down step through it (a row of a grid at a time), and left and right along a grid's row; otherwise the nearest stop that way on screen, preferring one
         /// in line, and a list item only if it's in its list's window.
         /// </summary>
         private static Stop? Neighbour(List<Stop> stops, Stop from, Vector2 dir)
@@ -330,6 +330,12 @@ namespace GolemFactory.Nodes
             if (from.List != null && from.Columns > 0 && dir.X == 0f && Find(stops, from.Kind, from.Index + (int)dir.Y * from.Columns) is Stop next)
             {
                 return next;
+            }
+            // Along a grid's row too: a wide button above can be nearer than the next column.
+            if (from.List != null && from.Columns > 1 && dir.Y == 0f && from.Index % from.Columns + (int)dir.X is int column
+                && column >= 0 && column < from.Columns && Find(stops, from.Kind, from.Index + (int)dir.X) is Stop beside)
+            {
+                return beside;
             }
             Vector2 a = from.Control.GetGlobalRect().GetCenter();
             var across = new Vector2(dir.Y, dir.X);

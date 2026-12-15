@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using GolemFactory.Economy;
 using GolemFactory.UI;
 using Stop = GolemFactory.Nodes.PadFocus.Stop;
 
@@ -8,22 +9,24 @@ namespace GolemFactory.Nodes
 {
     /// <summary>
     /// The Crate screen by pad (docs/steam-deck-design.md D6.2): the ring
-    /// (<see cref="PadFocus"/>) over the crate's rows, the pack's rows, Take all and the label
-    /// button. On a row, A moves one across and X moves what fits (the click and the Shift-click).
-    /// A on the label button opens the picker with the ring on the crate's label; A on an option
-    /// sets it. B closes the picker, else the screen; Y closes the screen, as it opened it.
+    /// (<see cref="PadFocus"/>) over the crate's rows, the pack's rows, Take all, Fill and the
+    /// label button. On a row, A moves one across, R1 ten and X what fits (the click, the right-click
+    /// and the Shift-click).
+    /// A on the label button opens the picker with the ring on the first good ticked; A on an option
+    /// ticks or unticks it. B closes the picker, else the screen; Y closes the screen, as it opened it.
     /// </summary>
     public partial class CrateScreen
     {
-        public const string PadHint = "A moves one · X moves what fits";
+        public const string PadHint = "A moves one · R1 ten · X what fits";
 
         public const string StopCrate = "Crate";
         public const string StopPack = "Pack";
         public const string StopTakeAll = "TakeAll";
+        public const string StopFill = "Fill";
         public const string StopLabel = "Label";
         public const string StopOption = "Option";
 
-        private const int PickerColumns = 8;
+        private const int PickerColumns = 2;
 
         private PadFocus _pad;
         private ulong _padOpenedFrame;
@@ -95,7 +98,7 @@ namespace GolemFactory.Nodes
             if (_padToPicker)
             {
                 _padToPicker = false;
-                int current = _options.FindIndex(o => GolemFactory.Economy.DepotFilterOptions.Same(o.good, Crate.FilterItemType));
+                int current = _options.FindIndex(o => o.button.ButtonPressed);
                 if (PadFocus.Find(stops, StopOption, current < 0 ? 0 : current) is Stop option)
                 {
                     _pad.Focus(option);
@@ -118,18 +121,7 @@ namespace GolemFactory.Nodes
                 }
             }
             _pad.Update(PadStops(), delta);
-
-            // The option under the ring is named on the status line, as the mouse's hover names it.
-            string named = PickerOpen && _pad.Kind == StopOption && _pad.Index < _options.Count
-                ? CrateScreenReadout.OptionName(_options[_pad.Index].good) : null;
-            if (named != null && named != _padNamedOption)
-            {
-                _status.Text = named;
-            }
-            _padNamedOption = named;
         }
-
-        private string _padNamedOption;
 
         private List<Stop> PadStops()
         {
@@ -151,6 +143,7 @@ namespace GolemFactory.Nodes
             }
             stops.Add(new Stop(StopTakeAll, 0, TakeAllButton));
             AddRows(stops, StopPack, _packPanel);
+            stops.Add(new Stop(StopFill, 0, FillButton));
             return stops;
         }
 
@@ -176,19 +169,22 @@ namespace GolemFactory.Nodes
         {
             bool one = Input.IsActionJustPressed(PlayerNode.Interact);
             bool fits = Input.IsActionJustPressed(PlayerNode.Carry);
-            if (!one && !fits)
+            bool ten = Input.IsActionJustPressed(BuildCursorNode.RotateAction);
+            if (!one && !ten && !fits)
             {
                 return;
             }
+            MoveAmount amount = one ? MoveAmount.One : ten ? MoveAmount.Ten : MoveAmount.All;
             switch (at.Kind)
             {
                 case StopCrate:
-                    TakeClicked(_cratePanel.OrderedRows[at.Index].good, fits);
+                    TakeClicked(_cratePanel.OrderedRows[at.Index].good, amount);
                     break;
                 case StopPack:
-                    PutClicked(_packPanel.OrderedRows[at.Index].good, fits);
+                    PutClicked(_packPanel.OrderedRows[at.Index].good, amount);
                     break;
                 case StopTakeAll:
+                case StopFill:
                 case StopLabel:
                 case StopOption:
                     if (one && at.Control is BaseButton button && !button.Disabled)

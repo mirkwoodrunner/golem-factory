@@ -194,7 +194,7 @@ flags and kit are as built (`TutorialGuide.cs`, `TutorialGuide.Kit.cs`, `crates-
 | `pipes4` | 6 | kept | steam reaches the extractor's and unloader's tiles | spots `Pipe4Spots` | `menuKey` Steam Pipe | `PlaceGranted` each |
 | `scav3` | 6 | kept | `Program.Matches` on the `extractor` role | station | `Workbench`; `Program` | `BuildGolem`, `PerformPlan` |
 | `work-extractor` | 6 | kept | goods on the belt run | spot `ExtractorSpot` + facing | | `SetPlacement` |
-| `copper-depot` | 6 | kept | depot on `CopperDepotSpot` labelled Copper Ore | spot, exact | `menuKey` Depot; `Crate` | `PlaceGranted`, `SetFilter` |
+| `copper-depot` | 6 | kept | depot on `CopperDepotSpot` labelled Copper Ore | spot, exact | `menuKey` Depot; `Crate` | `PlaceGranted`, `SetLabels` |
 | `unloader` | 6 | kept | `Program.Matches` on the `unloader` role | station | `Workbench`; `Program` | `BuildGolem`, `PerformPlan` |
 | `work-unloader` | 6 | kept | the unloader cycled since entry | spot `UnloaderSpot` + facing | | `SetPlacement` |
 | `expand` | 7 | kept | the floor extended | none | | grant cost, `ExtendFloor` |

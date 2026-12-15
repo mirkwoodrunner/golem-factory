@@ -55,6 +55,7 @@ namespace GolemFactory.Nodes.Scenarios
                 return;
             }
 
+            Do("the panel's first frame", () => null); // it runs after this node, so not yet
             Do("the guide opens on step 1", () =>
                 _panel.Plate.Visible && _panel.TitleText == "Gather Scrap" && _panel.ProgressText == "Scrap  0 / 20"
                     ? null
@@ -110,7 +111,15 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return $"outline {_panel.RowHighlight.Visible} at {_panel.RowHighlight.GetGlobalRect()}, row at {row.GetGlobalRect()}";
                 }
-                _log.Add($"Scrap/Coal/Coke/Iron advanced it to '{_panel.TitleText}', Boiler row outlined");
+                // Its key on the plate: the digit the menu's own tile shows.
+                int index = _menu.Rows.ToList().FindIndex(r => r.prefab.name == "BoilerPrefab");
+                string shortcut = $"Shortcut: {BuildMenuLabels.KeyFor(index)}.";
+                if (!_panel.BodyText.EndsWith(shortcut))
+                {
+                    return $"no '{shortcut}' in '{_panel.BodyText}'";
+                }
+                ScenarioCapture.Shot(_tree.Root, "guide-shortcut");
+                _log.Add($"Scrap/Coal/Coke/Iron advanced it to '{_panel.TitleText}', Boiler row outlined, '{shortcut}'");
                 return null;
             });
 
@@ -170,9 +179,37 @@ namespace GolemFactory.Nodes.Scenarios
                     ? null : "the station built nothing";
             });
             // The station points the Workbench at its new golem; [E] at the golem opens it.
-            Do("open the Workbench on it", () => { _world.WorkbenchScreen.Open(); return null; });
+            GuidePlateWatch watch = null;
+            Do("watch the plate; stand at the golem", () =>
+            {
+                watch = GuidePlateWatch.Start(_panel, _panel, _tree.Root.FindChild("Workbench", true, false) as WorkbenchScreen);
+                CoreVector2Int at = _world.Golems.First(g => !g.IsRemoved).Cell;
+                _world.Interactor.Teleport(new Compat.Vector3(at.x, at.y, 0f));
+                return null;
+            });
+            Do("press E at the golem", () =>
+            {
+                if (_world.Interactor.CurrentPick.Kind != Player.InteractionKind.Program)
+                {
+                    return Wait;
+                }
+                Tap(Key.E);
+                return null;
+            });
+            Do("the plate never sat over the vault or the lever", () => watch.Finish());
+            Do("close it; watch again", () =>
+            {
+                Tap(Key.Escape);
+                watch = GuidePlateWatch.Start(_panel, _panel, _tree.Root.FindChild("Workbench", true, false) as WorkbenchScreen);
+                return null;
+            });
+            Do("open it after the guide's panel has run its frame", () => { _world.WorkbenchScreen.Open(); return null; });
             Do("the Workbench opened on the Program step, with the guide in it", () =>
             {
+                if (watch.Finish() is string flashed)
+                {
+                    return flashed;
+                }
                 var bench = _tree.Root.FindChild("Workbench", true, false) as WorkbenchScreen;
                 if (bench == null || !bench.IsOpen)
                 {

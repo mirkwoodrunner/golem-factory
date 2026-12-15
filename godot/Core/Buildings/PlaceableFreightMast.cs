@@ -40,11 +40,11 @@ namespace GolemFactory.Buildings
         // Read, never created, for the reason PlaceableDepot.Buffer gives.
         public StorageBuffer Buffer => _buffers != null && _buffers.TryGetBuffer(CrateId, out StorageBuffer b) ? b : null;
 
-        public string FilterItemType => null;
+        public System.Collections.Generic.IReadOnlyList<string> Labels => System.Array.Empty<string>();
 
         public bool CanLabel => false;
 
-        public void SetFilter(string itemType) { }
+        public void SetLabels(params string[] goods) { }
 
         /// <summary>Authoring setter (placeables.json).</summary>
         public void Configure(string buffer) => bufferId = buffer ?? "";
