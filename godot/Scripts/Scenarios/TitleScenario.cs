@@ -396,6 +396,10 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "the showcase's golems came along";
                 }
+                if (Sandbox.Tutorial.Playtest?.Compose("", Sandbox.Tutorial.Now).Contains("Earlier save loaded") == false)
+                {
+                    return "the playtest report doesn't say a save was loaded";
+                }
                 Log("continued: " + Title.LoadStatus);
                 return null;
             });

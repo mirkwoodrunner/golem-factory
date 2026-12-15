@@ -35,7 +35,8 @@ are timed again here, but only the Phase 2 script's first-time player counts for
 The report's "Time on each step" table records each step's real seconds. Phase 3 adds a
 **"Time per chapter"** table (chapter, time, budget) and a **"Chapters 1–10"** line, and a
 **"Frame rate"** table (`docs/performance-report-template.md` §5). For a run in several sittings,
-add the sittings' chapter times by hand in the notes.
+the line reads "not timed, an earlier save was loaded": add the sittings' chapter times by hand in
+the notes.
 
 | Ch. | Budget | What to watch |
 |---|---|---|

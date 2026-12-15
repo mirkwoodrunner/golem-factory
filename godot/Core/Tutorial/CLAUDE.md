@@ -80,7 +80,8 @@ and fails on the leftover word, naming the step.
 
 **Playtest mode writes `user://playtest-report.md`**, and keeps the previous session's as
 `playtest-report-<date>-<time>.md` before a new one starts (`PlaytestReportArchive`): every
-launch used to overwrite it. It holds timings, frame rate, kit uses and errors; **the guide
+launch used to overwrite it. It holds timings, frame rate, kit uses and errors; a total that spans the
+load of a save this session didn't write reads "not timed" (`RecordEarlierSaveLoaded`); **the guide
 asks no playtest questions** (the user cleared them, 2026-11-21, with the "Your call" card and its
 pad binding). The
 kit's chapter 7 Save and Load use `kit-save.json` in the save folder, which is never a slot

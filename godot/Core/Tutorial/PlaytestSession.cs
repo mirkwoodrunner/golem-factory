@@ -61,6 +61,19 @@ namespace GolemFactory.Tutorial
             Version++;
         }
 
+        /// <summary>
+        /// A save from before this session was loaded: the time played to reach it isn't in this
+        /// report, so a total that spans the load isn't one. A save made in this session and
+        /// loaded back (chapter 7 asks for that) is never recorded: the clock ran throughout.
+        /// </summary>
+        public void RecordEarlierSaveLoaded(float atSeconds)
+        {
+            _earlierSaveLoads.Add(atSeconds);
+            Version++;
+        }
+
+        private readonly List<float> _earlierSaveLoads = new List<float>();
+
         // --- Frame rate (docs/performance-report-template.md §5) -------------------------------
 
         private sealed class ChapterFrames
@@ -125,7 +138,7 @@ namespace GolemFactory.Tutorial
 
         /// <summary>
         /// "Chapters 1–10: 2:41:07 (target 3:00:00) · kit used: no", from the session's start to
-        /// reaching <c>done</c>; null until then.
+        /// reaching <c>done</c>; null until then. An earlier save loaded on the way leaves it untimed.
         /// </summary>
         public string ChaptersOneToTen()
         {
@@ -134,9 +147,14 @@ namespace GolemFactory.Tutorial
             {
                 return null;
             }
-            float reached = _steps[at].enteredAt;
-            bool kit = _kitTimes.Any(t => t <= reached);
-            return $"Chapters 1–10: {Clock(reached)} (target {Clock(ChaptersOneToTenTargetSeconds)}) · kit used: {(kit ? "yes" : "no")}";
+            return TotalLine("Chapters 1–10", _steps[at].enteredAt, ChaptersOneToTenTargetSeconds);
+        }
+
+        private string TotalLine(string chapters, float reached, float target)
+        {
+            string kit = _kitTimes.Any(t => t <= reached) ? "yes" : "no";
+            string time = _earlierSaveLoads.Any(t => t <= reached) ? "not timed, an earlier save was loaded" : Clock(reached);
+            return $"{chapters}: {time} (target {Clock(target)}) · kit used: {kit}";
         }
 
         private static string Ms(double ms) => ms.ToString("F1", CultureInfo.InvariantCulture);
@@ -154,6 +172,12 @@ namespace GolemFactory.Tutorial
             }
             b.AppendLine($"Session length: {Clock(nowSeconds)}");
             b.AppendLine();
+            if (_earlierSaveLoads.Count > 0)
+            {
+                b.AppendLine($"Earlier save loaded at {string.Join(", ", _earlierSaveLoads.Select(Clock))}: " +
+                    "the time played before that save isn't in this report, so the chapter it resumed reads short.");
+                b.AppendLine();
+            }
             string chapters = ChaptersOneToFour();
             if (chapters != null)
             {
@@ -232,7 +256,7 @@ namespace GolemFactory.Tutorial
         /// <summary>
         /// "Chapters 1–4: 12:34 (target 15:00) · kit used: no", from the session's start to
         /// entering chapter 5; null until the player gets there. Any kit use before then voids
-        /// the timing, and the line says so.
+        /// the timing, and so does loading a save from before this session; the line says so.
         /// </summary>
         public string ChaptersOneToFour()
         {
@@ -241,9 +265,7 @@ namespace GolemFactory.Tutorial
             {
                 return null;
             }
-            float reached = _steps[at].enteredAt;
-            bool kit = _kitTimes.Any(t => t <= reached);
-            return $"Chapters 1–4: {Clock(reached)} (target {Clock(ChaptersOneToFourTargetSeconds)}) · kit used: {(kit ? "yes" : "no")}";
+            return TotalLine("Chapters 1–4", _steps[at].enteredAt, ChaptersOneToFourTargetSeconds);
         }
 
         private readonly List<float> _kitTimes = new List<float>();

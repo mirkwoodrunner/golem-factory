@@ -171,7 +171,8 @@ Also in `PlaytestSession.Compose`, before the step timings (`testscript/full-pla
 - a "Time per chapter" table (chapter, time, budget from `tuning-data-spec.md` §14), from the step
   timings already recorded;
 - a line "Chapters 1–10: h:mm:ss (target 3:00:00) · kit used: no", once `done` is reached, beside
-  the existing "Chapters 1–4" line.
+  the existing "Chapters 1–4" line. Either reads "not timed, an earlier save was loaded" in place of
+  the time when a save from before the session was loaded on the way.
 
 ### 5.1 A Core benchmark
 

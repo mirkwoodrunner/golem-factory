@@ -183,7 +183,7 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   keys, Reduced motion stilling the drift, Back, Enter, Escape. New game reloads onto a fresh
   game with as many bus listeners as a fresh game has; the player walks. A save made there is
   offered on the title ("Saved today at ..."), and Enter on Continue brings back its depot and
-  pack. A save spoiled after the title read it brings Continue back to the title with a notice,
+  pack, and the playtest report says an earlier save was loaded. A save spoiled after the title read it brings Continue back to the title with a notice,
   Continue greyed and the file untouched. Playtest mode's "Start at chapter" (after Creative):
   its hint names Left and Right, Right four times names chapter 6 and its title, and Enter reloads
   onto a new game the kit has carried to chapter 6's first step (`copper`), with the earlier

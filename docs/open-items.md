@@ -21,8 +21,8 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
 | **Marked tiles** | The guide marks where to build. Do they help, or get in the way? Decides round 3 (below). |
 | **The carry outline** | Is it clear where a carried golem will land? |
 | **Grey for waiting, red for stuck** | Built in Phase 2 (`docs/onboarding-feedback-design.md` §3). `testscript/phase-2-playtest.md` asks whether players can tell them apart. |
-| **Chapters 1–4 in under 15 minutes** | Phase 2's "Done when". Played instantly, they took 7:58 of game time, 7:02 of it at the bench, and chapter 2 4:15 of its 4:30 budget; after Phase 3's Presser price, 5:16 (chapter 2: 2:20) (`ChaptersOneToFourFloorTests`; table in `docs/roadmap.md`, Phase 2). Only a new player can say whether the rest fits. |
-| **The human playtests of Phase 1 and Phase 2** | Neither has been run. `testscript/phase-2-playtest.md` first, with a player who has never played; then `testscript/phase-1-playtest.md`. |
+| **Chapters 1–4 in under 15 minutes** | Phase 2's "Done when". Played instantly, they took 7:58 of game time, 7:02 of it at the bench, and chapter 2 4:15 of its 4:30 budget; 4:22 as of 2026-12-15 (chapter 2: 0:56) (`ChaptersOneToFourFloorTests`). Real runs took 17:55, 15:45 and 13:23 (`testscript/phase-2-playtest.md`). Only a new player can say whether the rest fits. |
+| **The human playtests of Phase 1 and Phase 2** | Neither has been run with a player known to be new; this project's own reports hold three full runs of chapters 1–4, players not recorded. `testscript/phase-2-playtest.md` first, with a player who has never played; then `testscript/phase-1-playtest.md`. |
 | **Every invented number** | Listed at the end of the playtest script. None has been felt. |
 
 ## 2. Decisions waiting on the playtest

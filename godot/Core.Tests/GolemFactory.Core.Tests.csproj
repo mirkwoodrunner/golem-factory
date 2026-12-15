@@ -9,6 +9,9 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <IsPackable>false</IsPackable>
+    <!-- A background collection finishing on its own thread adds up to 8 KB of phantom bytes to
+         GC.GetAllocatedBytesForCurrentThread, which failed the "allocates nothing" tests at random. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>
