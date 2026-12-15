@@ -58,6 +58,56 @@ namespace GolemFactory.Tests.Tutorial
         }
 
         /// <summary>
+        /// A continued game's clock starts at 0:00, so its total read as a pass ("1:25"): the
+        /// lines say they aren't timed, and only for a load on the way there.
+        /// </summary>
+        [Test]
+        public void AnEarlierSaveLoaded_LeavesTheTotalsItSpansUntimed()
+        {
+            var playtest = new PlaytestSession();
+            playtest.StepEntered("scrap", "Gather Scrap", 0f, 1);
+            playtest.RecordEarlierSaveLoaded(0f);
+            playtest.StepEntered("patent", "Patent a program", 0f, 4);
+            playtest.StepEntered("r4-card", "Claim Iron Smelting", 85f, 5);
+            Assert.AreEqual("Chapters 1–4: not timed, an earlier save was loaded (target 15:00) · kit used: no", playtest.ChaptersOneToFour());
+            StringAssert.Contains("Earlier save loaded at 0:00:", playtest.Compose("", 100f));
+
+            var later = new PlaytestSession();
+            later.StepEntered("scrap", "Gather Scrap", 0f, 1);
+            later.StepEntered("r4-card", "Claim Iron Smelting", 754f, 5);
+            later.RecordEarlierSaveLoaded(800f);
+            later.StepEntered("done", "Done", 9000f, 10);
+            Assert.AreEqual("Chapters 1–4: 12:34 (target 15:00) · kit used: no", later.ChaptersOneToFour(), "loaded after chapter 5 began");
+            Assert.AreEqual("Chapters 1–10: not timed, an earlier save was loaded (target 3:00:00) · kit used: no", later.ChaptersOneToTen());
+        }
+
+        /// <summary>
+        /// Chapter 7 asks every player to save and load back: that is no break in the clock, and
+        /// neither is a load that finds no file. Another session's save is.
+        /// </summary>
+        [Test]
+        public void OnlyASaveFromBeforeTheSession_CountsAsEarlier()
+        {
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "golem-playtest-" + System.Guid.NewGuid() + ".json");
+            try
+            {
+                SandboxWorld first = Compose();
+                first.LoadFrom(path);
+                first.SaveTo(path);
+                first.LoadFrom(path);
+                StringAssert.DoesNotContain("Earlier save loaded", first.Tutorial.Playtest.Compose("", 1f), "its own save, and no save");
+
+                SandboxWorld second = Compose();
+                second.LoadFrom(path);
+                StringAssert.Contains("Earlier save loaded at 0:00:", second.Tutorial.Playtest.Compose("", 1f));
+            }
+            finally
+            {
+                System.IO.File.Delete(path);
+            }
+        }
+
+        /// <summary>
         /// performance-report-template.md §5: "Time per chapter" (before the step timings, each chapter
         /// against its budget), the "Chapters 1–10" line once `done` is reached, and "Frame rate"
         /// (after the step timings) with each chapter's percentiles and its last counts.

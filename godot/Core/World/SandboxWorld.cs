@@ -708,8 +708,12 @@ namespace GolemFactory.World
             data.meta = CaptureMeta(live.Count, data.buildings.Count, autosaveReason);
             data.creative = Creative;
             SaveFileIO.WriteToFile(data, path);
+            _writtenHere.Add(System.IO.Path.GetFullPath(path));
             return $"Saved {Count(live.Count, "golem")} and {Count(data.buildings.Count, "building")}.";
         }
+
+        // Every file this world has saved to: loading one back is no break in the playtest's clock.
+        private readonly HashSet<string> _writtenHere = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         private MetaEntry CaptureMeta(int golems, int buildings, string autosaveReason)
         {
@@ -751,6 +755,10 @@ namespace GolemFactory.World
             if (data == null)
             {
                 return "No save file found.";
+            }
+            if (!_writtenHere.Contains(System.IO.Path.GetFullPath(path)))
+            {
+                Tutorial?.Playtest?.RecordEarlierSaveLoaded(Tutorial.Now);
             }
 
             // A load rebuilding the factory isn't the player placing and wrecking it: no sound,
