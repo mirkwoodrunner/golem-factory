@@ -85,8 +85,10 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   from the old 240 cap) is refused by the wrecking bar with the [I] hint; at the boiler the
   prompt offers "[I] take Coke", I takes a packful twice with no screen opening, and then it
   demolishes with the rest refunded. On the Pack screen a row ignores the mouse until
-  Discard is on; then a click throws one away and Shift-click all of that good, and Discard all asks
-  once, then empties the pack and leaves the Post (frame `screen-pack-discard`).
+  Discard is on; then a click throws one away and Shift-click all of that good, whose row stays at 0
+  so a click there throws away nothing else; a double-click on Discard all only asks, and a press
+  half a second later empties the pack and leaves the Post (frames `screen-pack-discard`, `-gone`
+  and `-all`).
   Logs the frames worth a look for `--write-movie`.
 - `moods` (Sandbox, `Scripts/Scenarios/StreetFixture`'s street on steam): a golem a sleeping
   feeder will serve goes grey after its dwell, badge "waiting for Scrap", no shake, uncounted,
@@ -293,7 +295,8 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   puts one back; A on the label button opens the picker on the crate's label, the status naming
   the option under the ring, A labels it, B closes the picker and then the screen; Take all; Y
   closes. With one of every good, Y opens the pack (hint "press Y") and the ring walks to its
-  last row, scrolled into view; B closes. Start opens the menu: RB and LB change tab (LB heard by
+  last row, scrolled into view; with Discard on, X throws away all of a good and X again nothing of
+  the next; B closes. Start opens the menu: RB and LB change tab (LB heard by
   nothing behind it); on Settings the ring starts on Master, never on a key button; LT and RT
   step it; A ticks and unticks Mute; the right stick pans the Ledger; B closes. A at an empty cart
   spot opens the cart panel; the ring walks to the Coal cart and A adds it; B closes. With the

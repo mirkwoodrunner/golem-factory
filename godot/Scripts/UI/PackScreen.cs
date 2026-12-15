@@ -32,6 +32,8 @@ namespace GolemFactory.Nodes
         private Button _discardAll;
         private bool _discarding;
         private bool _discardAllArmed;
+        private double _sinceDiscardAll; // seconds since Discard all was last pressed
+        private readonly System.Collections.Generic.HashSet<string> _discarded = new System.Collections.Generic.HashSet<string>(); // goods clicked since Discard went on
         private string _status;
 
         /// <summary>Whether a row's click throws goods away.</summary>
@@ -99,6 +101,7 @@ namespace GolemFactory.Nodes
         {
             if (IsOpen)
             {
+                _sinceDiscardAll += delta;
                 Refresh();
                 PadProcess(delta);
             }
@@ -199,13 +202,22 @@ namespace GolemFactory.Nodes
 
         private void Refresh()
         {
-            _panel.Render(_world.Inventory.PackRows(null), _world.Inventory.PostRows());
+            _panel.Render(_discarding ? _world.Inventory.DiscardRows(_discarded) : _world.Inventory.PackRows(null), _world.Inventory.PostRows());
             _panel.Cap.Text = _world.Inventory.PackCapLine; // live: a pack upgrade raises it
             _summary.Text = _world.Inventory.PackSummary;
             _hint.Text = _status
                 ?? (_discarding ? (InputDevices.PadInUse ? DiscardPadHint : DiscardHint)
                     : InputDevices.PadInUse ? PadHint : Hint); // the Pack key can be rebound (Settings)
             _discardAll.Visible = _discarding;
+            SetButtonText(_discardAll, _discardAllArmed ? CrateScreenReadout.DiscardAllAgain : CrateScreenReadout.DiscardAllButton);
+        }
+
+        private static void SetButtonText(Button button, string text)
+        {
+            if (button?.GetNodeOrNull<Label>("Label") is Label label && label.Text != text)
+            {
+                label.Text = text;
+            }
         }
 
         // A row's click: nothing unless discarding (goods move at a crate), then one away, or all with Shift.
@@ -216,12 +228,20 @@ namespace GolemFactory.Nodes
                 return;
             }
             _discardAllArmed = false;
+            _discarded.Add(good); // its row stays if this was the last of it
             _status = _world.Inventory.Discard(good, shift);
         }
 
-        // Two presses: the first asks, the second empties the pack.
+        // Two presses: the first asks, the second empties the pack. A press too soon after the last
+        // changes nothing, so a double-click only asks.
         private void DiscardAllPressed()
         {
+            bool tooSoon = _sinceDiscardAll < CrateScreenReadout.DiscardAllPause;
+            _sinceDiscardAll = 0;
+            if (_discardAllArmed && tooSoon)
+            {
+                return;
+            }
             _status = _world.Inventory.DiscardAll(_discardAllArmed);
             _discardAllArmed = _status == CrateScreenReadout.DiscardAllConfirm;
         }
@@ -234,11 +254,9 @@ namespace GolemFactory.Nodes
                 _panel.Clickable = on;
             }
             _discardAllArmed = false;
+            _discarded.Clear();
             _status = null;
-            if (_discard?.GetNodeOrNull<Label>("Label") is Label label)
-            {
-                label.Text = on ? CrateScreenReadout.DiscardDone : CrateScreenReadout.DiscardButton;
-            }
+            SetButtonText(_discard, on ? CrateScreenReadout.DiscardDone : CrateScreenReadout.DiscardButton);
             if (_discardAll != null)
             {
                 _discardAll.Visible = on;

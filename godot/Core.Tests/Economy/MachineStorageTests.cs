@@ -291,6 +291,33 @@ namespace GolemFactory.Tests.EditMode
         }
 
         [Test]
+        public void AGoodThatRunsOutWhileDiscarding_KeepsItsRowAtZero()
+        {
+            SandboxWorld world = Compose();
+            world.Wallet.Pack.ClearContents();
+            Give(world, ItemType.Scrap, 5);
+            Give(world, ItemType.Coke, 3);
+            Give(world, ItemType.IronPlate, 2);
+            var clicked = new[] { ItemType.Coke };
+            List<string> Goods() => world.Inventory.DiscardRows(clicked).ConvertAll(r => r.ItemType);
+            List<string> before = Goods();
+
+            world.Inventory.Discard(ItemType.Coke, shift: true);
+
+            CollectionAssert.AreEqual(before, Goods(), "no row moved");
+            CrateScreenRow coke = world.Inventory.DiscardRows(clicked).Find(r => r.ItemType == ItemType.Coke);
+            Assert.AreEqual("0/100", coke.QuantityText);
+            Assert.IsFalse(coke.CanMove);
+            Assert.AreEqual(CrateScreenReadout.NoneLeft(ItemType.Coke), coke.Reason);
+            Assert.AreEqual(2, world.Inventory.PackRows(null).Count, "with Discard off, only goods held");
+
+            world.Inventory.DiscardAll(confirmed: true);
+            List<CrateScreenRow> empty = world.Inventory.DiscardRows(clicked);
+            Assert.AreEqual(1, empty.Count);
+            Assert.IsTrue(empty[0].IsMessage, "an empty pack says so");
+        }
+
+        [Test]
         public void DiscardAll_AsksFirst_ThenEmptiesThePackOnly()
         {
             SandboxWorld world = Compose();
