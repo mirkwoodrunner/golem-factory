@@ -135,7 +135,8 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
 
 - **Discarding from the pack: built 2026-11-26** (the user's call). The Pack screen's Discard
   throws one good away, Shift all of it, and Discard all empties the pack after asking once
-  (`inventory-screens-design.md` §4.6). Not yet played: whether players find it, and whether one
+  (`inventory-screens-design.md` §4.6). A double-click on it only asks, and a good that runs out
+  keeps its row (2026-12-15). Not yet played: whether players find it, and whether one
   confirm is enough for Discard all. Pack rows take the mouse only while Discard is on.
 
 - **The art is placeholder** throughout, and the Workbench's lever housing, display face and

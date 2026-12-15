@@ -93,6 +93,31 @@ namespace GolemFactory.UI
             Rows(Pack, crate == null ? null : good => CrateTransfer.PlanPut(Pack, crate, good, int.MaxValue), PackEmpty);
 
         /// <summary>
+        /// The pack's goods while discarding. A good in <paramref name="clicked"/> that ran out keeps
+        /// its row, at 0, so the next good never moves under a pointer still clicking (or the pad's
+        /// ring) and gets thrown away in its place. An empty pack says so, as ever.
+        /// </summary>
+        public List<CrateScreenRow> DiscardRows(IEnumerable<string> clicked)
+        {
+            List<CrateScreenRow> rows = PackRows(null);
+            List<string> gone = clicked.Where(good => Pack.GetQuantity(good) <= 0).Distinct().ToList();
+            if (gone.Count == 0 || rows[0].IsMessage)
+            {
+                return rows;
+            }
+            int cap = Pack.CapacityPerType;
+            Dictionary<string, CrateScreenRow> byGood = rows.ToDictionary(r => r.ItemType);
+            foreach (string good in gone)
+            {
+                byGood[good] = new CrateScreenRow(good, ItemTiers.DisplayName(good), 0, cap > 0 ? "0/" + cap : "0",
+                    StockBarPolicy.Evaluate(0, cap, rows.Max(r => r.Quantity)), false, NoneLeft(good));
+            }
+            List<string> order = byGood.Keys.ToList();
+            BufferTrendUtility.SortItemTypes(order);
+            return order.Select(good => byGood[good]).ToList();
+        }
+
+        /// <summary>
         /// The Post store's goods, read-only, for the Pack screen under the pack's own rows
         /// (inventory spec §4.5). Empty, with no message row, while the store holds nothing: the
         /// panel then shows no Post header at all.
@@ -266,7 +291,15 @@ namespace GolemFactory.UI
         public const string DiscardButton = "Discard";
         public const string DiscardDone = "Done";
         public const string DiscardAllButton = "Discard all";
-        public const string DiscardAllConfirm = "Press Discard all again to empty your pack";
+        /// <summary>The Discard all button once it has asked.</summary>
+        public const string DiscardAllAgain = "Empty pack?";
+        public const string DiscardAllConfirm = "Press Empty pack? to throw away everything you carry";
+
+        /// <summary>
+        /// How long the player must leave Discard all alone, in seconds, before a press confirms it:
+        /// a double-click, or any run of quick presses, only asks.
+        /// </summary>
+        public const double DiscardAllPause = 0.5;
         public const string NothingToDiscard = "Your pack is empty";
 
         /// <summary>A row's click on a good the pack has none of left, while it holds others.</summary>

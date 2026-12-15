@@ -97,6 +97,6 @@ The rules `docs/crates-design.md` and `docs/inventory-screens-design.md` set.
   Shift, all that fits, as automation games do), status lines, and the label picker's options, every good the ledger has
   seen. Moves go through `CrateTransfer`; `PlanTake`/`PlanPut` are the dry runs a row's refusal
   reads. **Discard** (Pack screen only, 2026-11-26) throws pack goods away through
-  `CrateScreenReadout.Discard`/`DiscardAll`, publishing `Consumed`; never the Post or a crate.
+  `CrateScreenReadout.Discard`/`DiscardAll`, publishing no `Consumed`; never the Post or a crate.
   `CrateScreen` and `PackScreen` only draw, through one `InventoryPanel` builder, and keep
   their rows by good. A step done in the Crate screen sets `TutorialStep.Crate`.

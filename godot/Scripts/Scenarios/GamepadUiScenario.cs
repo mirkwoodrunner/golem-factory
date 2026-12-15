@@ -588,6 +588,36 @@ namespace GolemFactory.Nodes.Scenarios
                 ScenarioCapture.Shot(Runner.GetViewport(), "pad-pack");
                 return null;
             });
+            Walk("the first row", () => PackUi.PadFocusKind, () => PackUi.PadFocusIndex, PackScreen.StopRow,
+                () => 0, () => PackUi.RowsInOrder[0].row, () => default, list: true);
+            PressButton("d-pad up, to Discard", JoyButton.DpadUp);
+            Do("the ring is on Discard", () => PackUi.PadFocusKind == PackScreen.StopDiscard ? null : $"the ring is on {PackUi.PadFocusKind} {PackUi.PadFocusIndex}");
+            PressButton("A on Discard", JoyButton.A);
+            PressButton("d-pad down, to the first row", JoyButton.DpadDown);
+            string first = null, second = null;
+            int secondHeld = 0;
+            Do("the ring is on a row, with Discard on", () =>
+            {
+                if (!PackUi.Discarding || PackUi.PadFocusKind != PackScreen.StopRow)
+                {
+                    return $"discarding={PackUi.Discarding}, the ring on {PackUi.PadFocusKind} {PackUi.PadFocusIndex}";
+                }
+                first = PackUi.RowsInOrder[PackUi.PadFocusIndex].good;
+                second = PackUi.RowsInOrder[PackUi.PadFocusIndex + 1].good;
+                secondHeld = PackOf(second);
+                return null;
+            });
+            PressButton("X on the row", JoyButton.X);
+            PressButton("X again", JoyButton.X);
+            Do("all of that good went, and none of the next", () =>
+            {
+                if (PackOf(first) != 0 || PackOf(second) != secondHeld || PackUi.RowsInOrder[PackUi.PadFocusIndex].good != first)
+                {
+                    return $"{PackOf(first)} {first}, {PackOf(second)} {second} (was {secondHeld}), the ring on {PackUi.RowsInOrder[PackUi.PadFocusIndex].good}";
+                }
+                Log("X threw away all of a good, and X again nothing of the next");
+                return null;
+            });
             PressButton("B", JoyButton.B);
             Do("B closed the pack", () =>
             {

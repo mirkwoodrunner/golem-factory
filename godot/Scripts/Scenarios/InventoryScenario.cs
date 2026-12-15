@@ -33,7 +33,9 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>The wrecking bar refuses a crate whose Scrap won't fit in the pack, whatever room
     ///   the Post has, then refunds it exactly.</item>
     ///   <item>The Pack screen's Discard: a row's click does nothing until it is on, then throws one
-    ///   away, Shift all of it; Discard all asks once, then empties the pack and not the Post.</item>
+    ///   away, Shift all of it, and a good that runs out keeps its row, so clicking on throws away
+    ///   nothing else; a double-click on Discard all only asks, and a later press empties the pack
+    ///   and not the Post.</item>
     /// </list>
     ///
     /// Writes nothing to disk. The frames worth a look are logged ("frame N: ...") for a
@@ -778,9 +780,12 @@ namespace GolemFactory.Nodes.Scenarios
         private void PlanDiscard()
         {
             int post = 0;
-            Do("walk away from every crate, 20 Coke in the pack", () =>
+            Vector2 cokeAt = default;
+            int held = 0;
+            Do("walk away from every crate, 20 Coke and 7 Iron Plate in the pack", () =>
             {
                 SetPack(ItemType.Coke, 20);
+                SetPack(ItemType.IronPlate, 7); // the row under Coke's
                 post = _world.Buffers.GetQuantity(SandboxWorld.PostBufferId, ItemType.Coke);
                 Stand(-9f, 9f);
                 return null;
@@ -815,23 +820,52 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 Shot("pack screen discarding");
                 ScenarioCapture.Shot(_viewport, "screen-pack-discard");
+                cokeAt = _pack.Rows[ItemType.Coke].GetGlobalRect().GetCenter();
                 return Click(_pack.Rows, ItemType.Coke, shift: true);
             });
-            Do("all of it went; click Discard all", () =>
+            Do("all of it went; Shift-click the same place again", () =>
             {
                 if (Pack(ItemType.Coke) != 0)
                 {
                     return $"{Pack(ItemType.Coke)} Coke left";
                 }
+                held = _world.Wallet.Pack.Quantities.Values.Sum();
+                ClickAt(cokeAt, shift: true);
+                return null;
+            });
+            Do("Coke's row stayed and nothing else went; double-click Discard all", () =>
+            {
+                int now = _world.Wallet.Pack.Quantities.Values.Sum();
+                if (now != held || Pack(ItemType.IronPlate) != 7 || _pack.HintText != CrateScreenReadout.NoneLeft(ItemType.Coke))
+                {
+                    return $"{held} goods, then {now}; {Pack(ItemType.IronPlate)} Iron Plate, hint '{_pack.HintText}'";
+                }
+                string text = _pack.Rows.TryGetValue(ItemType.Coke, out Button row) ? (row.FindChild("Quantity", true, false) as Label)?.Text : "no row";
+                if (text != "0/100")
+                {
+                    return $"Coke's row reads '{text}'";
+                }
+                ScenarioCapture.Shot(_viewport, "screen-pack-discard-gone");
                 if (!_pack.DiscardAllButton.Visible)
                 {
                     return "no Discard all while discarding";
                 }
                 Click(_pack.DiscardAllButton);
+                Click(_pack.DiscardAllButton);
                 return null;
             });
-            Do("it asked; click Discard all again", () =>
+            for (int frames = 0; frames < CrateScreenReadout.DiscardAllPause * 60; frames += FramesBetweenSteps)
             {
+                Do("leave Discard all alone", () => null);
+            }
+            Do("it only asked; click it again", () =>
+            {
+                string label = _pack.DiscardAllButton.GetNode<Label>("Label").Text;
+                if (label != CrateScreenReadout.DiscardAllAgain)
+                {
+                    return $"the button reads '{label}' after asking";
+                }
+                ScenarioCapture.Shot(_viewport, "screen-pack-discard-all");
                 if (_pack.HintText != CrateScreenReadout.DiscardAllConfirm || _world.Wallet.Pack.HeldGoods().Count == 0)
                 {
                     return $"hint '{_pack.HintText}', {_world.Wallet.Pack.HeldGoods().Count} goods held";
@@ -858,7 +892,7 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "Done left Discard on";
                 }
-                _log.Add("discard: a plain click moved nothing, then one, Shift all of it, Discard all asked once and emptied the pack, not the Post");
+                _log.Add("discard: a plain click moved nothing, then one, Shift all of it, its row stayed and a click there threw nothing else away; a double-click on Discard all only asked, a later press emptied the pack, not the Post");
                 Tap(Key.I);
                 return null;
             });
@@ -916,7 +950,11 @@ namespace GolemFactory.Nodes.Scenarios
 
         private void Click(Control control, bool shift = false)
         {
-            Vector2 at = control.GetGlobalRect().GetCenter();
+            ClickAt(control.GetGlobalRect().GetCenter(), shift);
+        }
+
+        private void ClickAt(Vector2 at, bool shift = false)
+        {
             _viewport.WarpMouse(at);
             Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
             Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at, ShiftPressed = shift });
