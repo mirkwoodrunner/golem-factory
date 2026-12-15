@@ -407,7 +407,7 @@ namespace GolemFactory.Tests.Tutorial
 
             Place(world, "DepotPrefab", world.Tutorial.CopperDepotSpot.x, world.Tutorial.CopperDepotSpot.y);
             PlaceableDepot copperDepot = world.Build.Buildings.Single(b => !b.IsRemoved && b.Cell == world.Tutorial.CopperDepotSpot).GetPart<PlaceableDepot>();
-            copperDepot.SetFilter(ItemType.CopperOre); // what the crate screen's label picker calls
+            copperDepot.SetLabels(ItemType.CopperOre); // what the crate screen's label picker calls
             Assert.AreEqual("unloader", StepId(world), "labelled Copper Ore");
 
             Restock(world);

@@ -293,13 +293,14 @@ shoulders for a card's dials, and focus follows the hint. As decided, it replace
   E on the keyboard still closes too; the pad's A doesn't, since it presses the row. Patent
   rows scroll in their list.
 - **The Crate screen** (`CrateScreen.Pad.cs`): stops on the label button, the crate's rows (or
-  the picker's options while it's open), Take all and the pack's rows. On a row, **A moves one
-  across and X moves what fits** (the click and the Shift-click). This replaces item 2's "a
+  the picker's options while it's open), Take all, the pack's rows and Fill. On a row, **A moves one
+  across, R1 ten and X what fits** (the click, the right-click and the Shift-click; R1 and Fill
+  since 2026-12-15). This replaces item 2's "a
   trigger moves half": the screen has no half rule, and inventing one would be a second
-  transfer rule. A on the label button opens the picker, with the ring on the crate's label;
-  the d-pad walks the 8-column grid; the status line names the option under the ring, as the
-  mouse's hover does; A sets it, and the ring returns to the label button. B closes the picker
-  first, then the screen. Y closes the screen, as it opened it. The hint reads "A moves one ·
+  transfer rule. A on the label button opens the picker, with the ring on the first option
+  ticked; the d-pad walks the 2-column checklist, along its rows and between them; A ticks or
+  unticks, and the picker stays open (`docs/inventory-screens-design.md` §10). B closes the picker
+  first, the ring returning to the label button, then the screen. Y closes the screen, as it opened it. The hint reads "A moves one ·
   X moves what fits".
 - **The Pack screen:** nothing moves from it, so the ring only walks the rows, scrolling a long
   pack. B, Y or A closes it. With the pad in use, the hint says "press Y".

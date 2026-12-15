@@ -67,6 +67,9 @@ consequences:
 
 ### The design: a crate has a label
 
+*Since 2026-12-15 a label holds several goods, ticked on the Crate screen
+(`inventory-screens-design.md` §10). What follows is the one-good design it grew from.*
+
 One concept, doing double duty. A depot carries an optional **filter item type**:
 
 - **Empty (the default) means "anything"** — byte-for-byte today's behaviour, so every depot

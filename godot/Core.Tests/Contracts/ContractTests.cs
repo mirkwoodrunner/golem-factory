@@ -301,7 +301,7 @@ namespace GolemFactory.Tests.Contracts
 
             // By hand, from the Crate screen: Shift moves all that fits, and only what is still needed.
             CrateWorld.Give(_world, ask.itemType, ask.quantity + 10);
-            string said = _world.Inventory.Put(_world.OfficeCrate, ask.itemType, shift: true);
+            string said = _world.Inventory.Put(_world.OfficeCrate, ask.itemType, MoveAmount.All);
             StringAssert.Contains((ask.quantity - 1).ToString(), said);
             Assert.AreEqual(11, CrateWorld.Pack(_world, ask.itemType), "the rest stays in the pack");
             Frame();

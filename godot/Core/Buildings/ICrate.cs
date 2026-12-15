@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using GolemFactory.Economy;
 
 namespace GolemFactory.Buildings
@@ -21,14 +22,14 @@ namespace GolemFactory.Buildings
         /// </summary>
         bool OwnsBuffer { get; }
 
-        /// <summary>The label, or null for "any goods".</summary>
-        string FilterItemType { get; }
+        /// <summary>The goods it is labelled for, each once and in tier order; empty for "any goods".</summary>
+        IReadOnlyList<string> Labels { get; }
 
         /// <summary>False for a mast: what a Zeppelin lands is whatever it carried.</summary>
         bool CanLabel { get; }
 
-        /// <summary>Labels the crate (null clears it) and re-publishes its tile.</summary>
-        void SetFilter(string itemType);
+        /// <summary>Labels the crate for these goods and no others (none clears it) and re-publishes its tile.</summary>
+        void SetLabels(params string[] goods);
     }
 
     /// <summary>

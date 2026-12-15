@@ -1657,12 +1657,17 @@ namespace GolemFactory.Golems
             IItemEndpoint target, GolemInventory.Stock stock, out string blockedResourceId)
         {
             var filtered = target as IFilteredEndpoint;
-            if (filtered != null && !string.IsNullOrEmpty(filtered.AcceptedItemType))
+            if (filtered != null && filtered.AcceptedGoods.Count > 0)
             {
-                // A labelled crate that is merely FULL of its own good is still a "full" stall:
+                // A labelled crate that is merely FULL of its own goods is still a "full" stall:
                 // the good is right, the room is not, and waiting genuinely fixes it. Only a
-                // hold with none of the accepted type is a mismatch.
-                if (stock.Get(filtered.AcceptedItemType) <= 0)
+                // hold with none of the accepted goods is a mismatch.
+                bool carriesOne = false;
+                for (int i = 0; i < filtered.AcceptedGoods.Count && !carriesOne; i++)
+                {
+                    carriesOne = stock.Get(filtered.AcceptedGoods[i]) > 0;
+                }
+                if (!carriesOne)
                 {
                     // The first type in the golem's deterministic drain order, so two
                     // identically-programmed golems name the same good. Null when the hold is

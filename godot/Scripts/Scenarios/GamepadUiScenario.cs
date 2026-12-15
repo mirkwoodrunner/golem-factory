@@ -467,6 +467,15 @@ namespace GolemFactory.Nodes.Scenarios
             Do("one Scrap taken", () =>
                 _depot.Buffer.GetQuantity(ItemType.Scrap) == 9 && PackOf(ItemType.Scrap) == _packScrap + 1
                     ? null : $"crate {_depot.Buffer.GetQuantity(ItemType.Scrap)}, pack {PackOf(ItemType.Scrap)} (was {_packScrap})");
+            Do("15 more Scrap in the crate", () => { _depot.Buffer.Deposit(ItemType.Scrap, 15); return null; });
+            PressButton("R1", JoyButton.RightShoulder);
+            Do("ten taken; the 15 back out of it", () =>
+            {
+                int crate = _depot.Buffer.GetQuantity(ItemType.Scrap), pack = PackOf(ItemType.Scrap);
+                _depot.Buffer.TryWithdraw(ItemType.Scrap, 5);
+                Sandbox.Wallet.TryCharge(new[] { new RecipeIngredient(ItemType.Scrap, 10) });
+                return crate == 14 && pack == _packScrap + 11 ? null : $"crate {crate}, pack {pack} (was {_packScrap})";
+            });
             PressButton("X", JoyButton.X);
             Do("the rest taken: what fits", () =>
                 _depot.Buffer.GetQuantity(ItemType.Scrap) == 0 && PackOf(ItemType.Scrap) == _packScrap + 10
@@ -497,25 +506,29 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return $"the ring is on {CrateUi.PadFocusKind} {CrateUi.PadFocusIndex}";
                 }
-                string named = CrateScreenReadout.OptionName(CrateUi.PickerOptions[1].good);
-                if (CrateUi.Status != named)
-                {
-                    return $"the status reads '{CrateUi.Status}', not '{named}'";
-                }
-                ScenarioCapture.Shot(Runner.GetViewport(), "pad-crate-picker");
                 return null;
             });
             PressButton("A on it", JoyButton.A);
-            Do("the crate is labelled; the picker closed onto the label button", () =>
+            PressButton("d-pad down", JoyButton.DpadDown);
+            PressButton("A on the one below", JoyButton.A);
+            Do("two goods ticked, the ring where it was", () =>
             {
-                string good = CrateUi.PickerOptions.Count > 1 ? CrateUi.PickerOptions[1].good : null;
-                if (CrateUi.PickerOpen)
+                ScenarioCapture.Shot(Runner.GetViewport(), "pad-crate-picker");
+                string[] ticked = CrateUi.PickerOptions.Where(o => o.button.ButtonPressed).Select(o => o.good).ToArray();
+                return CrateUi.PickerOpen && ticked.Length == 2 && ticked.SequenceEqual(_depot.Labels) && CrateUi.PadFocusIndex == 2
+                    ? null : $"picker {CrateUi.PickerOpen}, ticked {string.Join(", ", ticked)}, labels {string.Join(", ", _depot.Labels)}, ring {CrateUi.PadFocusIndex}";
+            });
+            PressButton("A again", JoyButton.A);
+            PressButton("B", JoyButton.B);
+            Do("one good left on the label; the picker closed onto the label button", () =>
+            {
+                if (CrateUi.PickerOpen || !CrateUi.IsOpen)
                 {
-                    return "the picker stayed open";
+                    return $"picker {CrateUi.PickerOpen}, screen {CrateUi.IsOpen}";
                 }
-                if (_depot.FilterItemType == null)
+                if (_depot.Labels.Count != 1)
                 {
-                    return "the crate has no label: " + CrateUi.Status;
+                    return "labels: " + string.Join(", ", _depot.Labels);
                 }
                 return CrateUi.PadFocusKind == CrateScreen.StopLabel ? null : $"the ring is on {CrateUi.PadFocusKind} {CrateUi.PadFocusIndex}";
             });
@@ -527,6 +540,19 @@ namespace GolemFactory.Nodes.Scenarios
             Do("B closed the screen", () => CrateUi.IsOpen ? "still open" : null);
             PressButton("Y at the depot", JoyButton.Y);
             Wait(0.1);
+            string label = null;
+            Do("5 of the label's good in the pack", () =>
+            {
+                label = _depot.Labels.Single();
+                Sandbox.Wallet.Pack.RestoreQuantity(label, 5);
+                _depot.Buffer.RestoreQuantity(label, 1);
+                return null;
+            });
+            WalkCrate("Fill", CrateScreen.StopFill, () => 0, () => CrateUi.FillButton, list: false);
+            Do("the ring on Fill", () => { ScenarioCapture.Shot(Runner.GetViewport(), "pad-crate-fill"); return null; });
+            PressButton("A on Fill", JoyButton.A);
+            Do("it all went in", () => PackOf(label) == 0 && _depot.Buffer.GetQuantity(label) == 6
+                ? null : $"crate {_depot.Buffer.GetQuantity(label)} {label}, pack {PackOf(label)}: {CrateUi.Status}");
             WalkCrate("Take all", CrateScreen.StopTakeAll, () => 0, () => CrateUi.TakeAllButton, list: false);
             PressButton("A on Take all", JoyButton.A);
             Do("the crate is empty", () => _depot.Buffer.GetQuantity(ItemType.Scrap) == 0 ? null : $"crate {_depot.Buffer.GetQuantity(ItemType.Scrap)}");
@@ -537,7 +563,7 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "still open";
                 }
-                Log("the Crate screen by pad: A took one, X what fits, A put one back, the picker labelled it, Take all, B and Y closed");
+                Log("the Crate screen by pad: A took one, R1 ten, X what fits, A on Fill topped up the labelled good, A put one back, the picker ticked two goods and unticked one, Take all, B and Y closed");
                 return null;
             });
         }
@@ -616,6 +642,27 @@ namespace GolemFactory.Nodes.Scenarios
                     return $"{PackOf(first)} {first}, {PackOf(second)} {second} (was {secondHeld}), the ring on {PackUi.RowsInOrder[PackUi.PadFocusIndex].good}";
                 }
                 Log("X threw away all of a good, and X again nothing of the next");
+                return null;
+            });
+            Walk("Undo", () => PackUi.PadFocusKind, () => PackUi.PadFocusIndex, PackScreen.StopUndo,
+                () => 0, () => PackUi.UndoButton, () => PackUi.PadRingRect, list: false);
+            PressButton("A on Undo", JoyButton.A);
+            int packed = 0;
+            Do("the good is back, the ring still on Undo", () =>
+            {
+                packed = Sandbox.Wallet.Pack.Quantities.Values.Sum();
+                ScenarioCapture.Shot(Runner.GetViewport(), "pad-pack-undo");
+                return PackOf(first) > 0 && PackUi.PadFocusKind == PackScreen.StopUndo ? null
+                    : $"{PackOf(first)} {first}, the ring on {PackUi.PadFocusKind}: {PackUi.HintText}";
+            });
+            PressButton("A on Undo again", JoyButton.A);
+            Do("nothing came or went", () =>
+            {
+                if (Sandbox.Wallet.Pack.Quantities.Values.Sum() != packed || PackUi.HintText != CrateScreenReadout.NothingToUndo)
+                {
+                    return $"{Sandbox.Wallet.Pack.Quantities.Values.Sum()} goods, was {packed}: {PackUi.HintText}";
+                }
+                Log("A on Undo put it back, and again did nothing");
                 return null;
             });
             PressButton("B", JoyButton.B);

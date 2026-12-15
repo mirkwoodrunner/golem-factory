@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using GolemFactory.Buildings;
 using GolemFactory.Economy;
+using GolemFactory.Golems;
 using GolemFactory.Player;
 using GolemFactory.PunchCards;
 using GolemFactory.UI;
@@ -21,8 +22,8 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>E at a crate collects what fits; a full pack greys the crate and the Scrap stall.</item>
     ///   <item>I at the crate opens the Crate screen alone, with both panels, the prompt hidden, one
     ///   Close for the two and the hint inside.</item>
-    ///   <item>A click moves one, Shift-click all that fits, a short move says why; crate +
-    ///   pack per good never changes.</item>
+    ///   <item>A click moves one, a right-click ten, Shift-click all that fits, a short move says
+    ///   why; crate + pack per good never changes.</item>
     ///   <item>The label picker offers "Any" and the ledger's goods; Copper Ore relabels the depot
     ///   and its tile; Scrap is then refused on the way in and still comes out.</item>
     ///   <item>Take all is E's collect.</item>
@@ -31,12 +32,14 @@ namespace GolemFactory.Nodes.Scenarios
     ///   Pneumatic Post, a Shift-click moves into the store every Post crate shares, and the Pack
     ///   screen then lists the store under the pack.</item>
     ///   <item>On a guide step done in the crate screen, the guide's plate clears both panels.</item>
+    ///   <item>With a smelting Hauler taking from the depot, the screen says whom it feeds, marks
+    ///   Scrap and Coke "needed" in the pack, and Fill puts in those and nothing else.</item>
     ///   <item>The wrecking bar refuses a crate whose Scrap won't fit in the pack, whatever room
     ///   the Post has, then refunds it exactly.</item>
     ///   <item>The Pack screen's Discard: a row's click does nothing until it is on, then throws one
-    ///   away, Shift all of it, and a good that runs out keeps its row, so clicking on throws away
+    ///   away, a right-click ten, Shift all of it, and a good that runs out keeps its row, so clicking on throws away
     ///   nothing else; a double-click on Discard all only asks, and a later press empties the pack
-    ///   and not the Post.</item>
+    ///   and not the Post. Undo puts each throw back, the last first, until the screen closes.</item>
     /// </list>
     ///
     /// Writes nothing to disk. The frames worth a look are logged ("frame N: ...") for a
@@ -97,6 +100,7 @@ namespace GolemFactory.Nodes.Scenarios
             PlanTakeAll();
             PlanAboveTheCap();
             PlanGuideDock();
+            PlanFill();
             PlanMast();
             PlanPost();
             PlanDemolition();
@@ -206,11 +210,18 @@ namespace GolemFactory.Nodes.Scenarios
                 _depot.Buffer.Deposit(ItemType.Scrap, 20);
                 SetPack(ItemType.Scrap, 95);
                 Stand(DepotCell.x, DepotCell.y + 1f);
+                _world.Interactor.PopupRaised += OnPopup;
                 return null;
             });
             Do("press E", () => { Tap(Key.E); return null; });
             Do("the pack filled to 100, the crate kept 15, and the prompt greys", () =>
             {
+                _world.Interactor.PopupRaised -= OnPopup;
+                if (_popped != "+5 Scrap · 100/100")
+                {
+                    return $"the popup read '{_popped}'";
+                }
+                ScenarioCapture.Shot(_viewport, "screen-collect-popup");
                 if (Pack(ItemType.Scrap) != 100 || _depot.Buffer.GetQuantity(ItemType.Scrap) != 15)
                 {
                     return $"pack {Pack(ItemType.Scrap)}, crate {_depot.Buffer.GetQuantity(ItemType.Scrap)}";
@@ -240,6 +251,10 @@ namespace GolemFactory.Nodes.Scenarios
                 return null;
             });
         }
+
+        private string _popped;
+
+        private void OnPopup(InteractionPopup popup) => _popped = popup.Text;
 
         // --- 3. The Crate screen ----------------------------------------------------------------
 
@@ -371,9 +386,11 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 return failure;
             });
+            Do("right-click Coke in the crate", () => Click(_crate.CrateRows, ItemType.Coke, button: MouseButton.Right));
+            Do("ten came out", () => Moved(ItemType.Coke, crate: 39, pack: 39));
             Do("Shift-click Scrap in the crate", () => Click(_crate.CrateRows, ItemType.Scrap, shift: true));
             Do("it came back to the pack", () => Moved(ItemType.Scrap, crate: 0, pack: 65));
-            Do("put and take", () => { _log.Add($"put 30, then 2 ('{full}'), a click took 1, Scrap came back; totals held"); return null; });
+            Do("put and take", () => { _log.Add($"put 30, then 2 ('{full}'), a click took 1, a right-click 10, Scrap came back; totals held"); return null; });
         }
 
         // --- 5. Label ---------------------------------------------------------------------------
@@ -389,14 +406,14 @@ namespace GolemFactory.Nodes.Scenarios
             Do("click the label button", () => { Click(_crate.LabelButton); return null; });
             Do("the picker lists Any first, then only goods the ledger has seen", () =>
             {
-                if (!_crate.PickerOpen || _crate.LabelButtonText != "Choose a label")
+                if (!_crate.PickerOpen || _crate.LabelButtonText != "Done" || _crate.Status != CrateScreenReadout.TickGoods)
                 {
                     return $"picker open={_crate.PickerOpen}, button '{_crate.LabelButtonText}'";
                 }
-                IReadOnlyList<(string good, Button button)> options = _crate.PickerOptions;
-                if (options.Count < 2 || options[0].good != null || options[0].button.FindChild("Any", true, false) == null)
+                IReadOnlyList<(string good, CheckBox button)> options = _crate.PickerOptions;
+                if (options.Count < 2 || options[0].good != null || options[0].button.Text != "Any goods" || !options[0].button.ButtonPressed)
                 {
-                    return "Any is not first";
+                    return "Any goods is not first and ticked";
                 }
                 string unseen = options.Skip(1).Select(o => o.good).FirstOrDefault(g => !_world.TechTree.Ledger.HasItem(g));
                 if (unseen != null || !options.Any(o => o.good == ItemType.CopperOre))
@@ -410,12 +427,30 @@ namespace GolemFactory.Nodes.Scenarios
             Do("Escape closed the picker, not the screen", () =>
                 !_crate.PickerOpen && _crate.IsOpen ? null : $"picker={_crate.PickerOpen}, screen={_crate.IsOpen}");
             Do("click the label button", () => { Click(_crate.LabelButton); return null; });
-            Do("click Copper Ore", () => { Click(_crate.PickerOptions.Single(o => o.good == ItemType.CopperOre).button); return null; });
+            Do("tick Copper Ore", () => Tick(ItemType.CopperOre));
+            Do("the picker stays, Copper Ore the only tick", () => Ticked(ItemType.CopperOre));
+            Do("tick Coke", () => Tick(ItemType.Coke));
+            Do("both ticked", () =>
+            {
+                string failure = Ticked(ItemType.Coke, ItemType.CopperOre);
+                Shot("label picker two goods");
+                ScenarioCapture.Shot(_viewport, "screen-crate-picker");
+                return failure ?? (_crate.Status == "Label: " + DepotFilterOptions.DescribeAll(_depot.Labels) ? null : $"status '{_crate.Status}'");
+            });
+            Do("click Done", () => { Click(_crate.LabelButton); return null; });
+            Do("Coke goes in as well", () => { Snapshot(); return Click(_crate.PackRows, ItemType.Coke); });
+            Do("one Coke went in", () => Moved(ItemType.Coke, crate: 40, pack: 38));
+            Do("click Coke in the crate", () => Click(_crate.CrateRows, ItemType.Coke));
+            Do("and back", () => Moved(ItemType.Coke, crate: 39, pack: 39));
+            Do("click the label button", () => { Click(_crate.LabelButton); return null; });
+            Do("untick Coke", () => Tick(ItemType.Coke));
+            Do("Copper Ore left", () => Ticked(ItemType.CopperOre));
+            Do("click Done", () => { Click(_crate.LabelButton); return null; });
             Do("the depot and its tile are labelled", () =>
             {
-                if (_depot.FilterItemType != ItemType.CopperOre || _crate.PickerOpen)
+                if (_crate.PickerOpen)
                 {
-                    return $"label {_depot.FilterItemType}, picker open={_crate.PickerOpen}";
+                    return "Done left the picker open";
                 }
                 if (!_world.Endpoints.TryGetEndpoint(DepotCell, out IItemEndpoint endpoint) || endpoint is not FilteredBufferEndpoint)
                 {
@@ -432,10 +467,24 @@ namespace GolemFactory.Nodes.Scenarios
                 string failure = Moved(ItemType.Scrap, crate: 0, pack: 70);
                 if (failure == null)
                 {
-                    _log.Add("label: picker offered Any then the ledger's goods; Copper Ore relabelled the tile; Scrap refused in, taken out");
+                    _log.Add("label: picker offered Any then the ledger's goods; Copper Ore and Coke ticked, both went in; Coke unticked; Scrap refused in, taken out");
                 }
                 return failure;
             });
+        }
+
+        private string Tick(string good)
+        {
+            Click(_crate.PickerOptions.Single(o => o.good == good).button);
+            return null;
+        }
+
+        private string Ticked(params string[] goods)
+        {
+            string label = string.Join(", ", _depot.Labels);
+            string ticks = string.Join(", ", _crate.PickerOptions.Where(o => o.button.ButtonPressed).Select(o => o.good ?? "any"));
+            return _crate.PickerOpen && _depot.Labels.OrderBy(g => g).SequenceEqual(goods.OrderBy(g => g)) && ticks == (label.Length == 0 ? "any" : label)
+                ? null : $"picker open={_crate.PickerOpen}, label '{label}', ticks '{ticks}'";
         }
 
         // --- 6. Take all ------------------------------------------------------------------------
@@ -459,13 +508,11 @@ namespace GolemFactory.Nodes.Scenarios
         private void PlanAboveTheCap()
         {
             Do("label the crate back to any goods", () => { Click(_crate.LabelButton); return null; });
-            Do("click Any", () => { Click(_crate.PickerOptions[0].button); return null; });
+            Do("click Any goods", () => Tick(null));
+            Do("every tick but Any's is off", () => Ticked());
+            Do("click Done", () => { Click(_crate.LabelButton); return null; });
             Do("a pack restored at 140 Scrap", () =>
             {
-                if (_depot.FilterItemType != null)
-                {
-                    return "Any did not clear the label";
-                }
                 _world.Wallet.Pack.RestoreQuantity(ItemType.Scrap, 140);
                 Snapshot();
                 return null;
@@ -526,6 +573,100 @@ namespace GolemFactory.Nodes.Scenarios
                 return null;
             });
             Do("press Escape", () => { Tap(Key.Escape); return null; });
+            Do("closed", () => _crate.IsOpen ? "Escape left the crate screen open" : null);
+        }
+
+        // --- 12. Whom the crate feeds, and Fill (2026-12-15) --------------------------------------
+
+        private void PlanFill()
+        {
+            GolemEntity hauler = null;
+            Do("a smelting Hauler behind whose back the depot stands", () =>
+            {
+                var panel = _tree.Root.FindChildren("*", "CanvasLayer", true, false).OfType<ConstructionPanelNode>().First();
+                ChassisDefinition chassis = _world.Definitions.Chassis["AetherHauler"];
+                Dictionary<string, int> before = _world.Wallet.Pack.Quantities.ToDictionary(q => q.Key, q => q.Value);
+                foreach (RecipeIngredient c in chassis.cost)
+                {
+                    SetPack(c.itemType, Math.Max(c.quantity, Pack(c.itemType)));
+                }
+                panel.Open(_world.StarterStation);
+                if (!panel.TryConstruct(chassis))
+                {
+                    return "no Hauler: " + panel.Status;
+                }
+                hauler = panel.LastBuilt;
+                _workbench.Close();
+                foreach (RecipeIngredient c in chassis.cost)
+                {
+                    SetPack(c.itemType, before.GetValueOrDefault(c.itemType));
+                }
+                hauler.SetPlacement(new CoreVector2Int(DepotCell.x + 1, DepotCell.y), Facing.East);
+                hauler.Program.logicCore = _world.Definitions.LogicCores["AlwaysOnCore"];
+                foreach (string card in new[] { "HaulScrap", "HaulScrap", "AssembleIronSmelting", "PushOutput" })
+                {
+                    if (!hauler.Program.TryAddAppendage(_world.Definitions.Appendages[card]))
+                    {
+                        return "the Hauler refused " + card;
+                    }
+                }
+                hauler.Program.SetQuantityAt(0, 2);
+                hauler.Program.SetItemTypeAt(1, ItemType.Coke);
+                hauler.Program.SetQuantityAt(1, 1);
+                SetPack(ItemType.Scrap, 80);
+                SetPack(ItemType.Coke, 20);
+                SetPack(ItemType.IronPlate, 9);
+                Stand(DepotCell.x, DepotCell.y + 1f);
+                return null;
+            });
+            Do("press I", () => { Tap(Key.I); return null; });
+            Do("it says whom it feeds and marks their goods; click Fill", () =>
+            {
+                if (!_crate.IsOpen || _crate.Crate != _depot)
+                {
+                    return "I did not open the depot's crate";
+                }
+                if (_crate.FeedsText != $"Feeds {GolemNames.Short(hauler)}: 2 Scrap + 1 Coke")
+                {
+                    return $"it says '{_crate.FeedsText}'";
+                }
+                if (!_crate.MarkedNeeded(ItemType.Scrap) || !_crate.MarkedNeeded(ItemType.Coke) || _crate.MarkedNeeded(ItemType.IronPlate))
+                {
+                    return $"needed: Scrap {_crate.MarkedNeeded(ItemType.Scrap)}, Coke {_crate.MarkedNeeded(ItemType.Coke)}, Iron Plate {_crate.MarkedNeeded(ItemType.IronPlate)}";
+                }
+                if (!_crate.PackPanel.GetGlobalRect().Encloses(_crate.FillButton.GetGlobalRect())
+                    || _crate.FillButton.GetGlobalRect().Intersects(_crate.HintLabel.GetGlobalRect()))
+                {
+                    return "Fill is outside the pack's panel, or over its hint";
+                }
+                ScenarioCapture.Shot(_viewport, "screen-crate-feeds");
+                Snapshot();
+                Click(_crate.FillButton);
+                return null;
+            });
+            Do("Scrap and Coke went in, as much as fits, and no Iron Plate", () =>
+            {
+                string failure = Moved(ItemType.Scrap, crate: 50, pack: 30) ?? Moved(ItemType.Coke, crate: 20, pack: 0) ?? Moved(ItemType.IronPlate, crate: 0, pack: 9);
+                if (failure != null)
+                {
+                    return failure;
+                }
+                if (_crate.Status != "Moved 50 Scrap, 20 Coke into the crate")
+                {
+                    return $"status '{_crate.Status}'";
+                }
+                ScenarioCapture.Shot(_viewport, "screen-crate-filled");
+                _log.Add($"fill: '{_crate.FeedsText}', both marked needed; '{_crate.Status}'");
+                Click(_crate.TakeAllButton);
+                return null;
+            });
+            Do("Take all undid it; the Hauler leaves; press Escape", () =>
+            {
+                string failure = Moved(ItemType.Scrap, crate: 0, pack: 80);
+                hauler.SetPlacement(new CoreVector2Int(8, 10), Facing.East);
+                Tap(Key.Escape);
+                return failure;
+            });
             Do("closed", () => _crate.IsOpen ? "Escape left the crate screen open" : null);
         }
 
@@ -824,9 +965,9 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return $"a plain click threw away Coke ({Pack(ItemType.Coke)} left)";
                 }
-                if (_pack.DiscardAllButton.Visible)
+                if (_pack.DiscardAllButton.Visible || _pack.UndoButton.Visible)
                 {
-                    return "Discard all shows before Discard is on";
+                    return "Discard all or Undo shows before Discard is on";
                 }
                 if (_pack.Rows[ItemType.Coke].MouseFilter != Control.MouseFilterEnum.Ignore)
                 {
@@ -838,7 +979,7 @@ namespace GolemFactory.Nodes.Scenarios
             Do("click Coke", () => !_pack.Discarding ? "Discard did not turn on"
                 : _pack.Rows[ItemType.Coke].MouseFilter != Control.MouseFilterEnum.Stop ? "a pack row ignores the mouse with Discard on"
                 : Click(_pack.Rows, ItemType.Coke));
-            Do("one went; Shift-click Coke", () =>
+            Do("one went; right-click Coke", () =>
             {
                 if (Pack(ItemType.Coke) != 19 || _pack.HintText != "Threw away 1 Coke")
                 {
@@ -847,8 +988,10 @@ namespace GolemFactory.Nodes.Scenarios
                 Shot("pack screen discarding");
                 ScenarioCapture.Shot(_viewport, "screen-pack-discard");
                 cokeAt = _pack.Rows[ItemType.Coke].GetGlobalRect().GetCenter();
-                return Click(_pack.Rows, ItemType.Coke, shift: true);
+                return Click(_pack.Rows, ItemType.Coke, button: MouseButton.Right);
             });
+            Do("ten more went; Shift-click it", () =>
+                Pack(ItemType.Coke) != 9 ? $"{Pack(ItemType.Coke)} Coke left" : Click(_pack.Rows, ItemType.Coke, shift: true));
             Do("all of it went; Shift-click the same place again", () =>
             {
                 if (Pack(ItemType.Coke) != 0)
@@ -899,7 +1042,7 @@ namespace GolemFactory.Nodes.Scenarios
                 Click(_pack.DiscardAllButton);
                 return null;
             });
-            Do("the pack is empty, the Post is not; click Done", () =>
+            Do("the pack is empty, the Post is not; click Undo", () =>
             {
                 if (_world.Wallet.Pack.HeldGoods().Count != 0)
                 {
@@ -909,6 +1052,41 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "the Post lost Coke";
                 }
+                Click(_pack.UndoButton);
+                return null;
+            });
+            Do("the whole pack is back; click Undo again", () =>
+            {
+                int now = _world.Wallet.Pack.Quantities.Values.Sum();
+                if (now != held || _pack.HintText != $"Put back {held} goods")
+                {
+                    return $"{now} goods of {held}, hint '{_pack.HintText}'";
+                }
+                ScenarioCapture.Shot(_viewport, "screen-pack-undo");
+                Click(_pack.UndoButton);
+                return null;
+            });
+            Do("the Shift-click's 9 Coke; Undo twice more", () =>
+            {
+                if (Pack(ItemType.Coke) != 9)
+                {
+                    return $"{Pack(ItemType.Coke)} Coke";
+                }
+                Click(_pack.UndoButton);
+                Click(_pack.UndoButton);
+                return null;
+            });
+            Do("all 20 Coke, and Undo has nothing left; click Done", () =>
+            {
+                if (Pack(ItemType.Coke) != 20 || _world.Inventory.CanUndoDiscard)
+                {
+                    return $"{Pack(ItemType.Coke)} Coke, undo left: {_world.Inventory.CanUndoDiscard}";
+                }
+                if (!_pack.UndoButton.Visible)
+                {
+                    return "Undo went, so a press there lands on something else";
+                }
+                Click(_pack.Rows, ItemType.Coke);
                 Click(_pack.DiscardToggle);
                 return null;
             });
@@ -918,11 +1096,17 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "Done left Discard on";
                 }
-                _log.Add("discard: a plain click moved nothing, then one, Shift all of it, its row stayed and a click there threw nothing else away; a double-click on Discard all only asked, a later press emptied the pack, not the Post");
+                _log.Add("discard: a plain click moved nothing, then one, Shift all of it, its row stayed and a click there threw nothing else away; a double-click on Discard all only asked, a later press emptied the pack, not the Post; Undo put each throw back");
                 Tap(Key.I);
                 return null;
             });
-            Do("closed", () => _pack.IsOpen ? "I left the Pack screen open" : null);
+            Do("closed; press I again", () => { if (_pack.IsOpen) { return "I left the Pack screen open"; } Tap(Key.I); return null; });
+            Do("what went before the close is gone for good", () =>
+                !_pack.IsOpen ? "I did not reopen it"
+                : _pack.UndoButton.Visible || _world.Inventory.CanUndoDiscard || Pack(ItemType.Coke) != 19
+                    ? $"Undo shows={_pack.UndoButton.Visible}, {Pack(ItemType.Coke)} Coke" : null);
+            Do("press Escape", () => { Tap(Key.Escape); return null; });
+            Do("closed", () => _pack.IsOpen ? "Escape left the Pack screen open" : null);
         }
 
         private void Give(string good, int quantity) => _world.Buffers.Deposit(_world.StockpileBufferId, good, quantity);
@@ -964,13 +1148,13 @@ namespace GolemFactory.Nodes.Scenarios
             _heldTap = key;
         }
 
-        private string Click(IReadOnlyDictionary<string, Button> rows, string good, bool shift = false)
+        private string Click(IReadOnlyDictionary<string, Button> rows, string good, bool shift = false, MouseButton button = MouseButton.Left)
         {
             if (!rows.TryGetValue(good, out Button row))
             {
                 return $"no {good} row";
             }
-            Click(row, shift);
+            ClickAt(row.GetGlobalRect().GetCenter(), shift, button);
             return null;
         }
 
@@ -979,12 +1163,12 @@ namespace GolemFactory.Nodes.Scenarios
             ClickAt(control.GetGlobalRect().GetCenter(), shift);
         }
 
-        private void ClickAt(Vector2 at, bool shift = false)
+        private void ClickAt(Vector2 at, bool shift = false, MouseButton button = MouseButton.Left)
         {
             _viewport.WarpMouse(at);
             Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
-            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at, ShiftPressed = shift });
-            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at, ShiftPressed = shift });
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = true, Position = at, GlobalPosition = at, ShiftPressed = shift });
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = false, Position = at, GlobalPosition = at, ShiftPressed = shift });
         }
 
         // The world's tools read events as BuildScenario sends them: flushed, press and release.

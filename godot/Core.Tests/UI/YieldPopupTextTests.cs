@@ -38,6 +38,17 @@ namespace GolemFactory.Tests.EditMode
         }
 
         [Test]
+        public void IntoPack_SaysWhatThePackNowHolds_AgainstItsCap()
+        {
+            var pack = new StorageBuffer("Pack", 100);
+            pack.Deposit(ItemType.Scrap, 57);
+            Assert.AreEqual("+12 Scrap · 57/100", YieldPopupText.IntoPack(ItemType.Scrap, 12, pack));
+            Assert.AreEqual("+12 Scrap", YieldPopupText.IntoPack(ItemType.Scrap, 12, new StorageBuffer("Uncapped")));
+            Assert.AreEqual("+12 Scrap", YieldPopupText.IntoPack(ItemType.Scrap, 12, null));
+            Assert.IsEmpty(YieldPopupText.IntoPack(ItemType.Scrap, 0, pack));
+        }
+
+        [Test]
         public void Gain_IsRenderableByTheProjectAtlas()
         {
             // The TMP rule: nothing above U+00FF, or it draws as a missing-glyph box. Every

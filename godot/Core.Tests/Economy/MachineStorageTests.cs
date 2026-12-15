@@ -273,20 +273,94 @@ namespace GolemFactory.Tests.EditMode
             List<ItemConsumedEvent> heard = Listen(out System.Action stop);
             try
             {
-                Assert.AreEqual("Threw away 1 Coke", world.Inventory.Discard(ItemType.Coke, shift: false));
+                Assert.AreEqual("Threw away 1 Coke", world.Inventory.Discard(ItemType.Coke, MoveAmount.One));
                 Assert.AreEqual(29, Pack(world, ItemType.Coke));
 
-                Assert.AreEqual("Threw away 29 Coke", world.Inventory.Discard(ItemType.Coke, shift: true));
+                Assert.AreEqual("Threw away 29 Coke", world.Inventory.Discard(ItemType.Coke, MoveAmount.All));
                 Assert.AreEqual(0, Pack(world, ItemType.Coke));
                 Assert.AreEqual(scrap, Pack(world, ItemType.Scrap), "other goods stay");
 
-                Assert.AreEqual(CrateScreenReadout.NoneLeft(ItemType.Coke), world.Inventory.Discard(ItemType.Coke, shift: true),
+                Assert.AreEqual(CrateScreenReadout.NoneLeft(ItemType.Coke), world.Inventory.Discard(ItemType.Coke, MoveAmount.All),
                     "none of that good left, while the pack holds others");
                 Assert.IsEmpty(heard, "goods thrown away are not goods spent: the player's hands, not the factory's work");
             }
             finally
             {
                 stop();
+            }
+        }
+
+        [Test]
+        public void Undo_PutsBackTheLastThrow_ThenTheOneBefore_AndForgetsOnClose()
+        {
+            SandboxWorld world = Compose();
+            world.Wallet.Pack.ClearContents();
+            Give(world, ItemType.Scrap, 5);
+            Give(world, ItemType.Coke, 30);
+            Assert.IsFalse(world.Inventory.CanUndoDiscard);
+            Assert.AreEqual(CrateScreenReadout.NothingToUndo, world.Inventory.UndoDiscard());
+
+            world.Inventory.Discard(ItemType.Coke, MoveAmount.One);
+            world.Inventory.Discard(ItemType.Coke, MoveAmount.All);
+            world.Inventory.Discard(ItemType.Coke, MoveAmount.All); // refused: nothing to undo of it
+            world.Inventory.DiscardAll(confirmed: false); // only asks
+            world.Inventory.DiscardAll(confirmed: true);
+            Assert.AreEqual(0, Pack(world, ItemType.Scrap));
+
+            Assert.AreEqual("Put back 5 Scrap", world.Inventory.UndoDiscard());
+            Assert.AreEqual("Put back 29 Coke", world.Inventory.UndoDiscard());
+            Assert.AreEqual(29, Pack(world, ItemType.Coke));
+            Assert.AreEqual("Put back 1 Coke", world.Inventory.UndoDiscard());
+            Assert.AreEqual((5, 30), (Pack(world, ItemType.Scrap), Pack(world, ItemType.Coke)));
+            Assert.IsFalse(world.Inventory.CanUndoDiscard);
+
+            world.Inventory.DiscardAll(confirmed: true);
+            Assert.AreEqual("Put back 35 goods", world.Inventory.UndoDiscard());
+
+            world.Inventory.Discard(ItemType.Coke, MoveAmount.All);
+            world.Inventory.ForgetDiscards();
+            Assert.IsFalse(world.Inventory.CanUndoDiscard, "the screen closed: gone for good");
+            Assert.AreEqual(0, Pack(world, ItemType.Coke));
+        }
+
+        [Test]
+        public void Undo_NeverFillsThePackPastItsCap_ButGivesBackWhatAnOverfullOneHeld()
+        {
+            SandboxWorld world = Compose();
+            world.Wallet.Pack.ClearContents();
+            world.Wallet.Pack.RestoreQuantity(ItemType.Scrap, 140);
+            world.Inventory.Discard(ItemType.Scrap, MoveAmount.All);
+            Assert.AreEqual("Put back 140 Scrap", world.Inventory.UndoDiscard());
+            Assert.AreEqual(140, Pack(world, ItemType.Scrap));
+
+            Give(world, ItemType.Coke, 30);
+            world.Inventory.Discard(ItemType.Coke, MoveAmount.All);
+            Give(world, ItemType.Coke, 90);
+            Assert.AreEqual("Put back 10 Coke", world.Inventory.UndoDiscard());
+            Assert.AreEqual("Pack full of Coke", world.Inventory.UndoDiscard());
+            Assert.AreEqual(100, Pack(world, ItemType.Coke));
+            world.Buffers.GetOrCreate(world.StockpileBufferId).TryWithdraw(ItemType.Coke, 50);
+            Assert.AreEqual("Put back 20 Coke", world.Inventory.UndoDiscard(), "what didn't fit was kept");
+        }
+
+        [Test]
+        public void ALoad_ForgetsWhatWasThrownAway()
+        {
+            SandboxWorld world = Compose();
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "golem-undo-" + System.Guid.NewGuid() + ".json");
+            try
+            {
+                Give(world, ItemType.Coke, 30);
+                int coke = Pack(world, ItemType.Coke);
+                world.SaveTo(path);
+                world.Inventory.Discard(ItemType.Coke, MoveAmount.All);
+                world.LoadFrom(path);
+                Assert.AreEqual(coke, Pack(world, ItemType.Coke));
+                Assert.IsFalse(world.Inventory.CanUndoDiscard, "undoing now would make Coke");
+            }
+            finally
+            {
+                System.IO.File.Delete(path);
             }
         }
 
@@ -302,7 +376,7 @@ namespace GolemFactory.Tests.EditMode
             List<string> Goods() => world.Inventory.DiscardRows(clicked).ConvertAll(r => r.ItemType);
             List<string> before = Goods();
 
-            world.Inventory.Discard(ItemType.Coke, shift: true);
+            world.Inventory.Discard(ItemType.Coke, MoveAmount.All);
 
             CollectionAssert.AreEqual(before, Goods(), "no row moved");
             CrateScreenRow coke = world.Inventory.DiscardRows(clicked).Find(r => r.ItemType == ItemType.Coke);

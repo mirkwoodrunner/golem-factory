@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using GolemFactory.Compat;
 using GolemFactory.Economy;
 using GolemFactory.World;
@@ -16,19 +19,19 @@ namespace GolemFactory.Buildings
     /// </para>
     ///
     /// <para>
-    /// <b>A labelled depot publishes a different endpoint.</b> With an empty filter it publishes
-    /// the plain <see cref="StorageBufferEndpoint"/>; with one set, a
+    /// <b>A labelled depot publishes a different endpoint.</b> With no label it publishes
+    /// the plain <see cref="StorageBufferEndpoint"/>; with any, a
     /// <see cref="FilteredBufferEndpoint"/> over the same crate that accepts and dispenses only
-    /// that good. Changing the label re-publishes on the same cell.
+    /// those goods. Changing the label re-publishes on the same cell.
     /// </para>
     /// </summary>
     public sealed class PlaceableDepot : IBuildingPart, ICrate
     {
         private string bufferId = "";
 
-        // Empty means this depot accepts and dispenses anything. Set to an ItemType id to make
-        // it a sorter: it takes only that good, and hands out only that good.
-        private string filterItemType = "";
+        // Empty means this depot accepts and dispenses anything. Goods here make it a sorter: it
+        // takes only those, and hands out only those.
+        private IReadOnlyList<string> _labels = Array.Empty<string>();
 
         private SpatialEndpointRegistry _endpoints;
         private StorageBufferRegistry _buffers;
@@ -51,19 +54,17 @@ namespace GolemFactory.Buildings
 
         public bool CanLabel => true;
 
-        public string FilterItemType => string.IsNullOrEmpty(filterItemType) ? null : filterItemType;
-
-        public string FilterLabel => DepotFilterOptions.Describe(FilterItemType);
+        public IReadOnlyList<string> Labels => _labels;
 
         /// <summary>Authoring setter (Unity set these in the Inspector).</summary>
         public void Configure(string buffer, string filter = "")
         {
             bufferId = buffer ?? "";
-            filterItemType = filter ?? "";
+            _labels = DepotFilterOptions.Normalise(new[] { filter });
         }
 
         public IBuildingPart CloneForInstance() =>
-            new PlaceableDepot { bufferId = bufferId, filterItemType = filterItemType };
+            new PlaceableDepot { bufferId = bufferId, _labels = _labels };
 
         /// <summary>
         /// Registers this depot's crate on <paramref name="cell"/>. Called by build mode when
@@ -85,10 +86,10 @@ namespace GolemFactory.Buildings
             return true;
         }
 
-        /// <summary>Labels the depot (null or empty clears it) and re-publishes its endpoint.</summary>
-        public void SetFilter(string itemType)
+        /// <summary>Labels the depot for these goods (none clears it) and re-publishes its endpoint.</summary>
+        public void SetLabels(params string[] goods)
         {
-            filterItemType = string.IsNullOrEmpty(itemType) ? "" : itemType;
+            _labels = DepotFilterOptions.Normalise(goods);
             PublishEndpoint();
         }
 
@@ -100,10 +101,9 @@ namespace GolemFactory.Buildings
             }
 
             StorageBuffer buffer = _buffers.GetOrCreate(CrateId);
-            string filter = FilterItemType;
-            IItemEndpoint endpoint = filter == null
+            IItemEndpoint endpoint = _labels.Count == 0
                 ? (IItemEndpoint)new StorageBufferEndpoint(buffer)
-                : new FilteredBufferEndpoint(buffer, filter);
+                : new FilteredBufferEndpoint(buffer, _labels.ToArray());
             _endpoints.Register(_registeredCell, endpoint);
         }
     }

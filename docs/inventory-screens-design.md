@@ -12,11 +12,12 @@ pressing E to cycle a label.
 ## 0. Invariants
 
 1. **No item is lost and none is made.** For every good, crate + pack is the same before and after
-   any click, except Discard on the Pack screen (§4.6), the one click meant to destroy goods. A transfer withdraws only what the other side has room for, then deposits it.
+   any click, except Discard on the Pack screen (§4.6), the one click meant to destroy goods, and
+   the Undo that puts them back (§9). A transfer withdraws only what the other side has room for, then deposits it.
 2. **Both caps hold** (50 a crate, 100 the pack, 200 the Post). A transfer moves at most the room
    on the receiving side. A good already above its cap can leave, never arrive.
-3. **A label is honoured on the way in.** A labelled crate accepts only its good from the pack,
-   as `FilteredBufferEndpoint` accepts only its good from a golem. **On the way out it is not**: the
+3. **A label is honoured on the way in.** A labelled crate accepts only its goods from the
+   pack, as `FilteredBufferEndpoint` accepts only its goods from a golem. **On the way out it is not**: the
    player can take anything out of a labelled crate, so relabelling never strands goods.
 4. **The rules are Core's.** What a click moves, what a row says, why a click is refused and which
    labels are offered are plain classes, tested without a scene. The nodes draw rows and forward
@@ -27,8 +28,7 @@ pressing E to cycle a label.
    no other screen is up.
 6. **One key, no new modes.** `I` opens the inventory; standing at a crate, the inventory it opens
    is the crate's. `E` keeps its single tap meaning: collect. Nothing is triggered by holding.
-7. **Text is Latin-1 plus → ≥ █ ░** (`font-glyphs`). No "…" and no "▾": "Choose a label", not
-   "Choose…".
+7. **Text is Latin-1 plus → ≥ █ ░** (`font-glyphs`). No "…" and no "▾".
 
 ## 1. Keys
 
@@ -63,8 +63,8 @@ The action is registered in code with the others (`PlayerNode.RegisterInputActio
 
 ### 2.1 Transfer rules
 
-- **Amount:** a click moves **one**; **Shift**-click moves **all that fits**. `AmountFor(shift)`
-  returns `int.MaxValue` or `1`. **Decided (user, 2026-10-18)**, flipping the first build's
+- **Amount:** a click moves **one**; a **right-click** ten (§9); **Shift**-click moves **all that
+  fits**. `AmountFor(MoveAmount)` returns `1`, `10` or `int.MaxValue`. **Decided (user, 2026-10-18)**, flipping the first build's
   mapping: it is the convention automation-game inventories share (Factorio's and
   Satisfactory's Shift-click moves the whole stack), so a player's hands already know it. A plain
   click is the careful act (two Scrap and a Coke for a smelter) and Shift the bulk one ("fill this
@@ -94,14 +94,14 @@ side gives one message row: "Empty." for a crate, "Your pack is empty." for the 
 Title and cap line: "Crate (3,-2)" / "Holds 50 of each good"; "Freight Mast (5,4)" /
 "Holds 50 of each good"; "Pneumatic Post" / "Shared by every Post crate · 200 of each good";
 "Your pack" / "Carries 100 of each good". The label button reads "Label: any goods" or
-"Label: Copper Ore"; a mast's reads "A mast's crate takes no label" and is disabled.
+"Label: Scrap, Coke" (§10); a mast's reads "A mast's crate takes no label" and is disabled.
 
 ### 2.3 Label options
 
-`DepotFilterOptions.BuildCycle(TechTree.Ledger.Items, crate.FilterItemType)`: `null` ("any
-goods") first, then every good the factory has ever made in tier order, plus the current label if
-it is somehow missing. The ledger only grows, so an option never disappears. Choosing calls
-`ICrate.SetFilter`, which re-publishes the endpoint (`PlaceableDepot.PublishEndpoint`). Goods
+`DepotFilterOptions.BuildCycle(TechTree.Ledger.Items, crate.Labels)`: `null` ("any
+goods") first, then every good the factory has ever made in tier order, plus any label the
+crate has that is somehow missing. The ledger only grows, so an option never disappears. Ticking calls
+`ICrate.SetLabels`, which re-publishes the endpoint (`PlaceableDepot.PublishEndpoint`). Goods
 already in the crate stay (`cozy-automation-design.md` §1's failure table).
 
 ## 3. Nodes
@@ -144,14 +144,16 @@ done inside this screen (`TutorialStep.Crate`) is readable without a second dock
 | `Title` | `0, 1, 1, 1,  -32, -10,  -88, 26,  0.5, 1` | `Ugui.Text` 17 bold `HeaderInk`; insets 12 left, 76 right; y 10–36. On the crate panel, which has no Close, `0, -10,  -24, 26` |
 | `CloseButton` | `1, 1, 1, 1,  -10, -8,  60, 24,  1, 1` | Management's plate button, `steampunk_button_exit.png`, tint `(0.35, 0.10, 0.10)`, "Close" 12 white. The pack panel's only: on the Crate screen that is the pair's top right corner, and it closes both (2026-12-15) |
 | `Cap` | `0, 1, 1, 1,  0, -38,  -24, 18,  0.5, 1` | `Ugui.Text` 12 `DimInk`; y 38–56 |
-| `LabelButton` (crate panel only) | `0, 1, 1, 1,  0, -60,  -24, 28,  0.5, 1` | plate button, `steampunk_button_blank.png`, tint `SelectedTab`, label 13 `SelectedTabLabel`; y 60–88 |
-| `Scroll`, crate panel | `0, 0, 1, 1,  0, -22,  -16, -148,  0.5, 0.5` | insets 8 left/right, 96 top, 52 bottom |
-| `Scroll`, pack panel | `0, 0, 1, 1,  0, -6,  -16, -116,  0.5, 0.5` | insets 8, 64 top, 52 bottom |
+| `LabelButton` (crate panel only) | `0, 1, 1, 1,  0, -78,  -24, 28,  0.5, 1` | plate button, `steampunk_button_blank.png`, tint `SelectedTab`, label 13 `SelectedTabLabel`; y 78–106 |
+| `Feeds` (crate panel only) | `0, 1, 1, 1,  0, -56,  -24, 18,  0.5, 1` | `Ugui.Text` 12 `HeaderInk`, `DimInk` when no golem takes from it; y 56–74 (§9) |
+| `Scroll`, crate panel | `0, 0, 1, 1,  0, -21,  -16, -186,  0.5, 0.5` | insets 8 left/right, 114 top, 72 bottom |
+| `Scroll`, pack panel | `0, 0, 1, 1,  0, -6,  -16, -116,  0.5, 0.5` | insets 8, 64 top, 52 bottom; 72 bottom on the Crate screen (`0, 4,  -16, -136`) |
 | `LabelPicker` (crate panel) | as the crate `Scroll` | replaces the list while open (§4.4) |
 | `TakeAllButton` (crate panel) | `0, 0, 0, 0,  12, 12,  110, 30,  0, 0` | plate button, `steampunk_button_accept.png`, tint `(0.80, 0.62, 0.32)`, "Take all" 13 bold |
-| `Status` (crate panel) | `0, 0, 1, 0,  61, 12,  -146, 30,  0.5, 0` | `Ugui.Text` 12 `HeaderInk`; x from 134 to 12 short of the edge: "Moved 12 Scrap to your pack", or the refusal |
-| `Summary` (pack panel) | `0, 0, 1, 0,  0, 12,  -24, 30,  0.5, 0` | `Ugui.Text` 12 `DimInk`: "7 goods · 100 of each". On the Crate screen `0, 7,  -24, 18`, under the hint |
-| `Hint` (Crate screen's pack panel) | `0, 0, 1, 0,  0, 27,  -24, 18,  0.5, 0` | `Ugui.Text` 12 `DimInk`: "Click moves one · Shift-click moves what fits" (inside the panel since 2026-12-15; it was under the pair) |
+| `FillButton` (Crate screen's pack panel) | `1, 0, 1, 0,  -12, 12,  110, 30,  1, 0` | as Take all, "Fill" (§9) |
+| `Status` (crate panel) | `0, 0, 1, 0,  0, 48,  -24, 18,  0.5, 0` | `Ugui.Text` 12 `HeaderInk`, the panel's full width, over Take all: "Moved 12 Scrap to your pack", or the refusal |
+| `Summary` (pack panel) | `0, 0, 1, 0,  0, 12,  -24, 30,  0.5, 0` | `Ugui.Text` 12 `DimInk`: "7 goods · 100 of each". On the Crate screen `-61, 12,  -146, 30`, left of Fill |
+| `Hint` (Crate screen's pack panel) | `0, 0, 1, 0,  0, 48,  -24, 18,  0.5, 0` | `Ugui.Text` 12 `DimInk`: "Click moves one · Right-click ten · Shift-click what fits" (inside the panel since 2026-12-15; it was under the pair) |
 
 Inside `Scroll`: a `MarginContainer` (4 on each side), then a `VBoxContainer` "Content",
 separation 2, as `ManagementScreen.ScrollList` builds them.
@@ -167,6 +169,7 @@ Inside it, an `HBoxContainer` at `Fill` with offsets left 6, right -6, separatio
 |---|---|---|
 | `Icon` | `CustomMinimumSize (24, 24)`, `ShrinkCenter`, `KeepAspectCentered` | `ItemIcons.PathFor(good)`; the slot is drawn even without a sprite |
 | `Name` | flex (`ExpandFill`) | `Ugui.Text` 13 `ItemNameInk` |
+| `Needed` | fixed 46 | `Ugui.Text` 11 `HeaderInk`, "needed", right-aligned: shown on a pack row whose good some golem takes from the open crate (§9) |
 | `Bar` | `(56, 8)`, `ShrinkCenter` | Management's `Bar(StockBar)`, capacity mode |
 | `Quantity` | fixed 60 | `Ugui.Text` 13 bold, right-aligned; `FullFill` ink at or above the cap, else `QuantityInk` |
 
@@ -177,12 +180,12 @@ so a refusal is always said where the player is looking. Message rows are a 30 p
 
 ### 4.4 The label picker
 
-Opened by `LabelButton`, whose text becomes "Choose a label" while it is open. Inside the
-`LabelPicker` rect: a `ScrollContainer`, then a `GridContainer` with 8 columns, h and v separation
-4. Each option is a 40 × 40 `Button` (flat, `RowTint`; the current label tinted `SelectedTab`)
-with a 28 × 28 centred icon; the first is "any goods", drawn as the text "Any" (11, `ItemNameInk`).
-Width: 8 × 40 + 7 × 4 = 348, inside the 364 px rect. Hovering an option writes its name to
-`Status`; clicking applies it, closes the picker and writes "Label: Copper Ore" to `Status`.
+Opened by `LabelButton`, whose text becomes "Done" while it is open. Inside the `LabelPicker` rect:
+a `ScrollContainer`, then a `GridContainer` with 2 columns, h separation 4 and v 2. Each option is a
+172 × 30 `CheckBox`: the tick, a 22 px icon and the good's name (12, `ItemNameInk`); the first is
+"Any goods". Width: 2 × 172 + 4 = 348, inside the 364 px rect. A press ticks or unticks, writes the
+whole label to `Status` and leaves the picker open; Done or Escape closes it. (Until 2026-12-15 an
+8-column grid of icons, where one press chose one good and closed it: §10.)
 
 ### 4.5 The Pack screen with a Post
 
@@ -194,8 +197,8 @@ store's goods below it, read-only (no hover tint, no click). The store is reache
 
 The Pack screen can throw goods away. A **Discard** button sits at the right of the cap line,
 under Close. Off, the rows ignore the mouse, with no hover tint (goods move at a crate). On, the button reads
-**Done**, the hint reads "Click a good to throw one away · Shift: all of it", and a row's click
-throws one away, Shift all of that good. A **Discard all** button shows at the right of the
+**Done**, the hint reads "Click throws one away · Right-click ten · Shift-click all", and a row's click
+throws one away, a right-click ten, Shift all of that good. **Undo** puts throws back (§9). A **Discard all** button shows at the right of the
 summary while Discard is on: its first press asks (the button then reads **Empty pack?**, the hint
 "Press Empty pack? to throw away everything you carry"), the second empties the pack. Each result is
 the hint line ("Threw away 1 Coke"). Closing the screen turns Discard off.
@@ -213,7 +216,7 @@ no `EventBus.Consumed` (2026-11-26): the overview's "goods spent" counts the fac
 never the player's hands (`docs/supply-design.md` §4). A click on a good with none left reads
 "No Coke left", and the hint says only what actually left the pack. The rules
 are `CrateScreenReadout.Discard` and `DiscardAll` (`MachineStorageTests`). By pad, the ring reaches
-Discard and Discard all; on a row, A throws one away and X all of it while Discard is on, and
+Discard, Discard all and Undo; on a row, A throws one away, R1 ten and X all of it while Discard is on, and
 otherwise A closes, as before.
 
 ## 5. The guide over these screens
@@ -239,10 +242,11 @@ control clicked a frame after the screen opened). It checks:
    and the hint is inside the pack's panel, clear of its rows.
 4. **Put and take.** With 30 Coke in the pack and none in the crate, Shift-clicking Coke moves all
    30; with 30 more in the pack and the crate at 48, a Shift-click moves 2 and the status says
-   "Crate full of Coke"; a plain click on Coke in the crate moves exactly one; Shift-clicking
+   "Crate full of Coke"; a plain click on Coke in the crate moves exactly one, a right-click ten; Shift-clicking
    Scrap in the crate takes it back. After every click, crate + pack per good is unchanged.
-5. **Label.** The picker lists "Any" first and only goods the ledger has seen; picking Copper Ore
-   relabels the depot (`FilterItemType`), and the tile's endpoint is now a `FilteredBufferEndpoint`.
+5. **Label.** The picker lists "Any goods" first, ticked, and only goods the ledger has seen; ticking
+   Copper Ore and Coke leaves it open with those two ticked, and Coke goes in; with Coke unticked the
+   depot's `Labels` are Copper Ore, and the tile's endpoint is a `FilteredBufferEndpoint`.
    Then a Scrap click in the pack is refused "This crate is for Copper Ore" with nothing moved,
    while the Scrap already inside can still be taken out.
 6. **Take all** empties what fits, as `E` does.
@@ -263,6 +267,13 @@ control clicked a frame after the screen opened). It checks:
     nothing, the row still there at 0; a double-click on Discard all only asks, and a later press
     empties the pack and leaves the Post. Frames `screen-pack-discard`, `-gone` and `-all`. By pad,
     `gamepad-ui` presses X twice on a row.
+
+    Undo then puts back the whole pack, and each throw before it; after a close and a reopen
+    there is nothing to undo. Frame `screen-pack-undo`.
+13. **Fill.** With a smelting Hauler taking from the depot, the Crate screen reads "Feeds Hauler #1:
+    2 Scrap + 1 Coke" and marks both in the pack; Fill puts in 50 Scrap and all the Coke, and no
+    Iron Plate. Frames `screen-crate-feeds` and `-filled`. By pad, `gamepad-ui` takes ten with R1,
+    fills a labelled crate, and undoes a throw.
 
 It writes nothing to disk. Frames for a look (`--write-movie`) are taken at steps 1, 4 and 5, since
 a UI change is verified by looking at it (root `CLAUDE.md`).
@@ -318,3 +329,66 @@ Where the code differs from the spec above, and why.
     that fits, as in Factorio and Satisfactory. The hint, the guide's `smelt-feed` text, the
     `inventory` scenario's checks 4, 7 and 8 and the playtest script changed with it.
 
+## 9. Feeding a crate, and second thoughts (2026-12-15)
+
+The user asked how the inventory could be better and took all five proposals. Emptying a crate was
+one press; filling one meant remembering the recipe and Shift-clicking each good.
+
+1. **Fill**, at the pack panel's corner as Take all is at the crate's. It puts in all that fits of
+   the goods the crate is for (`CrateScreenReadout.Fill`), the first of these that applies:
+   - at the City Office or a Golem Foundry, what it still takes;
+   - a labelled crate's goods;
+   - what the golems taking from the crate need;
+   - more of what the crate already holds.
+
+   An empty crate nobody takes from says "No golem takes from it yet: click a good to put it in";
+   one a golem takes anything from, "It takes any goods: click one to put it in". An office or
+   Foundry that takes nothing the pack holds says why, as a row's click would.
+   A good the crate is left without is named: "Moved 30 Scrap into the crate · No Coke in your
+   pack".
+2. **Whom it feeds.** Under the cap line: "Feeds Hauler #1: 2 Scrap + 1 Coke". Two golems are both
+   named while their goods are two or fewer; more golems are counted ("Feeds 3 golems: Scrap,
+   Coke, Iron Plate"), and a list of several golems' goods, or of more than two, has no counts, so
+   that it fits. With none: "No golem takes from it". Their goods read "needed" in the pack's list,
+   a word and not only a colour, unless the crate's label keeps them out. The golems are `StallFactsProbe.TakersFrom(store)`, the index the
+   grey and red moods already use, so every Post crate answers for the whole Post; what each takes
+   is `GolemIntake.Of(program)`: its typed Hauls at their batch, and for an untyped one the
+   recipes' inputs for every run (a Repeat's too), or "any goods" with no recipe. An intake crate has no such line: its cap line
+   says what it takes.
+3. **The pack's count in the popup.** A gain that lands in the pack reads "+12 Scrap · 57/100"
+   (`YieldPopupText.IntoPack`): a harvest, a collect (a good a line), a hand-cranked craft and Coke
+   taken from a machine. There is still no pack readout on the HUD.
+4. **Ten at a time.** A right-click on a row moves ten, or what there is, on both screens, and
+   throws ten away while discarding. By pad, **R1**.
+5. **Undo for Discard.** Once something is thrown away, **Undo** sits left of Discard all until the
+   screen closes, and puts back the last press, then the one before it. Closing the screen, or
+   loading a save, forgets them. It greys rather than going when nothing is left: the pad's ring
+   would otherwise fall from it onto a row, where the next press throws a good away. It never fills
+   the pack past its cap, except to give an overfull pack (§0.2) back what it held. It writes with
+   `StorageBuffer.RestoreQuantity`, not a deposit: nothing flowed. Discard all still asks first;
+   whether it needs to, now, is for the playtest.
+
+The guide still teaches Shift-click at `smelt-feed`, before the smelter stands at the crate, so
+Fill would have nothing to go by; `work-smelter` then names Fill for topping it up.
+
+## 10. Labels with several goods (2026-12-15)
+
+The user asked for checkboxes, so that one crate can be for several goods. Until then a crate
+feeding a two-input recipe could not be labelled at all.
+
+- **The label is a set.** `ICrate.Labels`, each good once and in tier order
+  (`DepotFilterOptions.Normalise`); empty means any goods. "Any goods" takes every tick off, and
+  unticking the last good comes to the same.
+- **Golems** put in any labelled good and take out any labelled good. An untyped Haul takes the
+  first one held, in tier order. A push stalls as "takes only Scrap, Coke" when it carries none of
+  them, and as full when it carries one that has no room. One labelled good at its cap never blocks
+  another.
+- **Reading it:** up to three goods are named; more read "Scrap, Coke and 4 more". Fill on a
+  labelled crate puts in all its goods, and counts those still missing when there are over two.
+- **A label that keeps out what a golem needs** is said where "Feeds" would be: "Hauler #1 needs
+  Coke: not on the label". A Post crate's line keeps to its own label's goods instead, since
+  another Post crate may serve that golem.
+- **Saves** hold `depotLabels`. A save from before has `depotFilterItemType`, one good, still read.
+- **The guide** accepts any label that includes Copper Ore at `copper-depot`.
+- **By pad** the ring steps along the checklist's rows (`PadFocus`): the wide label button above was
+  nearer on screen than the next column.

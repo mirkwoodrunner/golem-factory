@@ -21,6 +21,19 @@ namespace GolemFactory.Economy
         }
     }
 
+    /// <summary>How much of a good one click moves, or throws away.</summary>
+    public enum MoveAmount
+    {
+        /// <summary>A click; the pad's A.</summary>
+        One,
+
+        /// <summary>A right-click; the pad's R1.</summary>
+        Ten,
+
+        /// <summary>A Shift-click; the pad's X: all that fits.</summary>
+        All,
+    }
+
     /// <summary>
     /// The player's hands between a crate and the pack (docs/inventory-screens-design.md §2.1):
     /// E's collect, and the crate screen's clicks. Every move withdraws only what the other side
@@ -31,9 +44,10 @@ namespace GolemFactory.Economy
     {
         /// <summary>
         /// A click moves one; a Shift-click moves all that fits, as automation games' inventories
-        /// do (user, 2026-10-18; inventory spec §2.1).
+        /// do (user, 2026-10-18; inventory spec §2.1). A right-click moves ten (2026-12-15).
         /// </summary>
-        public static int AmountFor(bool shift) => shift ? int.MaxValue : 1;
+        public static int AmountFor(MoveAmount amount) =>
+            amount == MoveAmount.All ? int.MaxValue : amount == MoveAmount.Ten ? 10 : 1;
 
         /// <summary>The refusal when the giving side holds none of the good.</summary>
         public const string NoneLeft = "None left";
@@ -44,7 +58,7 @@ namespace GolemFactory.Economy
 
         /// <summary>
         /// Up to <paramref name="want"/> of a good from the pack into the crate, refused when the
-        /// crate is labelled for another good.
+        /// crate is labelled for other goods.
         /// </summary>
         public static TransferResult Put(StorageBuffer pack, ICrate crate, string itemType, int want) =>
             Apply(pack, crate?.Buffer, PlanPut(pack, crate, itemType, want));
@@ -68,10 +82,9 @@ namespace GolemFactory.Economy
             {
                 return new TransferResult(itemType, 0, NoneLeft);
             }
-            string label = crate.FilterItemType;
-            if (!string.IsNullOrEmpty(label) && label != itemType)
+            if (crate.Labels.Count > 0 && !crate.Labels.Contains(itemType))
             {
-                return new TransferResult(itemType, 0, "This crate is for " + ItemTiers.DisplayName(label));
+                return new TransferResult(itemType, 0, "This crate is for " + DepotFilterOptions.DescribeAll(crate.Labels));
             }
             if (crate is IIntakeCrate intake && intake.RefusalFor(itemType) is string refused)
             {

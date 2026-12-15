@@ -25,11 +25,11 @@ namespace GolemFactory.Contracts
         /// <summary>Its own, so the screens call it a crate, not a shared store. Never in a save's building list.</summary>
         public bool OwnsBuffer => true;
 
-        public string FilterItemType => null;
+        public System.Collections.Generic.IReadOnlyList<string> Labels => System.Array.Empty<string>();
 
         public bool CanLabel => false;
 
-        public void SetFilter(string itemType)
+        public void SetLabels(params string[] goods)
         {
         }
 

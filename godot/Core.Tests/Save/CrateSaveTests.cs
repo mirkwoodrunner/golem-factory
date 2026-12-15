@@ -42,7 +42,7 @@ namespace GolemFactory.Tests.EditMode
             ICrate crate = PlaceDepot(world, cell);
             crate.Buffer.Deposit(ItemType.Scrap, 20);
             crate.Buffer.Deposit(ItemType.Coke, 7);
-            crate.SetFilter(ItemType.Scrap);
+            crate.SetLabels(ItemType.Coke, ItemType.Scrap);
             world.Buffers.Deposit(world.StockpileBufferId, ItemType.Gear, 9);
             world.SaveTo(_path);
 
@@ -64,7 +64,7 @@ namespace GolemFactory.Tests.EditMode
                 Assert.AreEqual(20, back.Buffer.GetQuantity(ItemType.Scrap), "round " + round);
                 Assert.AreEqual(7, back.Buffer.GetQuantity(ItemType.Coke));
                 Assert.AreEqual(0, back.Buffer.GetQuantity(ItemType.Brass), "a load replaces, never merges");
-                Assert.AreEqual(ItemType.Scrap, back.FilterItemType, "the label after it");
+                CollectionAssert.AreEqual(new[] { ItemType.Scrap, ItemType.Coke }, back.Labels, "both labels after it");
                 Assert.AreEqual(9, Pack(world, ItemType.Gear));
                 Assert.IsTrue(world.Endpoints.TryGetEndpoint(cell, out IItemEndpoint endpoint));
                 Assert.IsInstanceOf<FilteredBufferEndpoint>(endpoint);
@@ -207,7 +207,7 @@ namespace GolemFactory.Tests.EditMode
             Assert.AreEqual(12, Pack(world, ItemType.IronPlate));
             ICrate crate = CrateAt(world, new Vector2Int(6, 6));
             Assert.AreEqual(0, crate.Buffer.Quantities.Values.Sum(), "the crate starts empty");
-            Assert.AreEqual(ItemType.IronPlate, crate.FilterItemType, "its label kept");
+            CollectionAssert.AreEqual(new[] { ItemType.IronPlate }, crate.Labels, "its one label, from the old field, kept");
             StringAssert.Contains(SandboxWorld.CratesMigrationNotice, status, "said in the status line");
             Assert.AreEqual(SandboxWorld.CratesMigrationNotice, notice, "and at the player");
 

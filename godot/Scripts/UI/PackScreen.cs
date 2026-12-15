@@ -1,5 +1,6 @@
 using GolemFactory.Settings;
 using Godot;
+using GolemFactory.Economy;
 using GolemFactory.UI;
 using GolemFactory.World;
 
@@ -8,7 +9,8 @@ namespace GolemFactory.Nodes
     /// <summary>
     /// The Pack screen ([I] away from a crate, docs/inventory-screens-design.md): what the player
     /// carries, one row a good against the pack's cap. Goods move at a crate, on the Crate screen;
-    /// from here they can only be thrown away (Discard, 2026-11-26).
+    /// from here they can only be thrown away (Discard, 2026-11-26), and put back with Undo until
+    /// the screen closes (2026-12-15).
     /// </summary>
     public partial class PackScreen : CanvasLayer, IPackScreen, IClosableScreen
     {
@@ -23,13 +25,15 @@ namespace GolemFactory.Nodes
         public const string PadHint = "Stand at a crate and press Y to fill it from here.";
 
         /// <summary>The hint while discarding.</summary>
-        public const string DiscardHint = "Click a good to throw one away · Shift: all of it";
+        public const string DiscardHint = "Click throws one away · Right-click ten · Shift-click all";
 
         /// <summary>The hint while discarding, with the pad in use.</summary>
-        public const string DiscardPadHint = "A throws one away · X all of it";
+        public const string DiscardPadHint = "A throws one away · R1 ten · X all of it";
 
         private Button _discard;
         private Button _discardAll;
+        private Button _undo;
+        private bool _threwAway; // something went since the screen opened: Undo stays up till it closes
         private bool _discarding;
         private bool _discardAllArmed;
         private double _sinceDiscardAll; // seconds since Discard all was last pressed
@@ -41,6 +45,7 @@ namespace GolemFactory.Nodes
 
         public Button DiscardToggle => _discard;
         public Button DiscardAllButton => _discardAll;
+        public Button UndoButton => _undo;
 
         private SandboxWorld _world;
         private Control _root;
@@ -83,6 +88,8 @@ namespace GolemFactory.Nodes
         public void Close()
         {
             SetDiscarding(false);
+            _world.Inventory.ForgetDiscards();
+            _threwAway = false;
             IsOpen = false;
             _root.Visible = false;
         }
@@ -108,18 +115,21 @@ namespace GolemFactory.Nodes
         }
 
         // --- The pad (docs/steam-deck-design.md D6) --------------------------------------------
-        // The ring walks Discard, Discard all (while discarding) and the rows, scrolling a long pack.
-        // A presses a button; on a row, A throws one away and X all of it while discarding, and
+        // The ring walks Discard, Discard all (while discarding), Undo (once something went) and the
+        // rows, scrolling a long pack. A presses a button; on a row, A throws one away, R1 ten and X
+        // all of it while discarding, and
         // otherwise A closes, as E does. B or Y closes, as Escape or I does.
 
         public const string StopRow = "Row";
         public const string StopDiscard = "Discard";
         public const string StopDiscardAll = "DiscardAll";
+        public const string StopUndo = "Undo";
 
         private PadFocus _pad;
         private ulong _padOpenedFrame;
 
         public bool PadRingVisible => _pad.RingVisible;
+        public Rect2 PadRingRect => _pad.RingRect;
         public string PadFocusKind => _pad.Kind;
         public int PadFocusIndex => _pad.Index;
         public System.Collections.Generic.IReadOnlyList<(string good, Button row)> RowsInOrder => _panel.OrderedRows;
@@ -158,6 +168,10 @@ namespace GolemFactory.Nodes
             {
                 stops.Add(new PadFocus.Stop(StopDiscardAll, 0, _discardAll));
             }
+            if (_undo.Visible)
+            {
+                stops.Add(new PadFocus.Stop(StopUndo, 0, _undo));
+            }
             for (int i = 0; i < _panel.OrderedRows.Count; i++)
             {
                 Button row = _panel.OrderedRows[i].row;
@@ -173,6 +187,7 @@ namespace GolemFactory.Nodes
         private bool PadButtons()
         {
             bool one = Input.IsActionJustPressed(PlayerNode.Interact);
+            bool ten = Input.IsActionJustPressed(BuildCursorNode.RotateAction);
             bool all = Input.IsActionJustPressed(PlayerNode.Carry);
             if (!_pad.HasFocus)
             {
@@ -190,8 +205,11 @@ namespace GolemFactory.Nodes
                 case StopDiscardAll when one:
                     _discardAll.EmitSignal(BaseButton.SignalName.Pressed);
                     break;
-                case StopRow when _discarding && (one || all) && _pad.Index < _panel.OrderedRows.Count:
-                    RowClicked(_panel.OrderedRows[_pad.Index].good, all);
+                case StopUndo when one:
+                    UndoPressed();
+                    break;
+                case StopRow when _discarding && (one || ten || all) && _pad.Index < _panel.OrderedRows.Count:
+                    RowClicked(_panel.OrderedRows[_pad.Index].good, one ? MoveAmount.One : ten ? MoveAmount.Ten : MoveAmount.All);
                     break;
                 case StopRow when one:
                     Close();
@@ -209,6 +227,10 @@ namespace GolemFactory.Nodes
                 ?? (_discarding ? (InputDevices.PadInUse ? DiscardPadHint : DiscardHint)
                     : InputDevices.PadInUse ? PadHint : Hint); // the Pack key can be rebound (Settings)
             _discardAll.Visible = _discarding;
+            // Greyed, not gone, with nothing left to put back: the pad's ring would fall from it onto a
+            // row, where the next press throws a good away.
+            _undo.Visible = _threwAway;
+            _undo.Modulate = _world.Inventory.CanUndoDiscard ? Colors.White : new Color(1f, 1f, 1f, 0.45f);
             SetButtonText(_discardAll, _discardAllArmed ? CrateScreenReadout.DiscardAllAgain : CrateScreenReadout.DiscardAllButton);
         }
 
@@ -220,8 +242,8 @@ namespace GolemFactory.Nodes
             }
         }
 
-        // A row's click: nothing unless discarding (goods move at a crate), then one away, or all with Shift.
-        private void RowClicked(string good, bool shift)
+        // A row's click: nothing unless discarding (goods move at a crate), then one, ten or all of it away.
+        private void RowClicked(string good, MoveAmount amount)
         {
             if (!_discarding)
             {
@@ -229,7 +251,8 @@ namespace GolemFactory.Nodes
             }
             _discardAllArmed = false;
             _discarded.Add(good); // its row stays if this was the last of it
-            _status = _world.Inventory.Discard(good, shift);
+            _status = _world.Inventory.Discard(good, amount);
+            _threwAway |= _world.Inventory.CanUndoDiscard;
         }
 
         // Two presses: the first asks, the second empties the pack. A press too soon after the last
@@ -244,6 +267,14 @@ namespace GolemFactory.Nodes
             }
             _status = _world.Inventory.DiscardAll(_discardAllArmed);
             _discardAllArmed = _status == CrateScreenReadout.DiscardAllConfirm;
+            _threwAway |= _world.Inventory.CanUndoDiscard;
+        }
+
+        // The last throw back into the pack; another press, the one before it.
+        private void UndoPressed()
+        {
+            _discardAllArmed = false;
+            _status = _world.Inventory.UndoDiscard();
         }
 
         private void SetDiscarding(bool on)
@@ -286,6 +317,11 @@ namespace GolemFactory.Nodes
             _discardAll.Pressed += DiscardAllPressed;
             _discardAll.Visible = false;
             _panel.Root.AddChild(_discardAll);
+            _undo = Ugui.Place(ManagementScreen.PlateButton("UndoButton", ManagementScreen.Ui + "Hud/hud_button.png", Colors.White,
+                CrateScreenReadout.UndoButton, 12, Colors.Black, bold: false), 1f, 0f, 1f, 0f, -106f, 12f, 60f, 24f, 1f, 0f);
+            _undo.Pressed += UndoPressed;
+            _undo.Visible = false;
+            _panel.Root.AddChild(_undo);
 
             _root.AddChild(Ugui.Place(_hint = Ugui.Text("Hint", Hint, 12, ManagementScreen.DimInk, align: 2), 0.5f, 0.5f, 0.5f, 0.5f, 0f, -272f, 380f, 18f, 0.5f, 1f));
             _pad = new PadFocus(_root);

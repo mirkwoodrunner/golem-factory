@@ -6,7 +6,7 @@ it: `Core/AssemblyLine/`, `Core/Blueprints/`, `Core/World/FilteredBufferEndpoint
 # Economy, cards and patents
 
 - **A labelled depot publishes a different endpoint** (`FilteredBufferEndpoint`), which takes
-  and gives only its good. `IFilteredEndpoint` lets a push tell "full" from "for something
+  and gives only its goods (`ICrate.Labels`, one or several; none is any goods). `IFilteredEndpoint` lets a push tell "full" from "for something
   else"; it is not part of `IItemEndpoint` and should not become part of it.
 - **The Assembly Line's unlock context is wired before the pool is seeded, and it is
   monotone.** Seeding first makes every prerequisite unanswerable and gating inert. The
@@ -94,9 +94,13 @@ The rules `docs/crates-design.md` and `docs/inventory-screens-design.md` set.
 - **`I` is the inventory key** (`PlayerNode.Inventory`, `PlayerInteractor.OpenInventory`): the
   Crate screen at a crate in reach, else the Pack screen. Nothing is bound to holding E.
 - **The screens' rules are `SandboxWorld.Inventory`** (`CrateScreenReadout`): rows, clicks (one;
-  Shift, all that fits, as automation games do), status lines, and the label picker's options, every good the ledger has
+  right, ten; Shift, all that fits, as automation games do: `MoveAmount`), status lines, and the label picker's options, every good the ledger has
   seen. Moves go through `CrateTransfer`; `PlanTake`/`PlanPut` are the dry runs a row's refusal
   reads. **Discard** (Pack screen only, 2026-11-26) throws pack goods away through
-  `CrateScreenReadout.Discard`/`DiscardAll`, publishing no `Consumed`; never the Post or a crate.
+  `CrateScreenReadout.Discard`/`DiscardAll`, publishing no `Consumed`; never the Post or a crate;
+  `UndoDiscard` puts throws back until the screen closes or a save loads (`ForgetDiscards`).
+  **Fill** puts in what the crate is for, and the screen says whom it feeds (inventory spec §9):
+  who takes from it is `StallFactsProbe.TakersFrom`, what they take `GolemIntake.Of`. Goods landing
+  in the pack pop `YieldPopupText.IntoPack`, with the pack's count.
   `CrateScreen` and `PackScreen` only draw, through one `InventoryPanel` builder, and keep
   their rows by good. A step done in the Crate screen sets `TutorialStep.Crate`.

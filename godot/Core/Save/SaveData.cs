@@ -287,13 +287,19 @@ namespace GolemFactory.Save
         public int cokeStock;
 
         /// <summary>
-        /// A depot's label (docs/cozy-automation-design.md §1), empty for "any goods".
+        /// The goods a depot is labelled for (docs/inventory-screens-design.md §10), empty for "any goods".
         ///
         /// <para>
         /// Saved for the same reason a belt's facing is: it is routing, not decoration. A
         /// factory restored with every crate unlabelled is a factory whose sorters have all been
         /// wiped, and the player would find out one stalled golem at a time.
         /// </para>
+        /// </summary>
+        public List<string> depotLabels;
+
+        /// <summary>
+        /// The one good a depot was labelled for in a save from before labels held several. Only
+        /// read, when <see cref="depotLabels"/> is missing; never written.
         /// </summary>
         public string depotFilterItemType;
 

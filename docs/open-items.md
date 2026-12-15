@@ -144,8 +144,13 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
 - **Discarding from the pack: built 2026-11-26** (the user's call). The Pack screen's Discard
   throws one good away, Shift all of it, and Discard all empties the pack after asking once
   (`inventory-screens-design.md` §4.6). A double-click on it only asks, and a good that runs out
-  keeps its row (2026-12-15). Not yet played: whether players find it, and whether one
-  confirm is enough for Discard all. Pack rows take the mouse only while Discard is on.
+  keeps its row (2026-12-15). Undo puts throws back until the screen closes (2026-12-15, §9). Not
+  yet played: whether players find Discard, and whether Discard all still needs to ask now that
+  Undo is there. Pack rows take the mouse only while Discard is on.
+- **Feeding a crate: built 2026-12-15** (`inventory-screens-design.md` §9): Fill, whom a crate
+  feeds, the pack's count in the gain popup, and a right-click (R1) for ten. Not yet played:
+  whether players find Fill, and whether the popup's count is enough without a pack readout on the
+  HUD.
 
 - **The art is placeholder** throughout, and the Workbench's lever housing, display face and
   card faces most of all. The City Office, the civic works' site, the Docks' gate and water and
@@ -180,7 +185,8 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
     first open after the scenario deposits all 24 goods at once, which play can't produce
     (`docs/steam-deck-design.md` D8).
 - **The depot label picker: closed.** Built in Phase 1 on the crate screen
-  (`docs/inventory-screens-design.md` §4.4), taught by step `copper-depot`.
+  (`docs/inventory-screens-design.md` §4.4), taught by step `copper-depot`; a checklist of
+  several goods since 2026-12-15 (its §10).
 
 ## 5. Deliberate cuts
 

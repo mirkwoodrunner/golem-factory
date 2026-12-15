@@ -401,6 +401,22 @@ namespace GolemFactory.World
             return named;
         }
 
+        /// <summary>
+        /// The golems that take from <paramref name="store"/> (docs/inventory-screens-design.md §9):
+        /// running programs, standing with their source on it, in the order of the number in their
+        /// id. A Post crate's are every Post crate's, since they share one store.
+        /// </summary>
+        public IReadOnlyList<GolemEntity> TakersFrom(StorageBuffer store)
+        {
+            if (store == null)
+            {
+                return Array.Empty<GolemEntity>();
+            }
+            EnsureIndex();
+            return At(_takersByStore, store).Where(g => !GolemIntake.Of(g.Program).TakesNothing)
+                .OrderBy(NumberOrder).ThenBy(g => g.GolemId, StringComparer.Ordinal).ToList();
+        }
+
         /// <summary>Numbered ids first, by number; ids without one after them.</summary>
         private static long NumberOrder(GolemEntity golem)
         {

@@ -292,7 +292,7 @@ namespace GolemFactory.Tutorial
             ["copper-depot"] = () =>
             {
                 PlaceGranted("DepotPrefab", CopperDepotSpot, Facing.North);
-                DepotAt(CopperDepotSpot)?.SetFilter(ItemType.CopperOre);
+                DepotAt(CopperDepotSpot)?.SetLabels(ItemType.CopperOre);
             },
             ["unloader"] = () =>
             {

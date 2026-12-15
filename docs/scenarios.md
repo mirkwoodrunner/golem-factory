@@ -78,8 +78,12 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
 - `inventory` (Sandbox): the Pack and Crate screens with real keys and clicks. I opens the pack
   away from a crate and the crate's screen at one; I, E and Escape close them, and the crate's
   screen has one Close for its two panels, its hint inside the pack's. A click moves
-  one, Shift-click all that fits, and crate + pack per good never changes. The label
-  picker relabels the depot, a label refuses goods on the way in only, and a pack above its
+  one, a right-click ten, Shift-click all that fits, and crate + pack per good never changes; E's
+  popup says what the pack now holds. With a smelting Hauler taking from the depot the screen names
+  it and what it takes, marks those goods "needed", and Fill puts in those and nothing else (frames
+  `screen-crate-feeds` and `-filled`). The label
+  picker is a checklist: two goods ticked both go in, one unticked leaves the other (frame
+  `screen-crate-picker`); a label refuses goods on the way in only, and a pack above its
   cap gives but takes nothing back. A mast's label is disabled; at a Post crate the left panel
   is the Pneumatic Post, a Shift-click fills the store every Post crate shares, and the Pack screen
   lists it under the pack. The guide's plate clears both
@@ -88,10 +92,11 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   from the old 240 cap) is refused by the wrecking bar with the [I] hint; at the boiler the
   prompt offers "[I] take Coke", I takes a packful twice with no screen opening, and then it
   demolishes with the rest refunded. On the Pack screen a row ignores the mouse until
-  Discard is on; then a click throws one away and Shift-click all of that good, whose row stays at 0
+  Discard is on; then a click throws one away, a right-click ten and Shift-click all of that good, whose row stays at 0
   so a click there throws away nothing else; a double-click on Discard all only asks, and a press
   half a second later empties the pack and leaves the Post (frames `screen-pack-discard`, `-gone`
-  and `-all`).
+  and `-all`). Undo puts each throw back, the last first (`screen-pack-undo`), and what went before
+  the screen closed stays gone.
   Logs the frames worth a look for `--write-movie`.
 - `moods` (Sandbox, `Scripts/Scenarios/StreetFixture`'s street on steam): a golem a sleeping
   feeder will serve goes grey after its dwell, badge "waiting for Scrap", no shake, uncounted,
@@ -296,12 +301,12 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   (reading `LB`/`RB`; Coke deposited and the ledger polled so there is a second good). A on the
   lever engages, B closes. X carries the golem off the station (where A builds) and A at it
   reopens the Workbench; with every card offered, the d-pad walks the vault to its last card,
-  scrolled into view. Y at a depot opens its Crate: A takes one, X what fits, A on the pack's row
-  puts one back; A on the label button opens the picker on the crate's label, the status naming
-  the option under the ring, A labels it, B closes the picker and then the screen; Take all; Y
+  scrolled into view. Y at a depot opens its Crate: A takes one, R1 ten, X what fits, A on the pack's row
+  puts one back; A on the label button opens the picker on the first option ticked, A ticks two
+  goods and unticks one, the picker staying open, B closes the picker and then the screen; Fill tops up the labelled good; Take all; Y
   closes. With one of every good, Y opens the pack (hint "press Y") and the ring walks to its
   last row, scrolled into view; with Discard on, X throws away all of a good and X again nothing of
-  the next; B closes. Start opens the menu: RB and LB change tab (LB heard by
+  the next; A on Undo puts it back, and again does nothing, the ring staying on it; B closes. Start opens the menu: RB and LB change tab (LB heard by
   nothing behind it); on Settings the ring starts on Master, never on a key button; LT and RT
   step it; A ticks and unticks Mute; the right stick pans the Ledger; B closes. A at an empty cart
   spot opens the cart panel; the ring walks to the Coal cart and A adds it; B closes. With the

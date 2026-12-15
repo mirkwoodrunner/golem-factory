@@ -791,6 +791,7 @@ namespace GolemFactory.World
 
         private string Restore(SaveData data)
         {
+            Inventory.ForgetDiscards(); // the pack is the save's now: nothing thrown away before it comes back
 
             RestoreProgress(data.progress);
             bool migrated = RestoreSupply(data.supply, data.market);
@@ -1048,7 +1049,8 @@ namespace GolemFactory.World
         /// <see cref="CrateTransfer"/>, and the labels a crate is offered (every good the ledger has seen).
         /// </summary>
         public CrateScreenReadout Inventory =>
-            _inventory ??= new CrateScreenReadout(Buffers, _stockpileBufferId, () => TechTree.Ledger.Items, PostBufferId);
+            _inventory ??= new CrateScreenReadout(Buffers, _stockpileBufferId, () => TechTree.Ledger.Items, PostBufferId,
+                store => StallFacts.TakersFrom(store));
 
         private CrateScreenReadout _inventory;
 
