@@ -103,9 +103,13 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
   10 + 5 and 24 + 12). A steady floor needs a player who plans its lines for a rate, which is
   a redesign. Until then, check a retune against neighbouring prices too, as tuning-data-spec
   §18 correction 10 did.
-- **The guide plate flashes over the vault for one frame when the Workbench opens.** The plate
-  docks clear of the Workbench (`TutorialPanel.Dock(true)`) a frame after the screen appears, so
-  for that frame it sits where it was, over the vault. Cosmetic.
+- **The guide plate flashed over the vault for a frame as the Workbench opened: closed
+  2026-12-15.** Only when something opened the Workbench after the panel had run its frame, as a
+  scenario's own call does; [E] at a golem and the station's click already docked in time. The
+  panel now runs last in the frame, whatever opens the screen, and `GuidePlateWatch` looks at
+  every frame of it (`tutorial`, `guide-ahead`).
+- **The guide's "Shortcut: 5." was gone for the keyboard too: closed 2026-12-15.** Taking it away
+  for the pad (2026-11-10) dropped the check with it, so no build step named its key.
 - **An empty labelled crate reported `BeltEmpty`: closed in Phase 2.** `GolemEntity.EmptyReasonFor`
   now reads a `FilteredBufferEndpoint` as `BufferEmpty`, so both crates say "no input in
   Crate(3,4)".
@@ -118,13 +122,17 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
   sounds: loops still playing, C#'s references to the loaded sounds, and playbacks the audio thread
   hadn't let go of. `AudioNode` lets go of all of them as it leaves, and every quit goes through
   `AudioNode.Quit`, which stops the sound and waits 100 ms for the audio thread first.
+- **A crash at exit after playing by pad: closed 2026-12-15.** Pad input events left for .NET to
+  collect during shutdown crashed it ("Leaked unsafe reference"), depending on when the collector
+  last ran: 10 of 20 `gamepad` runs on one build, none on the one before. `AudioNode.Quit` now
+  collects before quitting; 0 of 30 since.
 - **The `build` scenario threw on its Gear check and still passed: closed 2026-11-26.** It tracked
   four goods by name, so the Presser's Gear price threw `KeyNotFoundException` and that step's
   checks went unmade. It now tracks every good any price names, from the data. And a step that
   throws now fails its scenario (`ScenarioRunner`), so this can't pass silently again. No other
   scenario threw.
-- **No scenario flies a Zeppelin between the workshop and the Docks** (`region-design.md` §7).
-  The mast and the Freight Link are unchanged and covered by `golems`; the distance is not.
+- **No scenario flew a Zeppelin between the workshop and the Docks: closed 2026-12-15.** `docks`
+  now flies Coke from the Docks to a mast in the workshop, and again after a load.
 - **The golem cap stays 112** with the Docks (`performance-report-endless.md` §5): the p95s hold to
   144, but single frames past 33.3 ms remain. A render pass (batched belt cargo and buildings) is
   the next gain, not more rules.
@@ -144,9 +152,8 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
   the Golem Foundry are generated placeholders, the user's to commission.
 - **The Inventory tab's order: closed 2026-11-19.** The pack first, then the Post, then crates in
   cell order (`crates-design.md` §4.7), then masts and any other buffer.
-- **The side-by-side screens** (the Crate screen beside the Pack): the transfer hint is drawn
-  below the panels instead of inside them, and each panel carries its own Close button, so the
-  pair shows two.
+- **The side-by-side screens: closed 2026-12-15.** The Crate screen's hint is inside the pack's
+  panel, and the pair has one Close, at its top right (`inventory-screens-design.md` §4.2).
 - ~~**`PriceReachTests` doesn't check the Hand-Crank Bench's recipe inputs** (or the boiler's
   hand-load).~~ Closed in Phase 3: both are on the price list (`PriceList`,
   `docs/tuning-data-spec.md` §15.2).

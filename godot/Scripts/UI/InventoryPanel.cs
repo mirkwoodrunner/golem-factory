@@ -38,6 +38,9 @@ namespace GolemFactory.Nodes
         public Label Cap { get; }
         public ScrollContainer Scroll { get; }
 
+        /// <summary>Null on a panel beside another, which carries the pair's one Close.</summary>
+        public Button CloseButton { get; }
+
         /// <summary>The row drawn for each good, by item type.</summary>
         public IReadOnlyDictionary<string, Button> Rows => _rows;
 
@@ -50,6 +53,7 @@ namespace GolemFactory.Nodes
         public IReadOnlyDictionary<string, Button> PostRows => _postRows;
 
         /// <param name="listTop">The list's top inset: 96 under a crate's label button, 64 in a pack panel.</param>
+        /// <param name="close">What Close does; null for a panel with no Close, its title then running the full width.</param>
         /// <param name="click">A row's click: the good, and whether Shift was down. Null for a panel only shown.</param>
         public InventoryPanel(string name, float listTop, Action close, Action<string, bool> click)
         {
@@ -57,13 +61,16 @@ namespace GolemFactory.Nodes
             Root = new Control { Name = name, MouseFilter = Control.MouseFilterEnum.Stop };
             Root.AddChild(Ugui.Fill(Ugui.Image("Plate", Ugui.NineSlice(Hud + "hud_panel_plain.png", 8), new Color(0.13f, 0.11f, 0.09f))));
 
-            Title = Ugui.Place(Ugui.Text("Title", "", 17, ManagementScreen.HeaderInk, bold: true), 0f, 1f, 1f, 1f, -32f, -10f, -88f, 26f, 0.5f, 1f);
+            Title = Ugui.Place(Ugui.Text("Title", "", 17, ManagementScreen.HeaderInk, bold: true), 0f, 1f, 1f, 1f, close == null ? 0f : -32f, -10f, close == null ? -24f : -88f, 26f, 0.5f, 1f);
             Root.AddChild(Title);
 
-            Button closeButton = Ugui.Place(ManagementScreen.PlateButton("CloseButton", Hud + "hud_button_close.png", new Color(0.35f, 0.10f, 0.10f), "Close", 12, Colors.White, bold: false),
-                1f, 1f, 1f, 1f, -10f, -8f, 60f, 24f, 1f, 1f);
-            closeButton.Pressed += close;
-            Root.AddChild(closeButton);
+            if (close != null)
+            {
+                CloseButton = Ugui.Place(ManagementScreen.PlateButton("CloseButton", Hud + "hud_button_close.png", new Color(0.35f, 0.10f, 0.10f), "Close", 12, Colors.White, bold: false),
+                    1f, 1f, 1f, 1f, -10f, -8f, 60f, 24f, 1f, 1f);
+                CloseButton.Pressed += close;
+                Root.AddChild(CloseButton);
+            }
 
             Cap = Ugui.Place(Ugui.Text("Cap", "", 12, ManagementScreen.DimInk), 0f, 1f, 1f, 1f, 0f, -38f, -24f, 18f, 0.5f, 1f);
             Root.AddChild(Cap);

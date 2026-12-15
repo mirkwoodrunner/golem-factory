@@ -73,6 +73,11 @@ namespace GolemFactory.Nodes
                 audio.Silence();
                 OS.DelayMsec(QuitSilenceMsec);
             }
+            // Every engine object C# no longer uses is let go now, while the engine can still take it
+            // back: a pad's input events left for .NET to collect during shutdown crashed the exit
+            // ("Leaked unsafe reference", 10 of 20 `gamepad` runs, 2026-12-15).
+            System.GC.Collect();
+            System.GC.WaitForPendingFinalizers();
             from.GetTree().Quit(exitCode);
         }
 

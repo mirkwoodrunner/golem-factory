@@ -71,6 +71,9 @@ namespace GolemFactory.Nodes
         public override void _Ready()
         {
             Layer = 40;
+            // After every other node's frame: a screen opened this frame, by whatever opened it, is
+            // already up when the plate docks, or the plate sat over the Workbench's vault for a frame.
+            ProcessPriority = 1;
             _world = WorldNode.Find(this);
 
             var root = Ugui.Fill(new Control { Name = "Root", MouseFilter = Control.MouseFilterEnum.Ignore });
@@ -499,6 +502,7 @@ namespace GolemFactory.Nodes
         private string MenuKeyHint(TutorialStep step)
         {
             // The pad steps the build menu with L1, which the step's own text names: no digit to show.
+            if (InputDevices.PadInUse || step?.MenuKey == null || _world?.Sandbox == null)
             {
                 return "";
             }

@@ -57,13 +57,15 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
 - `tutorial` (Sandbox): the step-by-step guide's panel.
   - It opens on step 1, with the arrow pinned to the screen edge toward the Scrap cart and
     clear of the HUD bars.
-  - Gathering advances it to "Buy a Coal cart", and the Boiler step outlines its build-menu row.
+  - Gathering advances it to "Buy a Coal cart", and the Boiler step outlines its build-menu row
+    and names its key ("Shortcut: 5.", captured as `guide-shortcut`).
   - F1 hides and shows it, it steps aside over Management, and Skip guide puts it away.
   - On "Claim Scrap Reclamation" its text sends the player to the Ledger; Tab and a click on the
     Ledger tab open the pane on that card's plaque, scrolled into view and wearing its CLAIM tag,
     and a click on Claim claims it (captured as `tutorial-ledger-claim`).
   - In the Workbench on "Program it", it sits clear of the sockets, the lever, the vault and
-    the hint's frames.
+    the hint's frames. `GuidePlateWatch` looks at every frame as the Workbench opens, by [E] at the
+    golem and by a call after the panel's own frame: never over the vault or the lever.
   - Chapter 5's smelter on its guide tile, with its hand-fed crate out of Coke: the plate's notice
     says the crate is out of Coke and no golem fills it (captured as `tutorial-notice-crate-dry`),
     and topping the crate up clears it (`guide-chapters-design.md` §10).
@@ -74,7 +76,8 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   built (ten golems, chapter 8's second coker among them), and the report must record it. Its Save and Load steps use
   `user://scenario-saves/kit-save.json`.
 - `inventory` (Sandbox): the Pack and Crate screens with real keys and clicks. I opens the pack
-  away from a crate and the crate's screen at one; I, E and Escape close them. A click moves
+  away from a crate and the crate's screen at one; I, E and Escape close them, and the crate's
+  screen has one Close for its two panels, its hint inside the pack's. A click moves
   one, Shift-click all that fits, and crate + pack per good never changes. The label
   picker relabels the depot, a label refuses goods on the way in only, and a pack above its
   cap gives but takes nothing back. A mast's label is disabled; at a Post crate the left panel
@@ -247,9 +250,11 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   the street stops at its end, the gate roped and no region named. A Zeppelin in the Ledger opens
   the gate and paves the Docks; D walks down the lane onto them and the HUD's plate names them.
   At a quay spot the prompt offers a cart, E opens the panel and a click adds a Coal barge. The
-  Workshop tab's Docks row's Extend buys two rows, paved at once. Saved to Slot 1, the barge
-  removed and the rows taken back, loaded with two clicks: both as saved. Captures `docks-gate`,
-  `docks-open`, `docks-quay`.
+  Workshop tab's Docks row's Extend buys two rows, paved at once. A Zeppelin built at the station
+  is carried to the Docks with G and flies 10 Coke from a crate there to a Freight Mast in the
+  workshop, none lost. Saved to Slot 1, the barge removed and the rows taken back, loaded with two
+  clicks: both as saved, and the Zeppelin flies 5 more to the same mast. Captures `docks-gate`,
+  `docks-open`, `docks-quay`, `docks-zeppelin`.
 - `golem-sales` (Sandbox): selling golems (`docs/golem-sales-design.md`) with real keys. The office
   open and a Scavenger built, the first golem order posts (Scavengers) and the HUD shows it. G
   picks up a fresh Scavenger and W walks it to the office: the prompt offers the sale and E sells
@@ -277,7 +282,7 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   by the kit's own claim; E at the station and a click on the Aether-Hauler's row build it, and the
   Workbench opens with the guide on "Depots for the smelter". The plate shows "Two Hauls, two
   goods" in the chassis rack, naming Coke, with no goods line or notice, clear of the lever, the
-  vault and every socket. Following the glow (real drags, the good arrow, the dial, the lever;
+  vault and every socket, and on no frame of the opening over the lever or the vault. Following the glow (real drags, the good arrow, the dial, the lever;
   each glowing card inside the vault's window, STEP 4 never under the plate) engages the smelter
   in 9 moves, and the plate steps aside. Captures `guide-ahead`, `guide-ahead-step4`.
 - `gamepad-ui` (Sandbox): the screens by pad (`docs/steam-deck-design.md` D6), joypad events only

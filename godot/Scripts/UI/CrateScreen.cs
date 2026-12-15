@@ -42,6 +42,9 @@ namespace GolemFactory.Nodes
         public Button LabelButton => _labelButton;
         public string LabelButtonText => _labelText.Text;
         public Button TakeAllButton { get; private set; }
+        public Button CloseButton => _packPanel.CloseButton;
+        public Control HintLabel => _hint;
+        public ScrollContainer PackView => _packPanel.Scroll;
         public IReadOnlyList<(string good, Button button)> PickerOptions => _options;
         public string Status => _status.Text;
         public string CrateTitle => _cratePanel.Title.Text;
@@ -211,7 +214,7 @@ namespace GolemFactory.Nodes
             AddChild(_root);
             _root.AddChild(Ugui.Fill(Ugui.Rect("Backdrop", new Color(0.055f, 0.045f, 0.038f, 0.80f))));
 
-            _cratePanel = new InventoryPanel("CratePanel", 96f, Close, TakeClicked);
+            _cratePanel = new InventoryPanel("CratePanel", 96f, null, TakeClicked); // the pack's Close, at the pair's corner, closes both
             _root.AddChild(Ugui.Place(_cratePanel.Root, 0f, 0.5f, 0f, 0.5f, 140f, 0f, 380f, 520f, 0f, 0.5f));
 
             _labelButton = Ugui.Place(ManagementScreen.PlateButton("LabelButton", Hud + "hud_button.png", ManagementScreen.SelectedTab, "", 13, ManagementScreen.SelectedTabLabel, bold: false),
@@ -246,10 +249,11 @@ namespace GolemFactory.Nodes
             _packPanel = new InventoryPanel("PackPanel", 64f, Close, PutClicked);
             _root.AddChild(Ugui.Place(_packPanel.Root, 0f, 0.5f, 0f, 0.5f, 536f, 0f, 380f, 520f, 0f, 0.5f));
             _packPanel.Title.Text = CrateScreenReadout.PackTitle;
-            _summary = Ugui.Place(Ugui.Text("Summary", "", 12, ManagementScreen.DimInk), 0f, 0f, 1f, 0f, 0f, 12f, -24f, 30f, 0.5f, 0f);
+            _summary = Ugui.Place(Ugui.Text("Summary", "", 12, ManagementScreen.DimInk), 0f, 0f, 1f, 0f, 0f, 7f, -24f, 18f, 0.5f, 0f);
             _packPanel.Root.AddChild(_summary);
+            _hint = Ugui.Place(Ugui.Text("Hint", Hint, 12, ManagementScreen.DimInk), 0f, 0f, 1f, 0f, 0f, 27f, -24f, 18f, 0.5f, 0f);
+            _packPanel.Root.AddChild(_hint);
 
-            _root.AddChild(Ugui.Place(_hint = Ugui.Text("Hint", Hint, 12, ManagementScreen.DimInk, align: 2), 0f, 0.5f, 0f, 0.5f, 528f, -272f, 776f, 18f, 0.5f, 1f));
             _pad = new PadFocus(_root) { Default = DefaultStop };
         }
     }

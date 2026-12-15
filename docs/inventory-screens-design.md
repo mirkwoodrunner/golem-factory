@@ -129,7 +129,6 @@ sprites are `ManagementScreen`'s, so the screens read as the same family: `Heade
 | `Backdrop` | `Fill` | `Ugui.Rect`, `(0.055, 0.045, 0.038, 0.80)`: the world stays faintly visible |
 | Crate screen: `CratePanel` | `0, 0.5, 0, 0.5,  140, 0,  380, 520,  0, 0.5` | x 140–520, y 100–620 from the top |
 | Crate screen: `PackPanel` | `0, 0.5, 0, 0.5,  536, 0,  380, 520,  0, 0.5` | x 536–916; 16 px gap |
-| Crate screen: `Hint` | `0, 0.5, 0, 0.5,  528, -272,  776, 18,  0.5, 1` | `Ugui.Text` 12, `DimInk`, centred: "Click moves one · Shift-click moves what fits" |
 | Pack screen: `PackPanel` | `0.5, 0.5, 0.5, 0.5,  0, 0,  380, 520,  0.5, 0.5` | x 450–830 |
 | Pack screen: `Hint` | `0.5, 0.5, 0.5, 0.5,  0, -272,  380, 18,  0.5, 1` | "Stand at a crate and press I to fill it from here." |
 
@@ -142,8 +141,8 @@ done inside this screen (`TutorialStep.Crate`) is readable without a second dock
 | Control | Place | Notes |
 |---|---|---|
 | `Plate` | `Fill` | `Ugui.Image`, `NineSlice("…/iron_panel_nobolt.png", 8)`, tint `(0.13, 0.11, 0.09)` |
-| `Title` | `0, 1, 1, 1,  -32, -10,  -88, 26,  0.5, 1` | `Ugui.Text` 17 bold `HeaderInk`; insets 12 left, 76 right; y 10–36 |
-| `CloseButton` | `1, 1, 1, 1,  -10, -8,  60, 24,  1, 1` | Management's plate button, `steampunk_button_exit.png`, tint `(0.35, 0.10, 0.10)`, "Close" 12 white |
+| `Title` | `0, 1, 1, 1,  -32, -10,  -88, 26,  0.5, 1` | `Ugui.Text` 17 bold `HeaderInk`; insets 12 left, 76 right; y 10–36. On the crate panel, which has no Close, `0, -10,  -24, 26` |
+| `CloseButton` | `1, 1, 1, 1,  -10, -8,  60, 24,  1, 1` | Management's plate button, `steampunk_button_exit.png`, tint `(0.35, 0.10, 0.10)`, "Close" 12 white. The pack panel's only: on the Crate screen that is the pair's top right corner, and it closes both (2026-12-15) |
 | `Cap` | `0, 1, 1, 1,  0, -38,  -24, 18,  0.5, 1` | `Ugui.Text` 12 `DimInk`; y 38–56 |
 | `LabelButton` (crate panel only) | `0, 1, 1, 1,  0, -60,  -24, 28,  0.5, 1` | plate button, `steampunk_button_blank.png`, tint `SelectedTab`, label 13 `SelectedTabLabel`; y 60–88 |
 | `Scroll`, crate panel | `0, 0, 1, 1,  0, -22,  -16, -148,  0.5, 0.5` | insets 8 left/right, 96 top, 52 bottom |
@@ -151,7 +150,8 @@ done inside this screen (`TutorialStep.Crate`) is readable without a second dock
 | `LabelPicker` (crate panel) | as the crate `Scroll` | replaces the list while open (§4.4) |
 | `TakeAllButton` (crate panel) | `0, 0, 0, 0,  12, 12,  110, 30,  0, 0` | plate button, `steampunk_button_accept.png`, tint `(0.80, 0.62, 0.32)`, "Take all" 13 bold |
 | `Status` (crate panel) | `0, 0, 1, 0,  61, 12,  -146, 30,  0.5, 0` | `Ugui.Text` 12 `HeaderInk`; x from 134 to 12 short of the edge: "Moved 12 Scrap to your pack", or the refusal |
-| `Summary` (pack panel) | `0, 0, 1, 0,  0, 12,  -24, 30,  0.5, 0` | `Ugui.Text` 12 `DimInk`: "7 goods · 100 of each" |
+| `Summary` (pack panel) | `0, 0, 1, 0,  0, 12,  -24, 30,  0.5, 0` | `Ugui.Text` 12 `DimInk`: "7 goods · 100 of each". On the Crate screen `0, 7,  -24, 18`, under the hint |
+| `Hint` (Crate screen's pack panel) | `0, 0, 1, 0,  0, 27,  -24, 18,  0.5, 0` | `Ugui.Text` 12 `DimInk`: "Click moves one · Shift-click moves what fits" (inside the panel since 2026-12-15; it was under the pair) |
 
 Inside `Scroll`: a `MarginContainer` (4 on each side), then a `VBoxContainer` "Content",
 separation 2, as `ManagementScreen.ScrollList` builds them.
@@ -235,7 +235,8 @@ control clicked a frame after the screen opened). It checks:
    `E` at the depot leaves the pack at 100 and the crate at 15. The prompt then reads "pack full"
    and is `Unavailable`; a harvest at the Scrap stall is refused and the stall keeps its unit.
 3. **Crate screen.** `I` at the depot opens it with both panels; the Workbench and Management are
-   closed (`OpenCount` 1); the world prompt is hidden.
+   closed (`OpenCount` 1); the world prompt is hidden. The pair has one Close, which closes both,
+   and the hint is inside the pack's panel, clear of its rows.
 4. **Put and take.** With 30 Coke in the pack and none in the crate, Shift-clicking Coke moves all
    30; with 30 more in the pack and the crate at 48, a Shift-click moves 2 and the status says
    "Crate full of Coke"; a plain click on Coke in the crate moves exactly one; Shift-clicking

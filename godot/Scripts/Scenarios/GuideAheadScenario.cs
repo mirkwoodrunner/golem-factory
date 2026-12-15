@@ -34,6 +34,7 @@ namespace GolemFactory.Nodes.Scenarios
 
         private Golems.GolemEntity _hauler;
         private int _moves;
+        private GuidePlateWatch _watch;
 
         protected override void Plan()
         {
@@ -78,6 +79,7 @@ namespace GolemFactory.Nodes.Scenarios
             Until("Construct Golem is open", 2, () => Station.IsOpen ? null : "closed");
             Do("click the Aether-Hauler's row", () =>
             {
+                _watch = GuidePlateWatch.Start(Runner, Panel, Bench);
                 Click(Station.Rows.Single(r => r.chassis.name == Hauler).row);
                 return null;
             });
@@ -94,6 +96,8 @@ namespace GolemFactory.Nodes.Scenarios
 
         private void PlanShown()
         {
+            Wait(0.1);
+            Do("no drawn frame had the plate over the vault or the lever", () => _watch.Finish());
             Until("the plate shows the smelter's program, docked over the Workbench", 2, () =>
             {
                 if (Sandbox.Tutorial.Current?.Id == "program-smelter")

@@ -104,6 +104,7 @@ namespace GolemFactory.Nodes.Scenarios
 
         private void PlanOpen()
         {
+            Do("the guide panel's first frame", () => null); // it runs after this node, so not yet
             Do("the guide names the default keys", () =>
                 _guide.BodyText.Contains("Walk with WASD") && _guide.BodyText.Contains("Press E to take Scrap")
                     ? null : $"guide reads '{_guide.BodyText}'");

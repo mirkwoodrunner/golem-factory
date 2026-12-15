@@ -19,7 +19,8 @@ namespace GolemFactory.Nodes.Scenarios
     /// <list type="number">
     ///   <item>I away from a crate opens the Pack screen over a hidden HUD; I, E and Escape close it.</item>
     ///   <item>E at a crate collects what fits; a full pack greys the crate and the Scrap stall.</item>
-    ///   <item>I at the crate opens the Crate screen alone, with both panels, the prompt hidden.</item>
+    ///   <item>I at the crate opens the Crate screen alone, with both panels, the prompt hidden, one
+    ///   Close for the two and the hint inside.</item>
     ///   <item>A click moves one, Shift-click all that fits, a short move says why; crate +
     ///   pack per good never changes.</item>
     ///   <item>The label picker offers "Any" and the ledger's goods; Copper Ore relabels the depot
@@ -306,6 +307,31 @@ namespace GolemFactory.Nodes.Scenarios
                 return null;
             });
             Do("capture the Crate screen", () => { ScenarioCapture.Shot(_viewport, "screen-crate"); return null; });
+            Do("one Close for the pair, and the hint inside the pack's panel; click Close", () =>
+            {
+                int closes = new[] { _crate.CratePanel, _crate.PackPanel }.Sum(p => p.FindChildren("CloseButton", "Button", true, false).Count);
+                if (closes != 1)
+                {
+                    return $"{closes} Close buttons";
+                }
+                Rect2 hint = _crate.HintLabel.GetGlobalRect();
+                if (!_crate.PackPanel.GetGlobalRect().Encloses(hint) || hint.Intersects(_crate.PackView.GetGlobalRect()))
+                {
+                    return $"the hint {hint} is outside the pack's panel, or over its rows";
+                }
+                Click(_crate.CloseButton);
+                return null;
+            });
+            Do("Close closed both; I opens it again", () =>
+            {
+                if (_crate.IsOpen)
+                {
+                    return "still open";
+                }
+                Tap(Key.I);
+                return null;
+            });
+            Do("open again", () => _crate.IsOpen && _crate.Crate == _depot ? null : "I did not reopen the crate screen");
         }
 
         // --- 4. Put and take --------------------------------------------------------------------

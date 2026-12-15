@@ -1,7 +1,9 @@
 using System.Linq;
 using Godot;
+using GolemFactory.Buildings;
 using GolemFactory.Diagnostics;
 using GolemFactory.Economy;
+using GolemFactory.Golems;
 using GolemFactory.Menus;
 using GolemFactory.Player;
 using GolemFactory.Supply;
@@ -20,7 +22,10 @@ namespace GolemFactory.Nodes.Scenarios
     ///   them.</item>
     ///   <item>E at a quay spot opens the cart panel, and a click adds a Coal barge.</item>
     ///   <item>The Workshop tab's Docks row: a click buys two rows north, paved at once.</item>
-    ///   <item>Saved to Slot 1, a row and the barge removed, loaded with two clicks: back as saved.</item>
+    ///   <item>A Zeppelin built at the station is carried to the Docks with G and flies Coke home to a
+    ///   Freight Mast in the workshop, none of it lost.</item>
+    ///   <item>Saved to Slot 1, a row and the barge removed, loaded with two clicks: back as saved, and
+    ///   the Zeppelin flies to the same mast again.</item>
     /// </list>
     /// Writes only <c>user://scenario-saves</c> and <c>user://scenario-settings.cfg</c>.
     /// </summary>
@@ -56,6 +61,7 @@ namespace GolemFactory.Nodes.Scenarios
             PlanOpen();
             PlanQuay();
             PlanRows();
+            PlanFlight();
             PlanSaveLoad();
         }
 
@@ -186,6 +192,87 @@ namespace GolemFactory.Nodes.Scenarios
             Do("Escape", () => { Tap(Key.Escape); return null; });
         }
 
+        // --- The Freight Link between the regions (region-design §7) -------------------------------
+
+        private static readonly CoreVector2Int MastCell = new CoreVector2Int(6, 4);
+        private static readonly CoreVector2Int FlightCell = new CoreVector2Int(Docks.West + 6, -8);
+        // A golem comes off the station facing north, so its crate is the tile to its south.
+        private static readonly CoreVector2Int FlightCrateCell = new CoreVector2Int(FlightCell.x, FlightCell.y - 1);
+        private const int Flown = 10;
+
+        private GolemEntity Zeppelin =>
+            Sandbox.Golems.SingleOrDefault(g => !g.IsRemoved && g.Program.chassis?.name == SandboxWorld.ZeppelinChassis);
+
+        private PlaceableBuilding At(CoreVector2Int cell) =>
+            Sandbox.Build.Buildings.FirstOrDefault(b => !b.IsRemoved && b.Cell == cell);
+
+        private int Landed => At(MastCell)?.GetPart<ICrate>()?.Buffer?.GetQuantity(ItemType.Coke) ?? 0;
+
+        /// <summary>Places a building, its price granted first; null when it stands, else why not.</summary>
+        private string Place(string key, CoreVector2Int cell)
+        {
+            PlaceableBuilding prefab = Sandbox.Placeables.First(p => p.Key == key).Prefab;
+            EndgameLoad.Grant(Sandbox, prefab.Cost);
+            Sandbox.Build.SetActivePrefab(prefab);
+            Sandbox.Build.PlaceOrRemove(cell);
+            string status = Sandbox.Build.LastStatusMessage;
+            Sandbox.Build.CancelPlacement();
+            return At(cell)?.PrefabKey == key ? null : $"{key} at {cell}: {status}";
+        }
+
+        private void PlanFlight()
+        {
+            Do("a mast in the workshop; a crate of Coke and a fuelled boiler on the Docks", () =>
+            {
+                string refused = Place("FreightMastPrefab", MastCell) ?? Place("DepotPrefab", FlightCrateCell)
+                    ?? Place("BoilerPrefab", new CoreVector2Int(FlightCell.x + 1, FlightCell.y));
+                if (refused != null)
+                {
+                    return refused;
+                }
+                At(FlightCrateCell).GetPart<ICrate>().Buffer.Deposit(ItemType.Coke, Flown);
+                At(new CoreVector2Int(FlightCell.x + 1, FlightCell.y)).GetPart<PlaceableBoiler>().Boiler.SetCoke(50);
+                return null;
+            });
+            Do("a Zeppelin built and programmed at the station; stand at it", () =>
+            {
+                EndgameLoad.Grant(Sandbox, Sandbox.Definitions.Chassis[SandboxWorld.ZeppelinChassis].cost);
+                if (!Sandbox.StarterStation.TryConstructGolem(Sandbox.Definitions.Chassis[SandboxWorld.ZeppelinChassis], out GolemEntity golem))
+                {
+                    return "no Zeppelin: " + Sandbox.StarterStation.LastRefusalReason;
+                }
+                var cards = new[] { "HaulScrap", "FreightLaunch" }.Select(c => Sandbox.Definitions.Appendages[c]).ToList();
+                if (!GolemProgramWriter.TryWrite(golem.Program, null, Sandbox.Definitions.LogicCores["AlwaysOnCore"],
+                    cards, new[] { ItemType.Coke, "" }, new[] { Flown / 2, 1 }, out string refusal))
+                {
+                    return refusal;
+                }
+                Hands.Teleport(new CoreVector3(golem.Cell.x, golem.Cell.y, 0f));
+                return null;
+            });
+            Wait(0.3);
+            Do("G picks it up", () => { Tap(Key.G); return null; });
+            Until("in hand", 1, () => Zeppelin.IsHeld ? null : $"not carried: pick {Hands.CurrentPick.Kind}, '{Hands.LastStatusMessage}'");
+            Do("to the Docks", () => { Hands.Teleport(new CoreVector3(FlightCell.x, FlightCell.y, 0f)); return null; });
+            Wait(0.3);
+            Do("G puts it down", () => { Tap(Key.G); return null; });
+            Until("on its tile, its mast the workshop's", 1, () =>
+                !Zeppelin.IsHeld && Zeppelin.Cell == FlightCell && Zeppelin.BoundMastCell == MastCell
+                    ? null : $"held {Zeppelin.IsHeld}, at {Zeppelin.Cell}, bound to {Zeppelin.BoundMastCell}");
+            Until("every Coke lands in the workshop", 60, () => Landed == Flown ? null : Where());
+            Do("none lost, none made", () =>
+            {
+                int left = At(FlightCrateCell).GetPart<ICrate>().Buffer.GetQuantity(ItemType.Coke);
+                int held = Zeppelin.Inventory.GetInput(ItemType.Coke) + Zeppelin.Inventory.GetOutput(ItemType.Coke);
+                ScenarioCapture.Shot(Runner.GetViewport(), "docks-zeppelin");
+                return left == 0 && held == 0 ? null : Where();
+            });
+        }
+
+        private string Where() =>
+            $"{Landed} Coke landed of {Flown}, {At(FlightCrateCell)?.GetPart<ICrate>()?.Buffer?.GetQuantity(ItemType.Coke)} in the Docks' crate; "
+            + $"the Zeppelin {(Zeppelin == null ? "is gone" : Zeppelin.StallReason + " " + Zeppelin.Cell + " to " + Zeppelin.BoundMastCell)}";
+
         private void PlanSaveLoad()
         {
             Do("Tab", () => { Tap(Key.Tab); return null; });
@@ -211,10 +298,21 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 return Floor.DocksPainted == Docks.StartNorth + 2 ? null : "painted " + Floor.DocksPainted;
             });
-            Do("Escape", () =>
+            Do("Escape; more Coke in the Zeppelin's crate", () =>
             {
                 Tap(Key.Escape);
-                Log("the street ended at the roped gate; the first Zeppelin opened and paved the Docks; walked down the lane onto them, added a Coal barge on the quay with E and a click, bought two rows with the Docks row's Extend, saved and loaded them back");
+                if (Zeppelin?.Cell != FlightCell || Landed != Flown)
+                {
+                    return "after the load: " + Where();
+                }
+                At(FlightCrateCell).GetPart<ICrate>().Buffer.Deposit(ItemType.Coke, Flown / 2);
+                Sandbox.Clock.Play();
+                return null;
+            });
+            Until("the loaded Zeppelin flies it to the same mast", 40, () => Landed == Flown + Flown / 2 ? null : Where());
+            Do("done", () =>
+            {
+                Log("the street ended at the roped gate; the first Zeppelin opened and paved the Docks; walked down the lane onto them, added a Coal barge on the quay with E and a click, bought two rows with the Docks row's Extend, flew 10 Coke to a mast in the workshop by a Zeppelin carried over with G, saved and loaded it all back and flew 5 more");
                 return null;
             });
         }
