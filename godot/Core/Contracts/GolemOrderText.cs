@@ -25,8 +25,8 @@ namespace GolemFactory.Contracts
             "Wants " + Golems(board.Current.Chassis, board.Current.Count) + " · " + board.Delivered + " delivered";
 
         /// <summary>"Reward: 1 voucher, for any upgrade or unlock ...".</summary>
-        public static string RewardLine(GolemOrderBoard board) =>
-            "Reward: " + (board.RewardVouchers > 0 ? CityVouchers.Describe(board.RewardVouchers) + ContractText.SpendNote : "nothing");
+        public static string RewardLine(GolemOrderBoard board, bool plotsSold = false) =>
+            "Reward: " + (board.RewardVouchers > 0 ? CityVouchers.Describe(board.RewardVouchers) + ContractText.SpendNote(plotsSold) : "nothing");
 
         /// <summary>"Carry one here and press E, or build a Golem Foundry": how an order is filled, naming the device's key.</summary>
         public static string HowTo =>

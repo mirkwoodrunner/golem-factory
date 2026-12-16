@@ -234,6 +234,9 @@ already made stalls infinite and truckloads free and instant) now makes a whole 
 | 8 | The title's entries are 48 px tall with 8 px between, so six fit with the notice below them. | Measured in a frame. |
 | 9 | Inside Creative, Management's Save / Load tab reads "Saving a Creative world" and lists only Creative's slots. | The player always knows which kind they are saving. |
 
+**Added 2026-12-15:** the City Office is open in Creative, and E there opens "Dress the city"
+(`city-dressing-design.md` §9), with every plot free.
+
 **Not yet:** Creative boilers burn Coke like any other (the pack refills, so fuelling is free);
 collecting from a crate into the full pack is refused, and a crate's goods go with it when it
 is demolished.

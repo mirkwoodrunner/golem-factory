@@ -17,6 +17,9 @@ namespace GolemFactory.Contracts
 
         /// <summary>A shelved rung onto one cart.</summary>
         Rung = 2,
+
+        /// <summary>Open the "Dress the city" panel (docs/city-dressing-design.md §3). Appended.</summary>
+        DressCity = 3,
     }
 
     /// <summary>One row of the notice: what it does, what it says, whether it can now.</summary>
@@ -24,7 +27,7 @@ namespace GolemFactory.Contracts
     {
         public ContractAction Action { get; internal set; }
 
-        /// <summary>The good whose icon the row shows.</summary>
+        /// <summary>The good whose icon the row shows; null for the city's own row, which shows a lamp.</summary>
         public string ItemType { get; internal set; }
 
         public string Label { get; internal set; }
@@ -54,9 +57,12 @@ namespace GolemFactory.Contracts
         private readonly ContractBoard _board;
         private readonly GolemOrderBoard _orders;
 
-        public ContractPanel(ContractBoard board, GolemOrderBoard orders = null)
+        private readonly Civic.CityDressing _dressing;
+
+        public ContractPanel(ContractBoard board, GolemOrderBoard orders = null, Civic.CityDressing dressing = null)
         {
             _board = board;
+            _dressing = dressing;
             _orders = orders != null && orders.Enabled ? orders : null;
         }
 
@@ -74,7 +80,9 @@ namespace GolemFactory.Contracts
         /// <summary>"Wants 6 Clockwork Scavengers · 2 delivered".</summary>
         public string OrderAsks => Order == null ? "" : GolemOrderText.Asks(_orders);
 
-        public string OrderReward => Order == null ? "" : GolemOrderText.RewardLine(_orders);
+        public string OrderReward => Order == null ? "" : GolemOrderText.RewardLine(_orders, PlotsSold);
+
+        private bool PlotsSold => _dressing?.IsOffered == true;
 
         public string OrderHow => Order == null ? "" : GolemOrderText.HowTo;
 
@@ -91,7 +99,7 @@ namespace GolemFactory.Contracts
                 : _board.Current.asks.Select(a => ContractText.Progress(_board, a)).ToList();
 
         /// <summary>The reward and bonus lines, while a contract is up.</summary>
-        public string RewardLine => _board.Current == null ? "" : ContractText.RewardLine(_board.Current);
+        public string RewardLine => _board.Current == null ? "" : ContractText.RewardLine(_board.Current, PlotsSold);
 
         public string BonusLine => ContractText.BonusLine(_board);
 
@@ -165,6 +173,17 @@ namespace GolemFactory.Contracts
                         Spot = spot,
                     });
                 }
+            }
+            if (PlotsSold)
+            {
+                rows.Add(new ContractRow
+                {
+                    Action = ContractAction.DressCity,
+                    Label = Civic.DressingPanel.Title,
+                    Detail = "lamps, benches and more for the square and the street",
+                    Price = Civic.DressingPanel.Progress(_dressing),
+                    Enabled = true,
+                });
             }
             return rows;
         }

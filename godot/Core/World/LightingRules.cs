@@ -33,6 +33,16 @@ namespace GolemFactory.World
         /// </summary>
         public const float SconceInsetCells = -0.25f;
 
+        /// <summary>
+        /// The city's street lamps (docs/city-dressing-design.md §2): the sconce's flame, smaller
+        /// and softer, since eight of them stand among the player's own buildings.
+        /// </summary>
+        public const float StreetLampEnergy = 0.7f;
+        public const float StreetLampRadiusCells = 3.5f;
+
+        /// <summary>The pool's middle, above the lamp's foot: between the lantern and the ground it lights.</summary>
+        public const float StreetLampHeightCells = 0.75f;
+
         /// <summary>Flat steps in a pool, so it reads as pixel art rather than an airbrush.</summary>
         public const int SconceBands = 5;
 

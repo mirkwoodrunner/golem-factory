@@ -32,13 +32,16 @@ namespace GolemFactory.Contracts
         /// Spends one on <paramref name="purchase"/>, which makes the purchase for nothing and says
         /// whether it went through. Nothing is spent on a refusal.
         /// </summary>
-        public bool TrySpend(Func<bool> purchase)
+        public bool TrySpend(Func<bool> purchase) => TrySpend(1, purchase);
+
+        /// <summary>Spends <paramref name="count"/> on one purchase (a plot in the city may cost more than one), or nothing.</summary>
+        public bool TrySpend(int count, Func<bool> purchase)
         {
-            if (Count <= 0 || purchase == null || !purchase())
+            if (count <= 0 || Count < count || purchase == null || !purchase())
             {
                 return false;
             }
-            Count--;
+            Count -= count;
             Version++;
             return true;
         }

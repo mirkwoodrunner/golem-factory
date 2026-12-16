@@ -30,13 +30,19 @@ namespace GolemFactory.Data
         /// <summary>Every sound slot (docs/audio-design.md §3), by name.</summary>
         public IReadOnlyDictionary<string, AudioSlotDefinition> AudioSlots => Table<AudioSlotDefinition>();
 
-        /// <summary>The City Office's contracts (docs/contracts-design.md). Empty in a set loaded without the file.</summary>
         /// <summary>The civic works (docs/endless-design.md §1.2). Empty in a set loaded without the file.</summary>
         public IReadOnlyDictionary<string, GolemFactory.Civic.CivicWorkDefinition> CivicWorks =>
             Tables.TryGetValue(typeof(GolemFactory.Civic.CivicWorkDefinition), out IDictionary civic)
                 ? (Dictionary<string, GolemFactory.Civic.CivicWorkDefinition>)civic
                 : new Dictionary<string, GolemFactory.Civic.CivicWorkDefinition>();
 
+        /// <summary>The city's plots (docs/city-dressing-design.md). Empty in a set loaded without the file.</summary>
+        public IReadOnlyDictionary<string, GolemFactory.Civic.DressingKind> Dressing =>
+            Tables.TryGetValue(typeof(GolemFactory.Civic.DressingKind), out IDictionary dressing)
+                ? (Dictionary<string, GolemFactory.Civic.DressingKind>)dressing
+                : new Dictionary<string, GolemFactory.Civic.DressingKind>();
+
+        /// <summary>The City Office's contracts (docs/contracts-design.md). Empty in a set loaded without the file.</summary>
         public IReadOnlyDictionary<string, GolemFactory.Contracts.ContractDefinition> Contracts =>
             Tables.TryGetValue(typeof(GolemFactory.Contracts.ContractDefinition), out IDictionary table)
                 ? (Dictionary<string, GolemFactory.Contracts.ContractDefinition>)table
@@ -98,6 +104,7 @@ namespace GolemFactory.Data
             new KeyValuePair<string, Type>("audio.json", typeof(AudioSlotDefinition)),
             new KeyValuePair<string, Type>("contracts.json", typeof(GolemFactory.Contracts.ContractDefinition)),
             new KeyValuePair<string, Type>("civic_works.json", typeof(GolemFactory.Civic.CivicWorkDefinition)),
+            new KeyValuePair<string, Type>("city_dressing.json", typeof(GolemFactory.Civic.DressingKind)),
         };
 
         private const BindingFlags FieldFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;

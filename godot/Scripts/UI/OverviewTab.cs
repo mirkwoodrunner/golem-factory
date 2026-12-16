@@ -98,7 +98,7 @@ namespace GolemFactory.Nodes
             TopLeft(Map, 16f, 36f, 620f, 536f);
             _root.AddChild(Map);
             _totals = Ugui.Text("Totals", "", 12, ManagementScreen.ItemNameInk);
-            TopLeft(_totals, 16f, 576f, 620f, 18f);
+            TopLeft(_totals, 16f, 576f, 640f, 18f);
             _root.AddChild(_totals);
 
             _productionHeading = Header("ProductionHeading", Chart.Heading, 660f, 10f);

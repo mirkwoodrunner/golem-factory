@@ -61,6 +61,9 @@ namespace GolemFactory.Save
         /// <summary>The civic works (docs/endless-design.md §1.2). Null in an older save: the first work, from its start.</summary>
         public CivicEntry civic;
 
+        /// <summary>The city's dressed plots (docs/city-dressing-design.md). Null in an older save: every plot empty.</summary>
+        public List<DressingEntry> dressing;
+
         /// <summary>The golem orders (docs/golem-sales-design.md). Null in an older save: the first order.</summary>
         public GolemOrdersEntry golemOrders;
 
@@ -76,6 +79,14 @@ namespace GolemFactory.Save
         /// Creative, which were all campaign games. A load refuses a save of the other kind.
         /// </summary>
         public bool creative;
+    }
+
+    /// <summary>One dressed plot: its name and its piece's, as <c>data/city_dressing.json</c> names them.</summary>
+    [Serializable]
+    public sealed class DressingEntry
+    {
+        public string plot;
+        public string piece;
     }
 
     /// <summary>

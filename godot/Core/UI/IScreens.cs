@@ -44,6 +44,15 @@ namespace GolemFactory.UI
         void Open();
     }
 
+    /// <summary>
+    /// The City Office's "Dress the city" panel (docs/city-dressing-design.md §3), as the notice's
+    /// row and, in Creative, [E] at the office need it.
+    /// </summary>
+    public interface IDressingScreen : IScreen
+    {
+        void Open();
+    }
+
     /// <summary>The Workbench, as the interactor's [E] at a golem needs it.</summary>
     public interface IWorkbenchScreen : IScreen, IWorkbenchTarget
     {

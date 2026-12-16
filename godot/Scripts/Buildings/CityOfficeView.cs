@@ -6,7 +6,7 @@ namespace GolemFactory.Nodes
 {
     /// <summary>
     /// The City Office in the town square (docs/contracts-design.md §1): roped off until its first
-    /// contract posts, then open. A good the contract counts pops out over its door, and a contract
+    /// contract posts, then open; in Creative, which has none, open to dress the city. A good the contract counts pops out over its door, and a contract
     /// done glints (§5, Phase 6's existing effects). Its feet are the footprint's south edge, on the
     /// node's origin, so it y-sorts with the tower and the golems around it. It only draws: the
     /// board is Core's (<see cref="SandboxWorld.Contracts"/>).
@@ -25,9 +25,12 @@ namespace GolemFactory.Nodes
         private int _done;
         private float _sincePop = 99f;
 
-        public CityOfficeView(ContractBoard board, FxLayer fx)
+        private readonly SandboxWorld _world;
+
+        public CityOfficeView(SandboxWorld world, FxLayer fx)
         {
-            _board = board;
+            _world = world;
+            _board = world.Contracts;
             _fx = fx;
             Name = "CityOffice";
             Position = GridConversions.CellToWorld(TownSquare.OfficeCell) + new Vector2(0f, GridConversions.CellPixels / 2f);
@@ -72,7 +75,7 @@ namespace GolemFactory.Nodes
 
         private void Refresh()
         {
-            bool open = _board != null && _board.IsOpen;
+            bool open = _world.OfficeOpen;
             if (_open != open)
             {
                 _open = open;

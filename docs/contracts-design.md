@@ -66,7 +66,8 @@ built.
 11. **Saves:** a load restores the board, each contract's delivered count, its start tick and any
     uncollected reward exactly. Append-only; no renames. An old save loads with the board at the
     point its Ledger and tower stage say.
-12. **Creative Mode has no contracts**, as it has no tower stage.
+12. **Creative Mode has no contracts**, as it has no tower stage. Its office is open only to dress the
+    city (`city-dressing-design.md` §9).
 13. **Text:** never an id, only the font's glyphs, every quoted amount built from the data.
 
 ## 1. Where contracts happen: the City Office
@@ -139,7 +140,8 @@ that stage's build-out. After the tower is complete, contracts continue as endle
 > step of any upgrade or unlock goods could buy now: a card, Floor Expansion's or the Docks' next
 > rows or the pack's next rung (a Voucher button beside each row's own on the Assembly Line tab),
 > or a cart's next Rate or Capacity rung (voucher rows in the cart panel). It never skips the tree:
-> a step whose price names an unseen good offers no voucher. What a voucher buys refunds nothing,
+> a step whose price names an unseen good offers no voucher. Once the Clock Tower stands, vouchers also
+> buy plots in the square and along the street (`city-dressing-design.md`, 2026-12-15). What a voucher buys refunds nothing,
 > so the city is still never a cheaper way to make goods. Goods rewards paid at most what the
 > contract took, so the only real draw was the bonus rung. An older save's shelf of goods and
 > rungs still pays out. The rest of this section is the original design.
