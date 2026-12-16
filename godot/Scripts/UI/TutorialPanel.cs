@@ -53,6 +53,7 @@ namespace GolemFactory.Nodes
         private TextureRect _spotFacing;
         private HudOverlay _hud;
         private BuildMenuNode _menu;
+        private HandCrankPanelNode _bench;
         private WorkbenchScreen _workbench;
         private CrateScreen _crateScreen;
         private int _renderedVersion = -1;
@@ -402,11 +403,13 @@ namespace GolemFactory.Nodes
             Rect2 screen = GetViewport().GetVisibleRect();
             float bob = Mathf.Sin(_time * 4f) * 6f;
 
-            // Where the arrow may stand: inside the screen, clear of the HUD's top strip and its
-            // build bar along the bottom (an edge-pinned arrow pointing at the street once sat on PAUSE).
+            // Where the arrow may stand: inside the screen, clear of the HUD's top strip and of what
+            // stands along the bottom (an edge-pinned arrow pointing at the street once sat on PAUSE):
+            // the tool rack, the plate of the tool in hand, and the bench's panel.
+            _bench ??= GetTree().Root.FindChild("HandCrankPanel", true, false) as HandCrankPanelNode;
             Rect2 field = new Rect2(
                 screen.Position + new Vector2(EdgeMargin, TopMargin),
-                screen.Size - new Vector2(EdgeMargin * 2f, TopMargin + BottomMargin));
+                new Vector2(screen.Size.X - EdgeMargin * 2f, _bench.Top - FootMargin - TopMargin));
 
             if (field.HasPoint(target))
             {
@@ -436,7 +439,7 @@ namespace GolemFactory.Nodes
 
         private const float EdgeMargin = 40f;
         private const float TopMargin = 60f;
-        private const float BottomMargin = 100f; // clear of the build bar along the bottom
+        private const float FootMargin = 34f; // the arrow's half, and its bob
 
         /// <summary>Whether the arrow is pinned to the screen edge (target off screen). For scenarios.</summary>
         public bool OffScreen { get; private set; }

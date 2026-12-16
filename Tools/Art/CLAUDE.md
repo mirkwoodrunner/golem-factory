@@ -22,6 +22,10 @@ root unless they say otherwise. The project font rule stays in the root.
   centre-pivoted (they rotate in quarter turns). 9-slice UI uses `StyleBoxTexture` margins.
   Those are set where each sprite is drawn, in G5 and G7, not by an import pass.
 
+- **The tool rack's pictures are reduced from the buildings' sprites** (`hud_tool_<sprite>.png`, by
+  `generate_hud_art.py`). Replace a building's sprite and run it again, or `verify_art.py` reports the drift.
+  A new placeable needs a line in its `TOOLS`.
+
 # The Phase 4 tooling (`docs/art-pipeline-design.md` §5)
 
 ```sh

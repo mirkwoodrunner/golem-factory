@@ -7011,6 +7011,201 @@
       "HudTowerCard"
     ]
   },
+  "UI/Hud/hud_tool_belt_splitter.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      32,
+      32
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_belt_tile.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      32,
+      32
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_depot.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      31,
+      35
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_freight_mast.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      23,
+      54
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_golem_construction_station.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      39,
+      48
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_golem_foundry.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      32,
+      46
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_hand_crank_bench.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      47,
+      41
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_pneumatic_post.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      31,
+      46
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_scrap_recycler.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      31,
+      28
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_slag_heap.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      34,
+      22
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_steam_boiler.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      33,
+      54
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_steam_pipe.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      32,
+      17
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_wrecking_bar.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      37,
+      37
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
   "fx_spark.png": {
     "set": "S7",
     "kind": "fx",

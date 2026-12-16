@@ -8,7 +8,8 @@ namespace GolemFactory.Nodes
     /// <summary>
     /// Goods, and how many there are of how many wanted (docs/hud-design.md §2.4): a contract's, or
     /// what the guide's step counts. Each is its icon, its name and, under the name, "34 of 35",
-    /// green once it's all there. They fill a row, then start the next.
+    /// green once it's all there. They fill a row, then start the next. The tool in hand shows its
+    /// price the same way (<see cref="AsPrice"/>): "10", or "4 of 10" in red while there's too little.
     /// </summary>
     public sealed partial class HudGoods : Control
     {
@@ -21,6 +22,7 @@ namespace GolemFactory.Nodes
         private static readonly Color NameInk = Ugui.ToGodot(HudColours.Text);
         private static readonly Color CountInk = Ugui.ToGodot(HudColours.Title);
         private static readonly Color DoneInk = Ugui.ToGodot(HudColours.Done);
+        private static readonly Color ShortInk = Ugui.ToGodot(HudColours.Alarm);
 
         private readonly List<(TextureRect icon, Label name, Label count)> _cells = new List<(TextureRect, Label, Label)>();
         private IReadOnlyList<GoodCount> _goods = System.Array.Empty<GoodCount>();
@@ -39,6 +41,9 @@ namespace GolemFactory.Nodes
 
         /// <summary>How far apart goods start, where they fit in that: two short names in columns. 0 packs them.</summary>
         public float Columns { get; init; }
+
+        /// <summary>Whether the goods are a price to pay, not a count on its way up.</summary>
+        public bool AsPrice { get; init; }
 
         /// <summary>Shows <paramref name="goods"/> in rows of <paramref name="width"/>, and returns how tall they are.</summary>
         public float Show(IReadOnlyList<GoodCount> goods, float width)
@@ -73,8 +78,8 @@ namespace GolemFactory.Nodes
                 GoodCount good = _goods[i];
                 icon.Texture = ItemIcons.Load(good.ItemType);
                 name.Text = good.Name;
-                count.Text = good.Count;
-                HudStyle.SetInk(count, good.IsMet ? DoneInk : CountInk);
+                count.Text = AsPrice ? good.Price : good.Count;
+                HudStyle.SetInk(count, good.IsMet == AsPrice ? CountInk : AsPrice ? ShortInk : DoneInk);
 
                 float text = Mathf.Max(HudStyle.WidthOf(name, name.Text), HudStyle.WidthOf(count, count.Text));
                 float natural = IconSize + IconGap + text;

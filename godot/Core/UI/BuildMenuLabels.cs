@@ -7,8 +7,8 @@ namespace GolemFactory.UI
     /// <summary>
     /// What the compact build menu says (G10, from playtest: "the side bar for building is big.
     /// Could you make it smaller? Maybe have cost appear when hovering over? Also, add numbers as
-    /// quick select?"). A row is now just its hotkey and a readable name; the cost and a line on
-    /// what the building is for moved into a hover card.
+    /// quick select?"). A tile is its hotkey and a picture (docs/hud-design.md §2.5); the name, the
+    /// cost and a line on what the building is for are in a hover card.
     /// </summary>
     public static class BuildMenuLabels
     {
@@ -76,7 +76,7 @@ namespace GolemFactory.UI
             affordable = true;
             if (cost == null || cost.Count == 0)
             {
-                return "Free";
+                return Free;
             }
 
             string line = ConstructionCostPolicy.FormatCost(cost);
@@ -98,7 +98,11 @@ namespace GolemFactory.UI
             return line + "  ·  short " + string.Join(", ", shortParts);
         }
 
+        /// <summary>The price of what costs nothing to build.</summary>
+        public const string Free = "Free";
+
         public const string DemolishName = "Demolish";
+        public const string DemolishPrice = "Full refund";
 
         public const string DemolishDescription =
             "Removes a building or golem. You get back everything it cost and everything it held.";

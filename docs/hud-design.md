@@ -1,14 +1,14 @@
 # The HUD
 
-**Status: approved 2026-12-15.** The user took every recommendation (§8). Steps 1 and 2 of §7 are built: the font
-and the plates, then the city's column. Step 3 is next. The mockups are `mockup-chapter-7.png` and `mockup-tower.png` in `public/images/hud/` (kept
+**Status: approved 2026-12-15.** The user took every recommendation (§8). Steps 1 to 3 of §7 are built: the font
+and the plates, the city's column, then the tool rack. Step 4 is next. The mockups are `mockup-chapter-7.png` and `mockup-tower.png` in `public/images/hud/` (kept
 locally, like the art pipeline's other images): a real game frame with the new HUD painted over it. The
 numbers on them are made up.
 
 ## The problem
 
 The Workbench looks like a brass machine. The view the player spends hours in has near-black boxes of
-plain text over it. Read off frames at 1280 x 720, before step 1 (step 2 replaced the first two):
+plain text over it. Read off frames at 1280 x 720, before step 1 (step 2 replaced the first two, step 3 the build bar):
 
 | Today | What's wrong |
 |---|---|
@@ -41,8 +41,7 @@ A pass that touches the HUD keeps all of these.
    badge (lightness 0.17 against 0.39), and step 4 checks the two side by side in frames.
 4. **Nothing is told by colour or picture alone.** A dial has its number, a red alert its sentence, a
    tile its name when held or hovered.
-5. **No HUD text under 13 px** at 1280 x 720, and every ink at least 4.5:1 against its plate. One exception
-   until step 3: the build bar's names, at 11 px, which its pictures replace.
+5. **No HUD text under 13 px** at 1280 x 720, and every ink at least 4.5:1 against its plate.
 6. **Nothing is cut off.** The alerts strip already fits every sentence it can write, and the
    `management` scenario measures it. Each new plate gets the same check.
 7. **Dials and hands run on the factory's clock** and stop when it pauses. Reduced motion sets them
@@ -124,20 +123,22 @@ moving up under it:
    the Workbench don't change.
 
 **How far down it reaches** (the `hud` scenario measures it). At its fullest (a stage asking three goods, the most any
-does, a two-good contract and an order on two lines), it ends 594 px down under the longest ordinary step of the guide.
-Two cases go further: the guide's last step in a playtest, which prints the report's path (638), and a red note under
-a long step (637). The build bar starts at 652. The tool rack starts at 630, so step 3 has to find 8 px for those two.
+does, a two-good contract and an order on two lines), it ends 588 px down under the longest ordinary step of the guide.
+Two cases go further: the guide's last step in a playtest, which prints the report's path (632), and a red note under
+a long step (631). The tool rack starts at 636. Step 3 made that room: its pieces are 6 px apart, where they were 8.
 
 ### 2.5 Tool rack (bottom centre)
 
 **Answers: what can I build?**
 
 - Thirteen 60 x 60 tiles with the building's own sprite at half size, close to the size it has on the floor. The
-  key stays in the corner. The bar gets 204 px narrower (848) and 22 px taller (80).
+  key stays in the corner. The bar is 208 px narrower (844) than the names were, and 18 px taller (76).
 - **A building the player can't pay for is dimmed.** It can still be picked up, as now. Tiles ask the wallet
   (`SandboxWorld.Wallet`, the pack and the Post together), as building and the hover card do.
-- **The held tool's name and price** sit on a plate above the rack, "Steam Pipe" and an Iron Plate icon with 1, coral when
-  short. The name isn't lost with the words. A hovered tile shows the full card as it does today.
+- **The held tool's name and price** sit on a plate above the rack: "Steam Pipe", then Iron Plate's icon, its name and 1.
+  Short, the count is coral and says how much there is: "4 of 10". A hovered tile shows the full card as it did, in the
+  plate's place, and so does the held tool by pad, which has no pointer.
+- **The bench's panel and the guide's arrow** stand above whatever is at the foot of the screen, the rack or the plate.
 - Demolish is a drawn wrecking bar.
 
 ### 2.6 Pack glance (bottom left)
@@ -186,7 +187,10 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
   stands. The tower's is its own sprite, reduced. The civic works share a placeholder in the world, so the script
   draws each one here: a tram, an observatory and a bell tower. A work names its pair in its data
   (`civic_works.json`, `blueprint`). The frame is the Workbench's.
-- **Still to draw:** the dial's and the clock's faces and hands, the wrecking bar, the red and blue alert plates, and a
+- **The rack's pictures (step 3):** `hud_tool_<sprite>.png`, each building's sprite reduced to half size by averaging.
+  Dropping every second pixel lost the belt's and the splitter's arrows, so those are drawn again on top. The boiler
+  and the mast are a little under half, to stand inside the tile. The wrecking bar is drawn, in plain iron.
+- **Still to draw:** the dial's and the clock's faces and hands, the red and blue alert plates, and a
   street sign.
 - **Already there:** goods icons, building sprites, the bolted panel, the buttons and the blueprint grid.
 - **Hands and needles are drawn by a shader** per art pixel, as the clockwork gear is. A rotated
@@ -202,6 +206,7 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
     that exists.
   - `GoodCount` (step 2): a good and "34 of 35", for the contract and the guide. A guide step's count is a
     `StepProgress`: its goods, and words for what isn't a good.
+  - `HeldTool` (step 3): the tool in hand, its price good by good, and what stands for a price that is nothing.
   - `HudPieces`: which of the later pieces show, and the alert's tone. The column's decide for themselves: one with
     nothing to say takes no room.
   - `PackGlance`: which six goods, and where.
@@ -209,8 +214,8 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
   - `SteamGaugeUtility`: gains the needle's fraction.
 - **Nodes, `Scripts/UI/`:** every plate, button and title comes from `HudStyle` (step 1). Each piece is its own file.
   `HudColumn` (step 2) stacks the column's, each an `IHudPiece` that draws itself and says how tall it is:
-  `HudTowerCard`, `HudContract` and `HudGolemOrder`. The guide docks at `HudColumn.Bottom`. `BuildMenuNode` and
-  `TutorialPanel` keep their behaviour and change their drawing.
+  `HudTowerCard`, `HudContract` and `HudGolemOrder`. The guide docks at `HudColumn.Bottom`. `BuildMenuNode` is
+  the rack and places `HudHeldTool` (step 3). It and `TutorialPanel` keep their behaviour and change their drawing.
 - **Saves:** nothing. The HUD reads the world.
 
 ## 6. Tests
@@ -221,9 +226,9 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
   no two pieces overlap, on any layer, that no text is cut off, and that only the HUD's fonts are used, at their sizes.
   It finds the longest lines by measuring what the data can say, so a longer name added later is checked too. Step 2
   added the column's: every contract and golem order, the tower as a line, a moving card and a note, and every stage
-  starved, its blueprint taller than the last one's. The later steps add their own: an almost empty HUD in chapter 1;
-  the dial on the first boiler; a red, a blue and a quiet strip; a dimmed tile that lights up when the pack or the
-  Post can pay; the pack glance following the held tool.
+  starved, its blueprint taller than the last one's. Step 3 added the rack's: tiles dim until the pack or the Post can
+  pay, and every tool's plate. The later steps add their own: an almost empty HUD in chapter 1;
+  the dial on the first boiler; a red, a blue and a quiet strip; the pack glance following the held tool.
 - **Eighteen existing scenarios** read the HUD, the build menu or the guide's plate. Each step updates the ones whose
   checks it changes: `accessibility`, `build`, `contracts`, `creative`, `docks`, `endless`, `feel`, `gamepad`,
   `golem-sales`, `guide-ahead`, `hover`, `inventory`, `management`, `playtest-kit`, `settings`, `tick-visuals`, `title` and
@@ -243,7 +248,9 @@ Each step ships on its own and leaves the HUD whole.
    beside it (invariant 4). A label can't be made shorter than its last text, and a wrapped one keeps the height
    of its last width, so each is measured by `HudStyle.HeightAt`. The guide's red note hung over the card vault in the
    Workbench, and takes the guide's width there now.
-3. **The tool rack**, with pictures, dimming and the held tool's plate.
+3. **The tool rack**, with pictures, dimming and the held tool's plate. *Built 2026-12-16.* The plate's goods have their
+   names (invariant 4), and a short one its count, so red isn't the only sign. The tile in hand keeps its picture bright
+   when the price is short, because a faded one is lost on the lit tile.
 4. **The steam dial, the clock and the alert tones.**
 5. **The pack glance and the signs.**
 

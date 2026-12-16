@@ -540,6 +540,9 @@ blueprint of the Clock Tower and of each civic work, each a pair of one size, th
 The plans' three pale blues are declared in the manifest (`extraColours`). They're greener than the
 reserved steel blue.
 
+**The tool rack (2026-12-16, `hud-design.md` §4)** added thirteen more, read by `BuildMenuNode`:
+`hud_tool_<sprite>.png` for each building, its own sprite at half size, and `hud_tool_wrecking_bar.png`.
+
 **Pack swap done (decision 22).** `Tools/Art/generate_hud_art.py` draws the seven as pixel art
 in the Workbench's palette, each in the pack piece's tone range so the code's tints land as
 before: dark-brown plates with a bevel and an inset groove (the bolted one's bolts only in its

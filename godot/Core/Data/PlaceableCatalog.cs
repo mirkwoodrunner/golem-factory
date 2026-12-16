@@ -22,6 +22,9 @@ namespace GolemFactory.Data
         /// <summary>Extra sprites a connected shape picks between (belt lanes, pipe pieces), by role.</summary>
         public Dictionary<string, string> ShapeSprites = new Dictionary<string, string>();
 
+        /// <summary>The tool rack's picture of it: its sprite, or the shape that stands for it, at half size (<c>generate_hud_art.py</c>).</summary>
+        public string ToolPicture => "hud_tool_" + (Sprite ?? ShapeSprites.GetValueOrDefault("splitter") ?? ShapeSprites.GetValueOrDefault("straight"));
+
         public PlaceableBuilding Prefab;
     }
 

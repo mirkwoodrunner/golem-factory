@@ -13,6 +13,9 @@ over it from the ground up to as much as is built. The tower is the sprite that 
 square, reduced, so a redrawn tower gives a redrawn blueprint on the next run. The works have no
 art of their own yet, so theirs are drawn here.
 
+Step 3 added the tool rack's pictures: each building's own sprite at half size, so a redrawn building
+gives a redrawn tile on the next run, and the wrecking bar, which has no sprite to reduce.
+
 Drawn as pixel art in the Workbench's palette rather than redrawn in ComfyUI: they are small
 and 9-sliced, where a redraw goes muddy (decisions 18-20). The code tints every piece
 (SelfModulate or a stylebox modulate), so each keeps the pack's tone range: the panels a dark
@@ -469,6 +472,76 @@ def make_icon_tower() -> Image.Image:
     return img
 
 
+# --- The tool rack (docs/hud-design.md section 2.5) --------------------------------------------
+
+# Each building of the build menu, by its sprite, and the palette's ramps that its picture is drawn in. Half size
+# by averaging: dropping every second pixel lost the arrows of the belt and the splitter.
+TOOLS = {
+    "depot": ("outline", "mahogany", "bone", "copper", "brass"),
+    "golem_construction_station": ("outline", "mahogany", "bone", "copper", "brass", "iron", "aether"),
+    "belt_tile": ("iron", "slate", "brass"),
+    "belt_splitter": ("iron", "slate", "brass"),
+    "steam_boiler": None,
+    "steam_pipe": ("outline", "mahogany", "brass", "copper"),
+    "hand_crank_bench": None,
+    "freight_mast": ("outline", "mahogany", "bone", "brass", "iron", "steam"),
+    "slag_heap": ("outline", "iron", "bone", "fire", "slate"),
+    "scrap_recycler": ("outline", "mahogany", "iron", "bone", "brass", "copper"),
+    "pneumatic_post": ("outline", "mahogany", "bone", "copper", "brass", "iron", "aether"),
+    "golem_foundry": ("outline", "mahogany", "bone", "copper", "brass", "iron", "fire", "steam"),
+}
+# The belt's and the splitter's arrows are finer than a block, and they say what the tile is: drawn again, pointing where the sprite's do.
+TOOL_ARROWS = {
+    "belt_tile": [((x, 12), (x + 4, 16), (x, 20)) for x in (2, 10, 18, 26)],
+    "belt_splitter": [((13, 6), (16, 3), (19, 6)), ((13, 25), (16, 28), (19, 25)), ((6, 13), (3, 16), (6, 19)), ((25, 13), (28, 16), (25, 19))],
+}
+
+
+TOOL_TALLEST = 54  # inside the rim of a 60 px tile
+
+
+def make_tool(sprite: str) -> Image.Image:
+    """hud_tool_<sprite>: a building on its tile of the tool rack, half the size of its sprite. The
+    boiler and the mast are a little less, to stand inside the tile's rim."""
+    with Image.open(os.path.join(DEFAULT_ROOT, sprite + ".png")) as f:
+        box = f.convert("RGBA").getchannel("A").getbbox()
+    w, h = box[2] - box[0], box[3] - box[1]
+    size = ((w + 1) // 2, (h + 1) // 2) if h <= 2 * TOOL_TALLEST else (w * TOOL_TALLEST // h, TOOL_TALLEST)
+    ramps = TOOLS[sprite] or ("outline", "mahogany", "bone", "brass", "copper", "iron", "steam", "fire", "leather", "hair", "slate")
+    img = _reduced(sprite + ".png", box, size, _ramps(*ramps), 125)
+    for arrow in TOOL_ARROWS.get(sprite, ()):
+        ImageDraw.Draw(img).line(arrow, fill=BRASS)
+    return img
+
+
+def make_tool_wrecking_bar() -> Image.Image:
+    """hud_tool_wrecking_bar: 37x37, the bar on the Demolish tile: a hooked claw, a shaft and a chisel end.
+    Plain iron: red is for what the player must act on."""
+    img = Image.new("RGBA", (37, 37), TRANSPARENT)
+    d = ImageDraw.Draw(img)
+    # One silhouette: the shaft, the neck bent back over it, the chisel end and the claw.
+    bar = [(7, 29), (30, 11), (32, 8), (32, 5), (30, 3), (27, 2), (23, 3), (20, 5), (17, 8), (15, 11)]
+    for at, (x, y) in enumerate(bar):
+        if at:
+            steps = max(abs(x - bar[at - 1][0]), abs(y - bar[at - 1][1]))
+            for k in range(steps + 1):
+                cx = bar[at - 1][0] + (x - bar[at - 1][0]) * k // steps
+                cy = bar[at - 1][1] + (y - bar[at - 1][1]) * k // steps
+                d.ellipse([cx - 2, cy - 2, cx + 3, cy + 3], fill=STONE)
+    d.polygon([(0, 32), (4, 36), (12, 30), (6, 25)], fill=STONE)
+    d.polygon([(11, 10), (16, 5), (20, 9), (17, 15), (12, 15)], fill=STONE)
+    src = img.copy().load()
+    solid = lambda x, y: 0 <= x < 37 and 0 <= y < 37 and src[x, y][3] > 0  # noqa: E731
+    for y in range(37):
+        for x in range(37):
+            if solid(x, y):
+                edge = not all(solid(i, j) for i, j in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+                lit = not (solid(x - 2, y) and solid(x, y - 2))
+                shaded = not (solid(x + 2, y) and solid(x, y + 2))
+                img.putpixel((x, y), OUTLINE_WARM if edge else STONE_LIGHT if lit else SLATE if shaded else STONE)
+    return img
+
+
 def main() -> None:
     save(make_panel_bolted(), "hud_panel_bolted.png")
     save(make_panel_slim(), "hud_panel_slim.png")
@@ -485,6 +558,9 @@ def main() -> None:
         save(built, f"hud_blueprint_{name}.png")
         save(plan, f"hud_blueprint_{name}_plan.png")
     save(make_icon_tower(), "hud_icon_tower.png")
+    for sprite in TOOLS:
+        save(make_tool(sprite), f"hud_tool_{sprite}.png")
+    save(make_tool_wrecking_bar(), "hud_tool_wrecking_bar.png")
 
 
 if __name__ == "__main__":

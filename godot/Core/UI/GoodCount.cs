@@ -30,6 +30,9 @@ namespace GolemFactory.UI
         /// <summary>"34 of 35".</summary>
         public string Count => Of(Have, Goal);
 
+        /// <summary>As a price: "10", or "4 of 10" while there's too little, so being short isn't told by the colour alone.</summary>
+        public string Price => IsMet ? Goal.ToString(CultureInfo.InvariantCulture) : Count;
+
         internal static string Of(int have, int goal) =>
             have.ToString(CultureInfo.InvariantCulture) + " of " + goal.ToString(CultureInfo.InvariantCulture);
 

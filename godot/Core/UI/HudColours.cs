@@ -63,6 +63,12 @@ namespace GolemFactory.UI
         public static readonly Color ButtonHover = new Color(0.62f, 0.54f, 0.44f);
         public static readonly Color ButtonActive = new Color(1f, 0.82f, 0.50f);
 
+        /// <summary>A tile of the tool rack that the player can't pay for yet: darker than one at rest.</summary>
+        public static readonly Color ButtonDim = new Color(0.34f, 0.29f, 0.24f);
+
+        /// <summary>How much of a tile's picture shows while the player can't pay for it.</summary>
+        public const float DimPicture = 0.5f;
+
         /// <summary>Text on the button that is lit: the plates' own dark.</summary>
         public static readonly Color ButtonActiveText = Plate;
 

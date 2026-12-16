@@ -20,7 +20,7 @@ namespace GolemFactory.Tests.EditMode
         private static readonly string[] NotInks =
         {
             nameof(HudColours.Plate), nameof(HudColours.ButtonFace), nameof(HudColours.Button),
-            nameof(HudColours.ButtonHover), nameof(HudColours.ButtonActive), nameof(HudColours.ButtonActiveText),
+            nameof(HudColours.ButtonHover), nameof(HudColours.ButtonDim), nameof(HudColours.ButtonActive), nameof(HudColours.ButtonActiveText),
             nameof(HudColours.Bar), nameof(HudColours.BarTrack),
         };
 
@@ -51,6 +51,7 @@ namespace GolemFactory.Tests.EditMode
             Assert.That(Contrast.Ratio(HudColours.Text, Tinted(HudColours.Button)), Is.GreaterThanOrEqualTo(Readable), "at rest");
             Assert.That(Contrast.Ratio(HudColours.Text, Tinted(HudColours.ButtonHover)), Is.GreaterThanOrEqualTo(Readable), "pointed at");
             Assert.That(Contrast.Ratio(HudColours.Title, Tinted(HudColours.Button)), Is.GreaterThanOrEqualTo(Readable), "a tile's key");
+            Assert.That(Contrast.Ratio(HudColours.Title, Tinted(HudColours.ButtonDim)), Is.GreaterThanOrEqualTo(Readable), "a dimmed tile's key");
             Assert.That(Contrast.Ratio(HudColours.ButtonActiveText, Tinted(HudColours.ButtonActive)), Is.GreaterThanOrEqualTo(Readable), "lit");
         }
 

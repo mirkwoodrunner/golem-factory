@@ -16,15 +16,17 @@ namespace GolemFactory.Nodes.Scenarios
 
         private static HudOverlay Hud(SceneTree tree) => tree.Root.FindChild("Hud", true, false) as HudOverlay;
         private static BuildMenuNode Menu(SceneTree tree) => tree.Root.FindChild("BuildMenu", true, false) as BuildMenuNode;
+        private static HandCrankPanelNode Bench(SceneTree tree) => tree.Root.FindChild("HandCrankPanel", true, false) as HandCrankPanelNode;
         private static TutorialPanel Guide(SceneTree tree) => tree.Root.FindChild("Tutorial", true, false) as TutorialPanel;
 
         /// <summary>
         /// A piece off the screen, or over another. The build bar's hover card isn't one: it comes
-        /// before the guide by the user's decision (<c>BuildMenuNode.BuildHoverCard</c>).
+        /// before the guide by the user's decision (<c>BuildMenuNode.BuildHoverCard</c>). The bench's
+        /// panel is one: it stands on the rack, and on the held tool's plate.
         /// </summary>
         public static string Crowded(SceneTree tree)
         {
-            List<Control> pieces = Hud(tree).Pieces.Append(Menu(tree).Panel).Append(Guide(tree).Plate).Append(Guide(tree).NoticePlate)
+            List<Control> pieces = Hud(tree).Pieces.Concat(new[] { Menu(tree).Panel, Menu(tree).Held.Plate, Bench(tree).Body, Guide(tree).Plate, Guide(tree).NoticePlate })
                 .Where(c => c.IsVisibleInTree()).ToList();
             if (pieces.Count == 0)
             {
@@ -82,12 +84,12 @@ namespace GolemFactory.Nodes.Scenarios
             : $"{inner.Name} {inner.GetGlobalRect()} runs past {plate.Name} {plate.GetGlobalRect()}";
 
         /// <summary>
-        /// Two texts on one of the column's plates, or the guide's, that are over each other: those
+        /// Two texts on one of the column's plates, the held tool's or the guide's, that are over each other: those
         /// are laid out by hand. A button's text counts as its plate's.
         /// </summary>
         public static string WrittenOver(SceneTree tree)
         {
-            var byHand = new HashSet<Control>(Hud(tree).City.Plates.Append(Guide(tree).Plate));
+            var byHand = new HashSet<Control>(Hud(tree).City.Plates.Append(Menu(tree).Held.Plate).Append(Guide(tree).Plate));
             foreach (IGrouping<Control, Label> plate in Labels(tree)
                 .GroupBy(l => PlateOf(l) is Button button ? PlateOf(button) : PlateOf(l)).Where(g => byHand.Contains(g.Key)))
             {
@@ -108,9 +110,6 @@ namespace GolemFactory.Nodes.Scenarios
         /// <summary>A pixel font off its one size, or a text under the smallest a sentence is written.</summary>
         public static string WrongType(SceneTree tree)
         {
-            BuildMenuNode menu = Menu(tree);
-            // The build bar's names are 11 px until pictures replace them (docs/hud-design.md §7, step 3).
-            var tileNames = new HashSet<Node>(menu.Rows.Select(r => r.row).Append(menu.DemolishRow).Select(row => row.GetNode("Label")));
             foreach (Label label in Labels(tree))
             {
                 Font font = label.GetThemeFont("font");
@@ -119,7 +118,7 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return $"'{label.Text}' is in a pixel font at {size}";
                 }
-                if (size < HudStyle.SentenceSize && !tileNames.Contains(label))
+                if (size < HudStyle.SentenceSize)
                 {
                     return $"'{label.Text}' is only {size} px";
                 }

@@ -49,18 +49,18 @@ namespace GolemFactory.Nodes
 
         /// <summary>
         /// Draws <paramref name="button"/>'s plate at rest, pointed at, or lit: the tool in hand,
-        /// the clock's speed. Its captions are children, because the tint is SelfModulate and would
+        /// the clock's speed; or dim: a tool the player can't pay for. Its captions are children, because the tint is SelfModulate and would
         /// darken the button's own text with the plate. Call it only when the look changes: a theme
         /// override lays the button out again even when nothing differs.
         /// </summary>
-        public static void Face(Button button, bool lit, bool pointedAt)
+        public static void Face(Button button, bool lit, bool pointedAt, bool dim = false)
         {
             StyleBoxTexture face = Ugui.NineSlice(lit ? "res://art/UI/Hud/hud_button_active.png" : "res://art/UI/Hud/hud_button.png", 8);
             foreach (string state in ButtonStates)
             {
                 button.AddThemeStyleboxOverride(state, face);
             }
-            button.SelfModulate = Ugui.ToGodot(lit ? HudColours.ButtonActive : pointedAt ? HudColours.ButtonHover : HudColours.Button);
+            button.SelfModulate = Ugui.ToGodot(lit ? HudColours.ButtonActive : pointedAt ? HudColours.ButtonHover : dim ? HudColours.ButtonDim : HudColours.Button);
         }
 
         // --- Text -------------------------------------------------------------------------------

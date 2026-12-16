@@ -124,10 +124,12 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   sleeps, P's reads "Scavenger #1 brings it when its trigger fires" (captured as
   `critique-hover-feeder`); once S wakes, "brings it" without the clause.
 - `hud` (Sandbox): the HUD as one picture (`docs/hud-design.md` §6), with the real mouse and keys. In
-  each state no plate of the HUD, the guide or the build bar is over another or off the screen, every
+  each state no plate of the HUD, the guide, the tool rack or the bench is over another or off the screen, every
   text shows whole, no text in the column or the guide is over another, and text is in the HUD's fonts
   at their sizes (`HudCheck`). The states: a new game, where the tower is one line with the guide close
   under it, a clock button lifts when pointed at and lights when picked, and every tile's card shows;
+  the tool rack, its tiles dim until the pack or the Post can pay, a dim one still picked up by its key, and
+  every tool's plate with its price, under the bench's panel and clear of the guide's arrow;
   the guide's red note; the column at its fullest, under which every step of the guide is shown, and how
   far down the tallest reaches is in the verdict; a stage of the tower that moves (its bar, its speed, and the
   good that holds it back in orange); each stage of the tower and the civic works starved, every good in

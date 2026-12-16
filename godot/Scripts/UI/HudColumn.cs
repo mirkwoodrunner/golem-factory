@@ -29,7 +29,7 @@ namespace GolemFactory.Nodes
         public const float Width = 320f;
         public const float FromTheRight = 12f;
         private const float Top = 10f;
-        private const float Gap = 8f;
+        private const float Gap = 6f; // the fullest column, with the guide's longest step, stops just over the tool rack
 
         /// <summary>A piece of one line, and the room over and under its text.</summary>
         internal const float LineHeight = 34f;

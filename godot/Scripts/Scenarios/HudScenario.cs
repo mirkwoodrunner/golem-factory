@@ -23,8 +23,11 @@ namespace GolemFactory.Nodes.Scenarios
     /// <list type="number">
     ///   <item>The plates' and buttons' art is the colours HudColoursTests measures the inks on.</item>
     ///   <item>A new game. A clock button lifts when pointed at and lights when picked; PAUSE stops
-    ///   the clock; every tile's card shows whole, clear of the bar; a click between two tiles isn't
+    ///   the clock; every tile's card shows whole, clear of the rack; a click between two tiles isn't
     ///   one on the floor.</item>
+    ///   <item>The tool rack: each tile's picture inside it; a tile dim until the pack, or the Post,
+    ///   can pay; a dim one still picked up by its key. Every tool's plate, at its longest price, over
+    ///   the rack and gone under a card; and the bench's panel over both.</item>
     ///   <item>The guide's red note, over something in the way.</item>
     ///   <item>The city's column at its fullest: every contract and golem order there can be, over a
     ///   stage starved of three goods, then every step of the guide under the tallest of them. The
@@ -56,6 +59,7 @@ namespace GolemFactory.Nodes.Scenarios
             Wait(0.5);
             PlanArt();
             PlanNewGame();
+            PlanRack();
             PlanNote();
             PlanLongestReadings();
             PlanDocks();
@@ -124,9 +128,8 @@ namespace GolemFactory.Nodes.Scenarios
             Do("the clock runs at 1x", () =>
                 Sandbox.Clock.State == ClockState.Running && Sandbox.Clock.Speed == 1f ? null : $"{Sandbox.Clock.State} at {Sandbox.Clock.Speed}");
 
-            foreach (Button tile in Menu.Rows.Select(r => r.row).Append(Menu.DemolishRow))
+            foreach ((string name, Button tile) in Tiles)
             {
-                string name = tile.GetNode<Label>("Label").Text;
                 Do("point at " + name, () => { PointAt(tile); return null; });
                 Do($"{name}'s card", () =>
                 {
@@ -163,6 +166,152 @@ namespace GolemFactory.Nodes.Scenarios
                 ParkPointer();
                 return null;
             });
+        }
+
+        private IEnumerable<(string name, Button tile)> Tiles =>
+            Menu.Rows.Select(r => (BuildMenuLabels.NameFor(r.prefab.name), r.row)).Append((BuildMenuLabels.DemolishName, Menu.DemolishRow));
+
+        // --- The tool rack --------------------------------------------------------------------------
+
+        private void PlanRack()
+        {
+            Button Tile(string key) => Menu.Rows.Single(r => r.prefab.name == key).row;
+            string Dim(params string[] bright)
+            {
+                string wrong = string.Join(", ", Menu.Rows.Where(r => Menu.IsDim(r.row) == bright.Contains(r.prefab.name)).Select(r => r.prefab.name));
+                return wrong.Length == 0 && !Menu.IsDim(Menu.DemolishRow) ? null : "dimmed wrongly, or not: " + wrong;
+            }
+
+            Do("an empty pack", () =>
+            {
+                Economy.StorageBuffer pack = Sandbox.Wallet.Pack;
+                Sandbox.Buffers.TryWithdraw(Sandbox.StockpileBufferId, Economy.ItemType.Scrap, pack.GetQuantity(Economy.ItemType.Scrap));
+                return pack.GetQuantity(Economy.ItemType.Scrap) == 0 ? null : "Scrap is left";
+            });
+            Wait(Refresh);
+            Do("only the bench, which is free, and the wrecking bar are bright", () => Dim("HandCrankBenchPrefab"));
+            Do("every picture is on its tile, clear of its key", () =>
+            {
+                foreach ((string name, Button tile) in Tiles)
+                {
+                    Rect2 picture = tile.GetNode<Control>("Picture").GetGlobalRect();
+                    Label key = tile.GetNode<Label>("Key");
+                    var digit = new Rect2(key.GlobalPosition + new Vector2(0f, 5f), HudStyle.WidthOf(key, key.Text), 10f);
+                    if (!tile.GetGlobalRect().Grow(-3f).Encloses(picture) || picture.Intersects(digit))
+                    {
+                        return $"{name}'s picture {picture}, on {tile.GetGlobalRect()}, its key at {digit}";
+                    }
+                }
+                Shot("hud-rack-dim");
+                return null;
+            });
+            Do("3, the Belt, which nobody can pay for", () => { Tap(Key.Key3); return null; });
+            Do("it's in hand, its plate says the price is short", () =>
+                Sandbox.Build.ActivePrefab?.name != "BeltPrefab" || !Menu.IsLit(Tile("BeltPrefab")) ? "a dim tile isn't picked up"
+                : Plate("Belt", "Scrap 0 of 1", HudColours.Alarm) ?? HudCheck.Problem(Tree));
+            Do("15 Scrap in the pack, an Iron Plate in the Post", () =>
+            {
+                Sandbox.Buffers.Deposit(Sandbox.StockpileBufferId, Economy.ItemType.Scrap, 15);
+                Sandbox.Buffers.Deposit(SandboxWorld.PostBufferId, Economy.ItemType.IronPlate, 1);
+                return null;
+            });
+            Wait(Refresh);
+            Do("what they pay for is bright, and the Belt's plate says only its price", () =>
+                Dim("HandCrankBenchPrefab", "DepotPrefab", "BeltPrefab", "BeltSplitterPrefab", "SteamPipePrefab") ?? Plate("Belt", "Scrap 1", HudColours.Title));
+            Do("point at the Boiler", () => { PointAt(Tile("BoilerPrefab")); return null; });
+            Do("its card takes the plate's place", () =>
+                Menu.Held.Plate.IsVisibleInTree() ? "the plate is under the card" : Menu.HoverCardName.StartsWith("Boiler") ? null : $"the card says '{Menu.HoverCardName}'");
+            Do("away from the rack", () => { ParkPointer(); return null; });
+            Do("the plate is back", () => Plate("Belt", "Scrap 1", HudColours.Title));
+            Do("the player at the bench", () =>
+            {
+                SandboxSetup.Placement bench = Sandbox.Setup.starterBench;
+                Sandbox.Interactor.Teleport(new CoreVector3(bench.x, bench.y - 1, 0f));
+                return null;
+            });
+            foreach ((string name, Button tile) in Tiles)
+            {
+                Do(name + " in hand", () =>
+                {
+                    if (tile == Menu.DemolishRow)
+                    {
+                        Sandbox.Build.EnterDemolishMode();
+                    }
+                    else
+                    {
+                        Sandbox.Build.SetActivePrefab(Menu.Rows.Single(r => r.row == tile).prefab);
+                    }
+                    return null;
+                });
+                Wait(0.05);
+                Do($"{name}'s plate, whole, between the rack and the bench's panel", () =>
+                {
+                    Rect2 plate = Menu.Held.Plate.GetGlobalRect();
+                    if (!Menu.Held.Plate.IsVisibleInTree() || Menu.Held.NameText != name || Menu.Held.PriceText != LongestPrice(tile))
+                    {
+                        return $"'{Menu.Held.NameText}', '{Menu.Held.PriceText}', not '{LongestPrice(tile)}'";
+                    }
+                    if (plate.End.Y > Menu.Panel.GetGlobalRect().Position.Y)
+                    {
+                        return "the plate is over the rack";
+                    }
+                    _widestPlate = Mathf.Max(_widestPlate, plate.Size.X);
+                    if (name == "Golem Foundry")
+                    {
+                        Shot("hud-held");
+                    }
+                    Control bench = (Tree.Root.FindChild("HandCrankPanel", true, false) as HandCrankPanelNode).Body;
+                    return !bench.IsVisibleInTree() ? "no bench's panel" : ArrowClear(bench) ?? HudCheck.Problem(Tree);
+                });
+            }
+            Do("empty hands", () =>
+            {
+                Log($"the rack dims what can't be paid for; {Menu.Rows.Count + 1} tools named over it, the widest plate {_widestPlate:0} px");
+                Sandbox.Build.CancelPlacement();
+                Sandbox.Interactor.Teleport(new CoreVector3(0f, 0f, 0f));
+                return null;
+            });
+            Do("no plate", () => Menu.Held.Plate.IsVisibleInTree() ? "the plate stayed" : HudCheck.Problem(Tree));
+        }
+
+        private float _widestPlate;
+
+        /// <summary>The guide's arrow at the screen's foot, where it points at the street: over what stands there, it hid a price.</summary>
+        private string ArrowClear(Control bench)
+        {
+            Control arrow = Guide.Arrow;
+            if (!arrow.IsVisibleInTree() || !Guide.OffScreen)
+            {
+                return "no arrow at the screen's edge to check";
+            }
+            // As turned: a circle round its middle.
+            Vector2 middle = arrow.GetGlobalTransform() * (arrow.Size / 2f);
+            float foot = middle.Y + arrow.Size.Y * arrow.Scale.Y / 2f;
+            return foot <= bench.GetGlobalRect().Position.Y ? null : $"the guide's arrow reaches {foot}, under the panel's top at {bench.GetGlobalRect().Position.Y}";
+        }
+
+        /// <summary>The tool's price as its plate words it with what is in the pack and the Post now.</summary>
+        private string LongestPrice(Button tile)
+        {
+            if (tile == Menu.DemolishRow)
+            {
+                return BuildMenuLabels.DemolishPrice;
+            }
+            IReadOnlyList<RecipeIngredient> cost = Menu.Rows.Single(r => r.row == tile).prefab.Cost;
+            return cost.Count == 0 ? BuildMenuLabels.Free : string.Join(" · ", cost.Select(c =>
+            {
+                int have = Sandbox.Wallet.Quantity(c.itemType);
+                return Economy.ItemTiers.DisplayName(c.itemType) + " " + (have < c.quantity ? have + " of " + c.quantity : c.quantity.ToString());
+            }));
+        }
+
+        private string Plate(string name, string price, Compat.Color ink)
+        {
+            HudHeldTool held = Menu.Held;
+            Label count = held.Plate.FindChild("Count0", true, false) as Label;
+            return !held.Plate.IsVisibleInTree() ? "no plate over the rack"
+                : held.NameText != name || held.PriceText != price ? $"the plate says '{held.NameText}', '{held.PriceText}'"
+                : count.GetThemeColor("font_color").IsEqualApprox(Ugui.ToGodot(ink)) ? null : $"its price is in {count.GetThemeColor("font_color")}";
         }
 
         private static string Drawn(Button button, Compat.Color tint) =>
@@ -281,8 +430,9 @@ namespace GolemFactory.Nodes.Scenarios
 
         private void PlanFullestColumn()
         {
-            Do("the tower on the stage that wants the most goods, starved", () =>
+            Do("the tower on the stage that wants the most goods, starved, and the tool with the widest plate in hand", () =>
             {
+                Sandbox.Build.SetActivePrefab(Menu.Rows.OrderBy(r => r.prefab.Cost.Count).Last().prefab);
                 Sandbox.TechTree.Ledger.RecordChassis(SandboxWorld.ZeppelinChassis);
                 List<ClockTowerStageDefinition> stages = Stages;
                 Starve(Tower, stages.FindIndex(s => s.demands.Count == stages.Max(m => m.demands.Count)));
@@ -572,6 +722,7 @@ namespace GolemFactory.Nodes.Scenarios
 
             Do("the Workbench, on a new golem", () =>
             {
+                Sandbox.Build.CancelPlacement();
                 ChassisDefinition chassis = Sandbox.Definitions.Chassis["ClockworkScavenger"];
                 foreach (RecipeIngredient good in chassis.cost)
                 {
