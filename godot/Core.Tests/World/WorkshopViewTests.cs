@@ -141,5 +141,25 @@ namespace GolemFactory.Tests.World
             Assert.That(_world.FloorExpansion.TryPurchaseExpansion(free: true));
             Assert.That(View.Hides(bought), "a bought row is under it");
         }
+
+        [Test]
+        public void TheCityOffice_IsSeeThrough_OnlyForWhatIsBehindIt()
+        {
+            Vector2Int office = TownSquare.OfficeCell;
+            Stand(office.x, office.y - 1f);
+            Assert.That(_world.OfficeSeeThrough, Is.False, "in front of it");
+            Stand(office.x, office.y + TownSquare.OfficeDepth);
+            Assert.That(_world.OfficeSeeThrough, "on the cell behind it");
+            Stand(office.x, office.y + 5f);
+            Assert.That(_world.OfficeSeeThrough, Is.False, "past its roof");
+            Stand(office.x - 3f, office.y + TownSquare.OfficeDepth);
+            Assert.That(_world.OfficeSeeThrough, Is.False, "to one side");
+
+            Assert.That(_world.Camera.LookAtPlace(new Vector2(office.x, office.y + 3f)));
+            Assert.That(_world.OfficeSeeThrough, "the camera is on something behind it");
+            _world.Camera.LeavePlace();
+            _world.Build.EnterDemolishMode();
+            Assert.That(_world.OfficeSeeThrough, "a build tool is out");
+        }
     }
 }

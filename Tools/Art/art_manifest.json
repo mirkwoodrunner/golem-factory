@@ -7391,13 +7391,13 @@
     "kind": "standing",
     "size": [
       192,
-      176
+      300
     ],
     "pivot": [
       0.5,
-      0.017
+      0.01
     ],
-    "footRow": 173,
+    "footRow": 297,
     "owner": "generated:generate_office_art.py",
     "palette": "bible",
     "readers": [
@@ -7410,13 +7410,13 @@
     "kind": "standing",
     "size": [
       192,
-      176
+      300
     ],
     "pivot": [
       0.5,
-      0.017
+      0.01
     ],
-    "footRow": 173,
+    "footRow": 297,
     "owner": "generated:generate_office_art.py",
     "palette": "bible",
     "readers": [
@@ -7429,7 +7429,7 @@
     "kind": "tile",
     "size": [
       864,
-      578
+      692
     ],
     "owner": "generated:generate_city_art.py",
     "palette": "bible",

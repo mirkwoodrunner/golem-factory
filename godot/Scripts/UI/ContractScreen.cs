@@ -246,7 +246,12 @@ namespace GolemFactory.Nodes
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
-                Texture = GD.Load<Texture2D>("res://art/city_office.png"),
+                // Its front, the door and the notice board: the whole office is too tall for a square.
+                Texture = new AtlasTexture
+                {
+                    Atlas = GD.Load<Texture2D>(CityOfficeView.OpenSprite),
+                    Region = new Rect2(0f, CityOfficeView.FootRow - CityOfficeView.CanvasWidth + 1, CityOfficeView.CanvasWidth, CityOfficeView.CanvasWidth),
+                },
             }, 0f, 1f, 0f, 1f, 16f, -10f, 64f, 64f, 0f, 1f);
             _panel.AddChild(office);
 

@@ -310,7 +310,8 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   screen over the roof, a waiting one's isn't, and the pointer finds neither golem. Key 1 takes the roof off, and the pointer
   finds the golem; Escape brings the roof back. The alert strip's golem takes it off until D walks. A bought floor row
   is roofed, and W back inside is as it was. Captures `roof-inside`, `roof-front`, `roof-street`, `roof-street-wide`,
-  `roof-building`.
+  `roof-building`. Last, in the square: D walks the player behind the City Office, which goes see-through, and is solid
+  again with them in front of it; key 1 makes it see-through and Escape solid. Captures `roof-office-behind`, `roof-office`.
 - `docks` (Sandbox): the Docks (`docs/region-design.md`) with real keys and clicks. D east down
   the street stops at its end, the gate roped and no region named. A Zeppelin in the Ledger opens
   the gate and paves the Docks; D walks down the lane onto them and the HUD's street sign names them.

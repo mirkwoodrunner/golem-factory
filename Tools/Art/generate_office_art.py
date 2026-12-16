@@ -1,13 +1,14 @@
 """The City Office in the town square (docs/contracts-design.md §1).
 
-    city_office.png         the office: a small stone hall, a mahogany door, a notice board
+    city_office.png         the office: a stone hall of two floors, a mahogany door, a notice board
     city_office_closed.png  the same, roped off in front until contracts open
 
-Three cells wide and two deep, beside the Clock Tower, so it is drawn on a 192x176 canvas with
-its feet on row 173, the footprint's south edge (CityOfficeView puts the node there). The rope is
-the cart spot's mahogany, not red: a closed office is a promise, not an alarm (red means the
-player must act, the root CLAUDE.md's settled rules). Every colour comes from
-Tools/Art/palette.json's ramps.
+Three cells wide and two deep, beside the Clock Tower, so it is drawn 192 px wide with its feet on
+row 297, the footprint's south edge (CityOfficeView puts the node there). It is built to the player,
+who stands 88 px: a door they could walk through, and floors as tall as the city's houses have
+(generate_city_art.py). The rope is the cart spot's mahogany, not red: a closed office is a promise,
+not an alarm (red means the player must act, the root CLAUDE.md's settled rules). Every colour comes
+from Tools/Art/palette.json's ramps.
 
 Deterministic, no randomness, so verify_art.py can regenerate it byte for byte.
 
@@ -21,8 +22,8 @@ from art_paths import art_dir
 
 OUT_DIR = art_dir()
 
-WIDTH, HEIGHT = 192, 176
-FOOT = 173                      # the footprint's south edge
+WIDTH, HEIGHT = 192, 300
+FOOT = 297                      # the footprint's south edge
 
 OUTLINE = (0x43, 0x2A, 0x24, 255)
 OUTLINE_DARK = (0x2F, 0x21, 0x1C, 255)
@@ -49,100 +50,136 @@ ROPE_DARK = (0x55, 0x3C, 0x30, 255)
 TRANSPARENT = (0, 0, 0, 0)
 
 WALL_LEFT, WALL_RIGHT = 14, 177
-WALL_TOP, WALL_BOTTOM = 72, 160
+EAVE, FLOOR, STEP = 79, 159, 271  # the wall's top, the ledge between its floors, and its foot on the steps
+PILASTERS = (WALL_LEFT, 62, 123, WALL_RIGHT - 6)  # they part the front into three bays
 
 
 def _plinth(draw):
     """Two stone steps the hall stands on, across the whole front."""
-    draw.rectangle((6, 160, 185, FOOT), fill=STONE_DARK, outline=OUTLINE)
-    draw.line([(7, 161), (184, 161)], fill=STONE_MID)
-    draw.rectangle((10, 152, 181, 160), fill=STONE, outline=OUTLINE)
-    draw.line([(11, 153), (180, 153)], fill=STONE_LIGHT)
+    draw.rectangle((6, STEP + 12, 185, FOOT), fill=STONE_DARK, outline=OUTLINE)
+    draw.line([(7, STEP + 13), (184, STEP + 13)], fill=STONE_MID)
+    draw.rectangle((10, STEP, 181, STEP + 12), fill=STONE, outline=OUTLINE)
+    draw.line([(11, STEP + 1), (180, STEP + 1)], fill=STONE_LIGHT)
 
 
 def _walls(draw):
-    """Dressed stone: courses every 8 rows, joints staggered, lit along the top of each course."""
-    draw.rectangle((WALL_LEFT, WALL_TOP, WALL_RIGHT, WALL_BOTTOM - 8), fill=STONE, outline=OUTLINE)
-    for i, y in enumerate(range(WALL_TOP + 8, WALL_BOTTOM - 8, 8)):
+    """Dressed stone: courses every 10 rows, joints staggered, lit along the top of each course."""
+    draw.rectangle((WALL_LEFT, EAVE, WALL_RIGHT, STEP), fill=STONE, outline=OUTLINE)
+    for i, y in enumerate(range(EAVE + 2, STEP - 4, 10)):
         draw.line([(WALL_LEFT + 1, y), (WALL_RIGHT - 1, y)], fill=STONE_DARK)
         draw.line([(WALL_LEFT + 1, y + 1), (WALL_RIGHT - 1, y + 1)], fill=STONE_MID)
-        start = WALL_LEFT + (8 if i % 2 else 20)
-        for x in range(start, WALL_RIGHT - 4, 24):
-            draw.line([(x, y + 2), (x, y + 7)], fill=STONE_DARK)
-    # Pilasters at the corners.
-    for x0 in (WALL_LEFT, WALL_RIGHT - 6):
-        draw.rectangle((x0, WALL_TOP, x0 + 6, WALL_BOTTOM - 8), fill=STONE_MID, outline=OUTLINE)
-        draw.line([(x0 + 2, WALL_TOP + 2), (x0 + 2, WALL_BOTTOM - 10)], fill=STONE_LIGHT)
+        for x in range(WALL_LEFT + (10 if i % 2 else 24), WALL_RIGHT - 4, 28):
+            draw.line([(x, y + 2), (x, min(y + 9, STEP - 1))], fill=STONE_DARK)
+    for x0 in PILASTERS:
+        draw.rectangle((x0, EAVE, x0 + 6, STEP), fill=STONE_MID, outline=OUTLINE)
+        draw.line([(x0 + 2, EAVE + 2), (x0 + 2, STEP - 2)], fill=STONE_LIGHT)
+        draw.rectangle((x0 - 1, STEP - 9, x0 + 7, STEP), fill=STONE_MID, outline=OUTLINE)
+    draw.rectangle((WALL_LEFT - 2, FLOOR - 4, WALL_RIGHT + 2, FLOOR + 3), fill=STONE_MID, outline=OUTLINE)
+    draw.line([(WALL_LEFT - 1, FLOOR - 3), (WALL_RIGHT + 1, FLOOR - 3)], fill=STONE_LIGHT)
+    draw.line([(WALL_LEFT + 1, FLOOR + 4), (WALL_RIGHT - 1, FLOOR + 4)], fill=STONE_DARK)
 
 
 def _roof(draw):
-    """A low mahogany-shingled roof with a pediment over the door, and a brass clock in it."""
-    draw.polygon([(6, WALL_TOP + 2), (24, 40), (167, 40), (185, WALL_TOP + 2)], fill=ROOF, outline=OUTLINE)
-    for i, y in enumerate(range(46, WALL_TOP, 6)):
-        # Inside the roof's sloped ends: they run from (24, 40) down to (6, 74), and mirrored.
-        left = 24 - (y - 40) * 18 // 34 + 3
+    """A mahogany-shingled roof with a pediment over the door, a brass clock in it and a vane on top."""
+    top, foot = 38, EAVE + 2
+    draw.polygon([(6, foot), (27, top), (164, top), (185, foot)], fill=ROOF, outline=OUTLINE)
+    for i, y in enumerate(range(top + 6, foot - 2, 7)):
+        # Inside the roof's sloped ends.
+        left = 27 - (y - top) * 21 // (foot - top) + 3
         right = WIDTH - 1 - left
         draw.line([(left, y), (right, y)], fill=ROOF_DARK)
-        for x in range(left + 4 + (6 if i % 2 else 0), right - 2, 12):
-            draw.line([(x, y + 1), (x, y + 5)], fill=ROOF_DARK)
+        for x in range(left + 4 + (7 if i % 2 else 0), right - 2, 14):
+            draw.line([(x, y + 1), (x, min(y + 6, foot - 1))], fill=ROOF_DARK)
         draw.line([(left + 1, y + 1), (right - 1, y + 1)], fill=ROOF_LIGHT)
-    # The eave's shadow on the stone.
-    draw.line([(WALL_LEFT + 1, WALL_TOP + 3), (WALL_RIGHT - 1, WALL_TOP + 3)], fill=STONE_DARK)
-    # Pediment.
-    draw.polygon([(66, 44), (96, 18), (126, 44)], fill=STONE_MID, outline=OUTLINE)
-    draw.line([(70, 43), (96, 21)], fill=STONE_LIGHT)
-    cx, cy = 96, 36
-    draw.ellipse((cx - 8, cy - 8, cx + 8, cy + 8), fill=PAPER, outline=OUTLINE)
-    draw.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), outline=BRASS)
-    draw.line([(cx, cy), (cx, cy - 5)], fill=OUTLINE_DARK)
-    draw.line([(cx, cy), (cx + 4, cy)], fill=OUTLINE_DARK)
-    draw.point((cx, cy), fill=BRASS_DARK)
+    draw.rectangle((4, foot, 187, foot + 6), fill=STONE_MID, outline=OUTLINE)  # the cornice
+    draw.line([(5, foot + 1), (186, foot + 1)], fill=STONE_LIGHT)
+    draw.line([(WALL_LEFT + 1, foot + 7), (WALL_RIGHT - 1, foot + 7)], fill=STONE_DARK)
+
+    draw.line([(96, 4), (96, 24)], fill=OUTLINE, width=3)  # the vane
+    draw.line([(96, 5), (96, 23)], fill=BRASS)
+    draw.polygon([(84, 9), (90, 5), (90, 8), (106, 8), (110, 5), (110, 13), (106, 10), (90, 10), (90, 13)], fill=BRASS, outline=OUTLINE)
+    for y in range(22, foot + 1):  # the pediment row by row, so its raking edges are clean
+        half = 2 + (y - 22) * 43 // (foot - 22)
+        draw.line([(96 - half, y), (95 + half, y)], fill=OUTLINE)
+        for inset, left_tone, right_tone in ((1, STONE_LIGHT, STONE_MID), (5, OUTLINE, OUTLINE), (6, STONE, STONE)):
+            if half > inset:
+                draw.line([(96 - half + inset, y), (95, y)], fill=left_tone)
+                draw.line([(96, y), (95 + half - inset, y)], fill=right_tone)
+    cx, cy = 96, 59
+    draw.ellipse((cx - 15, cy - 15, cx + 15, cy + 15), fill=BRASS, outline=OUTLINE)
+    draw.arc((cx - 14, cy - 14, cx + 14, cy + 14), 170, 290, fill=BRASS_LIGHT)
+    draw.ellipse((cx - 12, cy - 12, cx + 12, cy + 12), fill=PAPER, outline=BRASS_DARK)
+    for dx, dy in ((0, -10), (10, 0), (0, 10), (-10, 0)):
+        draw.point((cx + dx, cy + dy), fill=OUTLINE_DARK)
+    draw.line([(cx, cy), (cx, cy - 8)], fill=OUTLINE_DARK, width=2)
+    draw.line([(cx, cy), (cx + 6, cy)], fill=OUTLINE_DARK, width=2)
 
 
 def _door(draw):
-    """A mahogany double door under a brass plate, lit from inside."""
-    x0, x1, top = 80, 111, 106
-    draw.rectangle((x0 - 4, top - 4, x1 + 4, WALL_BOTTOM - 8), fill=STONE_MID, outline=OUTLINE)
-    draw.rectangle((x0, top, x1, WALL_BOTTOM - 8), fill=WOOD, outline=OUTLINE)
-    draw.line([(96, top + 1), (96, WALL_BOTTOM - 9)], fill=WOOD_DARK)
-    for px in (x0 + 4, 99):
-        draw.rectangle((px, top + 6, px + 9, top + 20), outline=WOOD_DARK)
-        draw.rectangle((px, top + 26, px + 9, WALL_BOTTOM - 14), outline=WOOD_DARK)
-        draw.line([(px + 1, top + 7), (px + 1, top + 19)], fill=WOOD_LIGHT)
-    draw.point((93, top + 26), fill=BRASS_LIGHT)
-    draw.point((99, top + 26), fill=BRASS_LIGHT)
-    # The plate above the door: brass, a dark rule where the name would be cut.
-    draw.rectangle((x0 - 2, top - 18, x1 + 2, top - 8), fill=BRASS, outline=OUTLINE)
-    draw.line([(x0 + 1, top - 17), (x1 - 1, top - 17)], fill=BRASS_LIGHT)
-    draw.line([(x0 + 6, top - 13), (x1 - 6, top - 13)], fill=BRASS_DARK)
+    """A mahogany double door under a fanlight, taller than the player, and the brass plate over it."""
+    x0, x1, top = 75, 116, STEP - 104
+    draw.rectangle((x0 - 5, top - 4, x1 + 5, STEP), fill=STONE_MID, outline=OUTLINE)
+    draw.line([(x0 - 4, top - 3), (x0 - 4, STEP - 1)], fill=STONE_LIGHT)
+    draw.rectangle((x0, top, x1, top + 12), fill=GLOW, outline=OUTLINE_DARK)  # the light over the door
+    for x in (x0 + 10, 95, 96, x1 - 10):
+        draw.line([(x, top + 1), (x, top + 11)], fill=OUTLINE_DARK)
+    top += 14
+    draw.rectangle((x0, top, x1, STEP), fill=WOOD, outline=OUTLINE)
+    draw.line([(95, top + 1), (95, STEP - 1)], fill=WOOD_DARK)
+    draw.line([(96, top + 1), (96, STEP - 1)], fill=WOOD_DARK)
+    for px in (x0 + 4, 100):
+        for y0, y1 in ((top + 6, top + 38), (top + 46, STEP - 8)):
+            draw.rectangle((px, y0, px + 12, y1), outline=WOOD_DARK)
+            draw.line([(px + 1, y0 + 1), (px + 1, y1 - 1)], fill=WOOD_LIGHT)
+    for px in (91, 99):
+        draw.rectangle((px, top + 40, px + 1, top + 45), fill=BRASS_LIGHT)
+    # The plate: brass, a dark rule where the name would be cut.
+    y0 = FLOOR - 13
+    draw.rectangle((70, y0, 121, y0 + 17), fill=BRASS, outline=OUTLINE)
+    draw.line([(71, y0 + 1), (120, y0 + 1)], fill=BRASS_LIGHT)
+    draw.line([(78, y0 + 7), (113, y0 + 7)], fill=BRASS_DARK)
+    draw.line([(84, y0 + 11), (107, y0 + 11)], fill=BRASS_DARK)
 
 
-def _window(draw, x0):
-    """A tall window with a warm glow and a mullion."""
-    top, bottom = 86, 128
-    draw.rectangle((x0 - 2, top - 2, x0 + 20, bottom + 4), fill=STONE_MID, outline=OUTLINE)
-    draw.rectangle((x0, top, x0 + 18, bottom), fill=GLOW_DEEP, outline=OUTLINE_DARK)
-    draw.rectangle((x0 + 2, top + 2, x0 + 16, bottom - 12), fill=GLOW)
-    draw.line([(x0 + 9, top + 1), (x0 + 9, bottom - 1)], fill=OUTLINE_DARK)
-    draw.line([(x0 + 1, top + 20), (x0 + 17, top + 20)], fill=OUTLINE_DARK)
-    draw.line([(x0 - 2, bottom + 4), (x0 + 20, bottom + 4)], fill=STONE_LIGHT)
+def _window(draw, x0, top, width, bottom):
+    """A tall window with a warm glow, a mullion and a sill."""
+    x1, rail = x0 + width, top + (bottom - top) * 2 // 5
+    draw.rectangle((x0 - 3, top - 3, x1 + 3, bottom + 3), fill=STONE_MID, outline=OUTLINE)
+    draw.rectangle((x0, top, x1, bottom), fill=GLOW_DEEP, outline=OUTLINE_DARK)
+    draw.rectangle((x0 + 1, top + 1, x1 - 1, bottom - (bottom - top) // 3), fill=GLOW)
+    middle = (x0 + x1) // 2
+    draw.rectangle((middle, top + 1, middle + 1, bottom - 1), fill=OUTLINE_DARK)
+    draw.rectangle((x0 + 1, rail, x1 - 1, rail + 1), fill=OUTLINE_DARK)
+    draw.rectangle((x0 - 4, bottom + 3, x1 + 4, bottom + 6), fill=STONE_LIGHT, outline=OUTLINE)
 
 
 def _notice_board(draw):
-    """The notice the player reads (E): a mahogany frame with two pinned papers, beside the door."""
-    x0, y0, x1, y1 = 116, 100, 142, 134
+    """The notice the player reads (E), at their eyes' height: a hooded mahogany frame with pinned papers."""
+    x0, y0, x1, y1 = 133, 178, 167, 226
+    for post in (x0 + 4, x1 - 8):
+        draw.rectangle((post, y1, post + 4, STEP), fill=WOOD_DARK, outline=OUTLINE)
     draw.rectangle((x0, y0, x1, y1), fill=WOOD_DARK, outline=OUTLINE)
-    draw.rectangle((x0 + 2, y0 + 2, x1 - 2, y1 - 2), fill=WOOD)
-    for (px, py, w, h) in ((x0 + 4, y0 + 4, 9, 14), (x0 + 15, y0 + 8, 7, 18)):
+    draw.rectangle((x0 + 3, y0 + 3, x1 - 3, y1 - 3), fill=WOOD)
+    for px, py, w, h in ((x0 + 5, y0 + 7, 12, 17), (x0 + 19, y0 + 10, 10, 25), (x0 + 6, y0 + 28, 11, 14)):
         draw.rectangle((px, py, px + w, py + h), fill=PAPER, outline=OUTLINE)
         draw.line([(px + 1, py + h - 1), (px + w - 1, py + h - 1)], fill=PAPER_SHADE)
-        for ly in range(py + 4, py + h - 2, 3):
+        for ly in range(py + 5, py + h - 2, 3):
             draw.line([(px + 2, ly), (px + w - 2, ly)], fill=PAPER_SHADE)
-        draw.point((px + w // 2, py + 1), fill=BRASS)
-    draw.rectangle((x0 + 12, y1, x0 + 18, y1 + 18), fill=WOOD_DARK, outline=OUTLINE)
+        draw.rectangle((px + w // 2, py + 1, px + w // 2 + 1, py + 2), fill=BRASS)
+    draw.polygon([(x0 - 4, y0 + 2), (x0 + 1, y0 - 6), (x1 - 1, y0 - 6), (x1 + 4, y0 + 2)], fill=ROOF_LIGHT, outline=OUTLINE)
 
 
-def _post(draw, x, base, height=16):
+def _lantern(draw, x):
+    """A brass lantern on its bracket, one each side of the door."""
+    y = 196
+    draw.line([(x, y - 8), (x, y)], fill=OUTLINE, width=3)
+    draw.rectangle((x - 5, y, x + 5, y + 13), fill=GLOW, outline=OUTLINE)
+    draw.polygon([(x - 6, y), (x, y - 5), (x + 6, y)], fill=BRASS, outline=OUTLINE)
+    draw.rectangle((x - 5, y + 13, x + 5, y + 15), fill=BRASS_DARK, outline=OUTLINE)
+    draw.line([(x, y + 1), (x, y + 12)], fill=BRASS_DARK)
+
+
+def _post(draw, x, base, height=34):
     draw.rectangle((x - 2, base - height, x + 2, base), fill=BRASS, outline=OUTLINE)
     draw.line([(x - 1, base - height + 1), (x - 1, base - 1)], fill=BRASS_LIGHT)
     draw.ellipse((x - 4, base - height - 5, x + 4, base - height + 2), fill=BRASS_LIGHT, outline=OUTLINE)
@@ -201,10 +238,13 @@ def make_office() -> Image.Image:
     _plinth(draw)
     _walls(draw)
     _roof(draw)
-    _window(draw, 26)
-    _window(draw, 148)
+    for x in (28, 84, 136):  # upstairs
+        _window(draw, x, 98, 26 if x != 84 else 23, 138)
+    _window(draw, 28, 184, 26, 244)
     _door(draw)
     _notice_board(draw)
+    for x in (PILASTERS[1] + 3, PILASTERS[2] + 3):
+        _lantern(draw, x)
     return image
 
 
@@ -218,8 +258,8 @@ def make_closed() -> Image.Image:
     # A rope across the steps, three posts, the middle one in front of the door.
     for x in (10, 96, 181):
         _post(draw, x, FOOT)
-    _rope(draw, (10, FOOT - 16), (96, FOOT - 16), 6)
-    _rope(draw, (96, FOOT - 16), (181, FOOT - 16), 6)
+    _rope(draw, (10, FOOT - 34), (96, FOOT - 34), 9)
+    _rope(draw, (96, FOOT - 34), (181, FOOT - 34), 9)
     return _edge_light(image)
 
 

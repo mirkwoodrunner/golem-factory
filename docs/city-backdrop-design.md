@@ -190,7 +190,8 @@ Each step ends with the Core tests, every scenario and `perf`, and can be kept w
 1. **The city stands (built 2026-12-16).** The layout, the art for the houses, ground and harbour, the yard and the wharf, the
    `city` scenario. The grey is gone.
 2. **It wakes (built 2026-12-16).** The windows follow the contracts and the tower.
-   Then the houses were drawn again at the player's size, and the workshop got its roof (§2a, both 2026-12-16).
+   Then the houses were drawn again at the player's size, and the workshop got its roof (§2a). The harbour's barges
+   and the City Office were drawn again at the same size (all 2026-12-16).
 3. **It breathes.** Chimney smoke, with Reduced motion and pause.
 4. **It is a place.** The shop fronts and the four landmarks. Then the tram, dome, belfry and barge of §4, one at
    a time.

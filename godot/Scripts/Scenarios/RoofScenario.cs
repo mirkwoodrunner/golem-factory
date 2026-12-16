@@ -15,12 +15,14 @@ namespace GolemFactory.Nodes.Scenarios
     ///   finds neither.</item>
     ///   <item>A build tool takes the roof off, and so does the alert strip's golem, until the player walks.</item>
     ///   <item>A bought floor row is roofed. Walked back in, it's as it was.</item>
+    ///   <item>In the square, the City Office goes see-through as the player walks behind it, and for a build tool.</item>
     /// </list>
     /// </summary>
     public sealed class RoofScenario : StreetFixture
     {
         private WorkshopRoofLayer Roof => Tree.GetFirstNodeInGroup(WorkshopRoofLayer.GroupName) as WorkshopRoofLayer;
         private CityLayer City => Tree.GetFirstNodeInGroup(CityLayer.GroupName) as CityLayer;
+        private CityOfficeView Office => (Tree.GetFirstNodeInGroup(BuildingsLayer.GroupName) as BuildingsLayer)?.Office;
         private GolemHoverNode Hover => Tree.Root.FindChild("GolemHover", true, false) as GolemHoverNode;
 
         private static void Hold(Key key, bool down) =>
@@ -142,6 +144,37 @@ namespace GolemFactory.Nodes.Scenarios
             Do("done", () =>
             {
                 Hold(Key.W, false);
+                Stand(TownSquare.OfficeCell.x - 3f, TownSquare.OfficeOrigin.y + 2.4f);
+                return null;
+            });
+            Wait(0.5);
+            Do("beside the City Office; D", () =>
+            {
+                Hold(Key.D, true);
+                return Office.Solid == 1f ? null : $"the office is {Office.Solid:0.00} solid with nothing behind it";
+            });
+            Until("behind it, the player is seen through it", 2, () =>
+                Office.Solid == CityOfficeView.SeeThrough && World.Interactor.Position.x > TownSquare.OfficeCell.x - 0.5f
+                    ? null : $"{Office.Solid:0.00} solid, the player at x {World.Interactor.Position.x:0.0}");
+            Do("stop and capture it; then in front, with a tool", () =>
+            {
+                Hold(Key.D, false);
+                if (World.Interactor.Position.x > TownSquare.OfficeCell.x + 1.5f)
+                {
+                    return "already past it";
+                }
+                ScenarioCapture.Shot(Viewport, "roof-office-behind");
+                Stand(TownSquare.OfficeCell.x, TownSquare.OfficeOrigin.y - 1f);
+                return null;
+            });
+            Until("solid again in front of it", 2, () => Office.Solid == 1f ? null : $"{Office.Solid:0.00} solid");
+            Wait(0.8);
+            Do("capture it; 1", () => { ScenarioCapture.Shot(Viewport, "roof-office"); Tap(Key.Key1); return null; });
+            Until("a tool shows the ground behind it", 2, () => Office.Solid == CityOfficeView.SeeThrough ? null : $"{Office.Solid:0.00} solid");
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Until("solid", 2, () => Office.Solid == 1f ? null : $"{Office.Solid:0.00} solid");
+            Do("finish", () =>
+            {
                 Log.Add("a stopped golem's badge over the roof, a waiting one's under it; a tool and an alert each took it off");
                 return null;
             });

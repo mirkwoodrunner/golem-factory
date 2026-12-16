@@ -100,6 +100,12 @@ namespace GolemFactory.World
         /// <summary>Whether the workshop has its roof on and the city is dimmed (docs/city-backdrop-design.md §2a).</summary>
         public WorkshopView WorkshopView { get; private set; }
 
+        /// <summary>
+        /// The City Office is drawn see-through: what the view is on is behind it, or a build tool is out, which
+        /// also takes the workshop's roof off, so every cell can be seen.
+        /// </summary>
+        public bool OfficeSeeThrough => Build.IsBuildToolActive || TownSquare.IsBehindOffice(ViewPoint());
+
         /// <summary>What the view is on, in cells: the player, or what the camera was sent to.</summary>
         private Vector2 ViewPoint()
         {

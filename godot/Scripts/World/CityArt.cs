@@ -38,7 +38,7 @@ namespace GolemFactory.Nodes
         private const int WallTop = Back + Front + 8;
         private const int SmallTop = WallTop + Wall + 8;
 
-        public static readonly Vector2I SheetSize = new Vector2I(CityBackdrop.RoofColours * ColourPitch, SmallTop + 154);
+        public static readonly Vector2I SheetSize = new Vector2I(CityBackdrop.RoofColours * ColourPitch, SmallTop + 268);
 
         private static readonly Dictionary<string, Rect2> Small = new Dictionary<string, Rect2>
         {
@@ -54,7 +54,7 @@ namespace GolemFactory.Nodes
             { "bank_side", At(304, 0, 12, 64) },
             { "timber", At(320, 0, 120, 56) },
             { "heap", At(444, 0, 100, 60) },
-            { "barge", At(0, 78, 300, 76) },
+            { "barge", At(0, 78, 448, 190) },
         };
 
         private static Rect2 At(int x, int y, int width, int height) => new Rect2(x, SmallTop + y, width, height);

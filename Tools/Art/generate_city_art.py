@@ -39,7 +39,7 @@ COLOUR_PITCH = 2 * CELL + 2 * CAP
 WALL_PITCH = 3 * CELL
 WALL_TOP = BACK + FRONT + 8
 SMALL_TOP = WALL_TOP + WALL + 8
-SHEET = (6 * COLOUR_PITCH, SMALL_TOP + 154)
+SHEET = (6 * COLOUR_PITCH, SMALL_TOP + 268)
 
 
 def _hex(text):
@@ -95,7 +95,7 @@ SMALL = {
     "bank_side": (304, 0, 12, 64),
     "timber": (320, 0, 120, 56),
     "heap": (444, 0, 100, 60),
-    "barge": (0, 78, 300, 76),
+    "barge": (0, 78, 448, 190),
 }
 
 def _hash(*parts):
@@ -307,21 +307,54 @@ def _small(sheet, d):
     d.line([(x + 6, y + 44), (x + 40, y + 34), (x + 70, y + 36), (x + 94, y + 46)], fill=WOOD[3])
     d.line([(x + 46, y + 5), (x + 42, y + h - 2)], fill=WOOD[3])
 
+    _barge(d)
+
+
+def _barge(d):
+    """A steam barge, built to the player as the houses are: a cabin door they could walk through."""
     x, y, w, h = _at("barge")
-    d.polygon([(x, y + 36), (x + w - 1, y + 36), (x + w - 22, y + h - 1), (x + 24, y + h - 1)], fill=WOOD[1], outline=INK)
-    d.polygon([(x + 12, y + 58), (x + w - 14, y + 58), (x + w - 22, y + h - 2), (x + 24, y + h - 2)], fill=WOOD[0])
-    d.rectangle((x, y + 32, x + w - 1, y + 37), fill=WOOD[2], outline=INK)
-    d.line([(x + 1, y + 33), (x + w - 2, y + 33)], fill=WOOD[3])
-    for left, width, top in ((26, 40, 12), (70, 46, 8), (120, 38, 14)):
-        d.rectangle((x + left, y + top, x + left + width, y + 32), fill=WOOD[1], outline=INK)
+    deck = y + 130
+    foot = y + h - 1
+    d.polygon([(x, deck), (x + w - 1, deck), (x + w - 34, foot), (x + 40, foot)], fill=WOOD[1], outline=INK)
+    d.polygon([(x + 24, deck + 34), (x + w - 21, deck + 34), (x + w - 35, foot - 1), (x + 41, foot - 1)], fill=WOOD[0])
+    for strake in (14, 24):
+        d.line([(x + strake * 2 // 3, deck + strake), (x + w - 1 - strake * 2 // 3, deck + strake)], fill=WOOD[0])
+
+    for left, top, width in ((44, 84, 58), (104, 78, 62), (168, 86, 54), (72, 36, 60)):  # crates, as tall as a golem's
+        low = 84 if top == 36 else 130
+        d.rectangle((x + left, y + top, x + left + width, y + low), fill=WOOD[1], outline=INK)
+        d.rectangle((x + left + 5, y + top + 5, x + left + width - 5, y + low - 5), fill=WOOD[0], outline=INK_SOFT)
         d.line([(x + left + 1, y + top + 1), (x + left + width - 1, y + top + 1)], fill=WOOD[3])
-        d.line([(x + left + width // 2, y + top + 1), (x + left + width // 2, y + 31)], fill=WOOD[0])
-    d.rectangle((x + 196, y + 6, x + 252, y + 32), fill=WOOD[2], outline=INK)
-    d.rectangle((x + 192, y + 2, x + 256, y + 6), fill=CLAY[0], outline=INK)
-    for wx in (204, 230):
-        d.rectangle((x + wx, y + 13, x + wx + 12, y + 24), fill=GLOW, outline=INK)
-    d.rectangle((x + 264, y, x + 274, y + 32), fill=IRON[0], outline=INK)
-    d.line([(x + 265, y + 1), (x + 265, y + 31)], fill=IRON[2])
+        for board in range(left + 18, left + width - 8, 13):
+            d.line([(x + board, y + top + 6), (x + board, y + low - 6)], fill=WOOD[1])
+
+    d.rectangle((x + 392, y, x + 416, deck), fill=IRON[0], outline=INK)  # the funnel
+    d.rectangle((x + 394, y + 1, x + 398, deck - 1), fill=IRON[2])
+    d.rectangle((x + 390, y + 12, x + 418, y + 24), fill=CLAY[1], outline=INK)
+    d.rectangle((x + 250, y + 32, x + 378, deck), fill=WOOD[2], outline=INK)  # the cabin
+    for board in range(262, 378, 12):
+        d.line([(x + board, y + 40), (x + board, deck - 1)], fill=WOOD[1])
+    d.rectangle((x + 242, y + 22, x + 386, y + 33), fill=CLAY[0], outline=INK)
+    d.line([(x + 243, y + 23), (x + 385, y + 23)], fill=CLAY[1])
+    d.rectangle((x + 260, y + 42, x + 298, deck), fill=INK)
+    d.rectangle((x + 262, y + 44, x + 296, deck), fill=WOOD[1])
+    for top, low in ((49, 82), (90, 124)):
+        d.rectangle((x + 267, y + top, x + 291, y + low), fill=WOOD[0], outline=INK_SOFT)
+    d.rectangle((x + 292, y + 86, x + 293, y + 88), fill=GLOW_LOW)
+    for left in (308, 344):
+        d.rectangle((x + left - 2, y + 50, x + left + 25, y + 87), fill=INK)
+        d.rectangle((x + left, y + 52, x + left + 23, y + 85), fill=GLOW)
+        d.rectangle((x + left, y + 74, x + left + 23, y + 85), fill=CLAY[1])
+        d.rectangle((x + left + 11, y + 52, x + left + 12, y + 85), fill=INK)
+        d.rectangle((x + left - 4, y + 88, x + left + 27, y + 91), fill=WOOD[3], outline=INK)
+
+    d.rectangle((x + 18, y + 48, x + 22, deck), fill=WOOD[2], outline=INK)  # the bow's lantern
+    d.rectangle((x + 14, y + 36, x + 26, y + 48), fill=GLOW, outline=INK)
+    d.rectangle((x + 12, y + 32, x + 28, y + 36), fill=IRON[2], outline=INK)
+    d.rectangle((x, deck - 4, x + w - 1, deck + 6), fill=WOOD[2], outline=INK)  # the gunwale
+    d.line([(x + 1, deck - 3), (x + w - 2, deck - 3)], fill=WOOD[3])
+    for left in (90, 220, 350):  # fenders
+        d.ellipse((x + left, deck + 8, x + left + 18, deck + 30), fill=IRON[0], outline=INK)
 
 
 def make_pieces():

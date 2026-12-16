@@ -259,6 +259,9 @@ stage times are unchanged: their tests fed delivery and fresh production at the 
   (`SandboxWorld.Contracts`, ticked on the clock), `CityOfficeCrate`, `ContractPanel` (the
   notice's lines, rows and presses) and `ContractText` (every player line). Tests:
   `Core.Tests/Contracts/ContractTests.cs`.
+- **The office's size (2026-12-16):** it was drawn again at the player's scale, two floors tall with a door they could
+  walk through, on the same footprint. It covers two rows of the square behind it, so it goes see-through while the
+  view is on something there, or a build tool is out (`SandboxWorld.OfficeSeeThrough`).
 - **The office** stands three cells wide and two deep, east of the tower on its rows, three
   cells clear of it (`TownSquare.OfficeOrigin`), a fixture like the tower. Its art is
   generated (`Tools/Art/generate_office_art.py`: `city_office.png`, and
