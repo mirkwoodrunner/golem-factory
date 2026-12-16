@@ -10,10 +10,11 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   with the camera following.
 - `build` (Sandbox): every placeable placed through the real build menu and cursor with
   synthetic mouse and key events, then drag runs, Escape, and a demolition that restores the
-  pack exactly.
+  pack exactly. A row's hover card counts goods in the Pneumatic Post as well as the pack.
 - `interact` (Sandbox): the player's `[E]`, hold-`[E]`, and `[G]` at the starting Scrap cart,
   the bench and the station, using real key and mouse events. Cranking the bench shows the
-  Artificer's crank frame facing it and the bench's turning wheel; letting go stands.
+  Artificer's crank frame facing it and the bench's turning wheel; letting go stands. With one
+  of the two goods a recipe takes in the Pneumatic Post, the bench's panel asks for one more.
 - `golems` (Sandbox): every chassis built, and every `AppendageActionType` run on real steam:
   extract (from the Scrap cart, and a Coal cart added on its spot), haul, push, load, assemble
   plus repeat, refine, and freight. The station's first build takes the player's first name, and
@@ -40,7 +41,8 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   goes while a card dragged out makes the bench differ from what the golem runs, and comes back
   when it is put back; the tape and the header's gear are drawn by their shaders at their
   controls' sizes. Captures `critique-workbench`, `critique-workbench-head`.
-- `management` (Sandbox): the HUD (alerts strip, pause and play), and Tab opening Management
+- `management` (Sandbox): the HUD (alerts strip, pause and play; every sentence the strip can write for
+  a stopped golem shows whole, and the clock bar holds all its buttons), and Tab opening Management
   with the HUD and build menu hidden. Covers the Inventory icons, the tab exclusivity, an
   Workshop tab (the Assembly Line tab until 2026-11-21) with no Claim and a line counting the
   Ledger's cards, its `Pack:  ·  Post:` header, the Pack row's Upgrade (the Pack screen's cap line
@@ -216,12 +218,13 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
 - `creative` (Sandbox, across reloads): Creative Mode (`docs/menus-design.md` §9) with real keys
   and clicks. The title offers Creative ("Build freely"); Down and Enter start a Creative world
   with no guide, the HUD's panel reading "Creative world", the pack full of every good, every
-  chassis on the Workbench and its saves in Creative's folder. 1 and a click place a depot for
+  chassis on the Workbench and its saves in Creative's folder. The card of the dearest building,
+  priced above what a pack holds, calls nothing short. 1 and a click place a depot for
   nothing. Save into Slot 1 lands in Creative's slots only, and so does Quit to title's
   autosave. The title's Continue reads "Creative, today at ..."; Load opens on Creative's slots,
   Left shows the campaign's (none), Right comes back, Enter loads the world with its depot. A
   campaign game greys a Creative save copied among its slots and refuses to load it. Captures
-  `creative`, `creative-load`.
+  `creative`, `creative-card`, `creative-load`.
 - `supply` (Sandbox): supply carts (`docs/supply-design.md`) with real keys and clicks.
   S and A walk to the spot at x = −20, drawn as its rope; the prompt offers a cart and E opens the
   panel, listing the carts the Ledger allows. A click adds a Coal cart for its price and the rope
@@ -233,12 +236,13 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   clicks. W walks up to the City Office: roped off, its prompt greyed, E refused with when it
   opens. Slag seen, the first contract posts and the rope comes down; E opens the notice (no
   id drawn) and a click takes it, the bonus counting down in plain words, the HUD and the
-  prompt showing it. I opens the office's crate: a click puts one Iron Plate in, a Shift-click
+  prompt showing it. F1 brings the guide back, its plate clear of the HUD's contract line, and puts
+  it away. I opens the office's crate: a click puts one Iron Plate in, a Shift-click
   all the pack holds; a golem hauling from a depot fills the rest within par. The reward and the
   bonus are two vouchers, nothing on the shelf; Tab, the Ledger, a click on a CLAIM-tagged plaque
   and a click on its pane's Voucher claim its card for no goods; E reopens the notice. The next contract posts and is taken, five delivered, saved to Slot 1,
   five more, loaded with two clicks: five again. Captures `contracts-roped`,
-  `contracts-office`, `contracts-notice`, `contracts-taken`, `contracts-reward`,
+  `contracts-office`, `contracts-notice`, `contracts-taken`, `contracts-guide`, `contracts-reward`,
   `contracts-next`.
 - `endless` (Sandbox): endless play (`docs/endless-design.md`) with real keys and clicks. Before
   the tower, the golem row reads the fixed cap ("/ 112 · the most the workshop holds") with no
@@ -273,14 +277,15 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   clicks: both as saved, and the Zeppelin flies 5 more to the same mast. Captures `docks-gate`,
   `docks-open`, `docks-quay`, `docks-zeppelin`.
 - `golem-sales` (Sandbox): selling golems (`docs/golem-sales-design.md`) with real keys. The office
-  open and a Scavenger built, the first golem order posts (Scavengers) and the HUD shows it. G
+  open and a Scavenger built, the first golem order posts (Scavengers) and the HUD shows it. F1
+  brings the guide back, its plate clear of the contract's line and the order's, and puts it away. G
   picks up a fresh Scavenger and W walks it to the office: the prompt offers the sale and E sells
   it, gone for good with the hands empty and the HUD counting one. E empty-handed opens the notice
   with the order (no id drawn). A Golem Foundry fed by a golem hauling Scrap from a kept-stocked
   depot builds and ships Scavengers, its prompt and I's Crate screen saying so, its golems never
   in the world; the order completes, a voucher paid, the next posted, and the running
   totals count the golems sold. Saved to Slot 1 mid-build, the Foundry demolished, loaded with
-  two clicks: the Foundry, its build and the order as saved. Captures `sales-office`,
+  two clicks: the Foundry, its build and the order as saved. Captures `sales-guide`, `sales-office`,
   `sales-notice`, `sales-foundry`, `sales-foundry-intake`.
 - `gamepad` (Sandbox): the pad (`docs/steam-deck-design.md` D4) with joypad events only. Every pad action has its joypad event and the keys stay. The left
   stick walks, no faster on a diagonal; A harvests at the Scrap cart; X picks a golem up and sets

@@ -68,8 +68,10 @@ namespace GolemFactory.UI
         /// <summary>
         /// The hover card's cost line: "30 Scrap + 10 Iron Plate", "Free", or, short of it,
         /// "30 Scrap + 10 Iron Plate  ·  short 4 Iron Plate" -- the number the player acts on.
+        /// It asks the wallet that building charges, so the Post's goods count and nothing is
+        /// short in Creative; the pack alone said "short" for a building that would go up.
         /// </summary>
-        public static string CostLine(IReadOnlyList<PunchCards.RecipeIngredient> cost, System.Func<string, int> stockOf, out bool affordable)
+        public static string CostLine(IReadOnlyList<PunchCards.RecipeIngredient> cost, PlayerWallet wallet, out bool affordable)
         {
             affordable = true;
             if (cost == null || cost.Count == 0)
@@ -77,18 +79,23 @@ namespace GolemFactory.UI
                 return "Free";
             }
 
+            string line = ConstructionCostPolicy.FormatCost(cost);
+            affordable = wallet != null && wallet.CanAfford(cost);
+            if (affordable)
+            {
+                return line;
+            }
+
             var shortParts = new List<string>();
             foreach (PunchCards.RecipeIngredient c in cost)
             {
-                int have = stockOf?.Invoke(c.itemType) ?? 0;
+                int have = wallet?.Quantity(c.itemType) ?? 0;
                 if (have < c.quantity)
                 {
                     shortParts.Add((c.quantity - have) + " " + ItemTiers.DisplayName(c.itemType));
                 }
             }
-            affordable = shortParts.Count == 0;
-            string line = ConstructionCostPolicy.FormatCost(cost);
-            return affordable ? line : line + "  ·  short " + string.Join(", ", shortParts);
+            return line + "  ·  short " + string.Join(", ", shortParts);
         }
 
         public const string DemolishName = "Demolish";

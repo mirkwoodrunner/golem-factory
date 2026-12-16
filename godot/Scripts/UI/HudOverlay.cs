@@ -11,9 +11,10 @@ namespace GolemFactory.Nodes
     /// (G8), replacing the spike's debug readout:
     /// <list type="bullet">
     ///   <item>top-left, the steam gauge (Coke left and how long it lasts at the current draw);</item>
-    ///   <item>top-centre, the alerts strip ("All golems running." or the worst stall);</item>
-    ///   <item>top-right, the Clock Tower panel (stage, demand table, starved alert);</item>
-    ///   <item>bottom-centre, the simulation control bar (tick, state, play/pause, speeds).</item>
+    ///   <item>top-centre, the simulation control bar (tick, state, play/pause, speeds);</item>
+    ///   <item>under it, the alerts strip ("All golems running." or the worst stall), as wide as
+    ///   its sentence needs;</item>
+    ///   <item>top-right, the Clock Tower panel (stage, demand table, starved alert).</item>
     /// </list>
     /// All of it hides while a full screen is open, as Unity's hideWhileOpen chrome did. Every
     /// line of text is a Core readout's; this node only places and colours it.
@@ -29,6 +30,10 @@ namespace GolemFactory.Nodes
         // SimulationControlBar was authored against a 1920x1080 reference; at the 1280x720
         // window everything in it is two thirds of its authored size.
         private const float BarScale = 1280f / 1920f;
+        private const float BarTop = 6f;
+        private const float BarHeight = 52f * BarScale;
+        private const float BarGearRoom = 18f; // the gear's half inside the bar's left end
+        private const float BarPadding = 8f;
 
         private WorldNode _world;
         private Control _root;
@@ -58,6 +63,32 @@ namespace GolemFactory.Nodes
 
         public string AlertsText => _alerts.Text;
 
+        // The strip is as wide as its sentence, between these. The widest stops short of the tower
+        // panel, and holds every sentence StallDiagnostics writes ("management" measures them).
+        private const float AlertsMinWidth = 340f;
+        private const float AlertsMaxWidth = 600f;
+        private const float AlertsPadding = 12f;
+        private const int AlertsFontSize = 13;
+
+        /// <summary>Whether <paramref name="sentence"/> shows whole on the strip at its widest; for a scenario.</summary>
+        public bool AlertFits(string sentence) => AlertsWidthFor(sentence) <= AlertsMaxWidth;
+
+        private float AlertsWidthFor(string sentence) =>
+            Mathf.Ceil(_alerts.GetThemeFont("font").GetStringSize(sentence, HorizontalAlignment.Left, -1f, AlertsFontSize).X)
+            + 2f * AlertsPadding;
+
+        private void ShowAlert(string sentence)
+        {
+            if (_alerts.Text == sentence)
+            {
+                return;
+            }
+            _alerts.Text = sentence;
+            float half = Mathf.Ceil(Mathf.Clamp(AlertsWidthFor(sentence), AlertsMinWidth, AlertsMaxWidth) / 2f);
+            AlertsStrip.OffsetLeft = -half;
+            AlertsStrip.OffsetRight = half;
+        }
+
         /// <summary>The alert strip: a click on it looks at the next stopped golem.</summary>
         public Control AlertsStrip { get; private set; }
 
@@ -75,11 +106,15 @@ namespace GolemFactory.Nodes
         public string TickText => _tick.Text;
         public Button PlayPauseButton => _playPause;
         public Button SpeedButton(int i) => _speeds[i];
+
+        /// <summary>The clock bar's plate, which holds every one of its buttons; for a scenario.</summary>
+        public Control ControlBar { get; private set; }
         public bool Showing => _root.Visible;
 
         public const string CreativeHeadline = "Creative world";
         public const string CreativeNote = "Every card and building is yours, and nothing costs a thing. Your pack refills itself. No guide, no Clock Tower.";
 
+        private Control _tower;
         private Control _contract;
         private Label _contractText;
         private Control _order;
@@ -87,6 +122,16 @@ namespace GolemFactory.Nodes
         private float _orderTop;
         private Control _region;
         private Label _regionText;
+
+        /// <summary>The top-right column's plates, top to bottom, shown or not; for scenarios.</summary>
+        public Control[] Column => new[] { _tower, _contract, _order };
+
+        /// <summary>
+        /// How far down the guide's plate docks: under the last of the column's plates that shows.
+        /// It's drawn on a layer above this one, so at one fixed height it covered the contract's
+        /// and the golem order's lines.
+        /// </summary>
+        public float GuideTop => (_order.Visible ? _order : _contract.Visible ? _contract : _tower).OffsetBottom + 10f;
 
         /// <summary>The HUD's region plate as drawn, empty outside the Docks; for scenarios.</summary>
         public string RegionLine => _region != null && _region.Visible ? _regionText.Text : "";
@@ -110,11 +155,12 @@ namespace GolemFactory.Nodes
             _root = Ugui.Fill(new Control { Name = "Hud", MouseFilter = Control.MouseFilterEnum.Ignore });
             AddChild(_root);
 
-            // Alerts strip.
+            // Alerts strip, under the clock bar, where there is room on both sides for a long
+            // sentence: beside the steam gauge it was cut off before the cause.
             Panel strip = Ugui.Place(Ugui.Image("AlertsStrip", Ugui.NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10), new Color(0f, 0f, 0f, 0.55f)),
-                0.5f, 1f, 0.5f, 1f, 0f, -6f, 340f, 26f, 0.5f, 1f);
+                0.5f, 1f, 0.5f, 1f, 0f, -46f, AlertsMinWidth, 26f, 0.5f, 1f);
             _root.AddChild(strip);
-            _alerts = Ugui.Fill(Ugui.Text("Text", "All golems running.", 13, Colors.White, align: 2));
+            _alerts = Ugui.Fill(Ugui.Text("Text", "All golems running.", AlertsFontSize, Colors.White, align: 2));
             strip.AddChild(_alerts);
             // A click glides the camera to the next stopped golem (docs/game-feel-design.md §2).
             strip.MouseFilter = Control.MouseFilterEnum.Stop;
@@ -151,14 +197,14 @@ namespace GolemFactory.Nodes
             gauge.AddChild(_gauge);
 
             // Clock Tower panel.
-            ColorRect tower = Ugui.Place(Ugui.Rect("ClockTowerPanel", Plate), 1f, 1f, 1f, 1f, -12f, -10f, 320f, 148f, 1f, 1f);
-            _root.AddChild(tower);
+            _tower = Ugui.Place(Ugui.Rect("ClockTowerPanel", Plate), 1f, 1f, 1f, 1f, -12f, -10f, 320f, 148f, 1f, 1f);
+            _root.AddChild(_tower);
             _headline = TopLeft(Ugui.Place(Ugui.Text("Headline", "", 17, Amber), 0f, 0.8f, 1f, 0.98f, 0f, 0f, -16f, 0f));
             _demand = TopLeft(Ugui.Place(Ugui.Text("DemandTable", "", 14, Amber), 0f, 0.26f, 1f, 0.78f, 0f, 0f, -16f, 0f));
             _starved = TopLeft(Ugui.Place(Ugui.Text("Alert", "", 14, Coral), 0f, 0.02f, 1f, 0.24f, 0f, 0f, -16f, 0f));
-            tower.AddChild(_headline);
-            tower.AddChild(_demand);
-            tower.AddChild(_starved);
+            _tower.AddChild(_headline);
+            _tower.AddChild(_demand);
+            _tower.AddChild(_starved);
 
             // The contract under it (docs/contracts-design.md §5), shown while one is up. Plain
             // ink: a contract is never an alarm.
@@ -177,7 +223,7 @@ namespace GolemFactory.Nodes
             _order.AddChild(_orderText);
 
             // The region's name while the player stands in the Docks (docs/region-design.md §5),
-            // top centre under the clock bar, clear of the alerts strip and the right-hand panels.
+            // top centre under the alerts strip, clear of the right-hand panels.
             _region = Ugui.Place(Ugui.Rect("RegionPlate", Plate), 0.5f, 1f, 0.5f, 1f, 0f, -80f, 380f, 28f, 0.5f, 1f);
             _root.AddChild(_region);
             _regionText = Ugui.Place(Ugui.Text("RegionText", "", 15, Amber), 0f, 0f, 1f, 1f, 0f, 0f, 0f, 0f);
@@ -200,22 +246,22 @@ namespace GolemFactory.Nodes
         private void BuildControlBar()
         {
             ColorRect bar = Ugui.Place(Ugui.Rect("SimControlBar", new Color(0.16f, 0.11f, 0.07f, 0.96f)),
-                // Top centre, under the alerts strip (G10): the bottom edge belongs to the build
-                // bar since it went horizontal.
-                0.5f, 1f, 0.5f, 1f, 0f, -38f, 560f * BarScale, 52f * BarScale, 0.5f, 1f);
+                // Top centre (G10): the bottom edge belongs to the build bar since it went
+                // horizontal. Its width is set below, from what it holds.
+                0.5f, 1f, 0.5f, 1f, 0f, -BarTop, 0f, BarHeight, 0.5f, 1f);
             bar.MouseFilter = Control.MouseFilterEnum.Stop;
             _root.AddChild(bar);
+            ControlBar = bar;
 
             // The clock's gear, geared into the bar's left end (clockwork_gear.gdshader): it turns
             // a notch a tick, faster at 2x and 4x, and stands still while the factory is paused.
-            _clockGear = Ugui.Place(ShaderRect.Gear("ClockGear", ClockGearSize, 8, ClockGearBody, ClockGearLight, ClockGearShade),
-                0.5f, 1f, 0.5f, 1f, -280f * BarScale - ClockGearSize / 2f + 4f, -38f - 26f * BarScale, ClockGearSize, ClockGearSize, 0.5f, 0.5f);
+            _clockGear = ShaderRect.Gear("ClockGear", ClockGearSize, 8, ClockGearBody, ClockGearLight, ClockGearShade);
             _root.AddChild(_clockGear);
             var row = Ugui.Fill(new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Pass });
             row.AddThemeConstantOverride("separation", (int)(8 * BarScale));
             bar.AddChild(row);
 
-            _tick = BarLabel("TickLabel", 130f);
+            _tick = BarLabel("TickLabel", 150f); // room for "TICK 1,234,567"
             _state = BarLabel("StateLabel", 130f);
             row.AddChild(_tick);
             row.AddChild(_state);
@@ -230,6 +276,16 @@ namespace GolemFactory.Nodes
                 _speeds[i] = speed;
                 row.AddChild(speed);
             }
+
+            // As wide as its contents, so a button can't hang off its end: a fixed width was 22 px
+            // short of them.
+            float content = row.GetCombinedMinimumSize().X;
+            row.OffsetLeft = BarGearRoom;
+            row.OffsetRight = -BarPadding;
+            float half = Mathf.Ceil((content + BarGearRoom + BarPadding) / 2f);
+            bar.OffsetLeft = -half;
+            bar.OffsetRight = half;
+            Ugui.Place(_clockGear, 0.5f, 1f, 0.5f, 1f, -half + 4f, -BarTop - BarHeight / 2f, ClockGearSize, ClockGearSize, 0.5f, 0.5f);
         }
 
         private static Label BarLabel(string name, float width)
@@ -315,7 +371,7 @@ namespace GolemFactory.Nodes
                 _speeds[i].SelfModulate = i == active ? new Color(0.95f, 0.62f, 0.20f) : new Color(0.38f, 0.28f, 0.19f);
             }
 
-            _alerts.Text = _world.Sandbox.Alerts?.Text ?? "";
+            ShowAlert(_world.Sandbox.Alerts?.Text ?? "");
             Player.CameraDirector camera = _world.Sandbox.Camera;
             _banner.Visible = camera.TowerPhase != Player.TowerEventPhase.None && camera.TowerRevealed;
             if (_banner.Visible)

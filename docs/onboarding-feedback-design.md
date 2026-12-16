@@ -376,7 +376,8 @@ none waiting, "All golems running." as today (the ported tests keep passing). It
 event from a golem the roster doesn't know, as every stall counted before. Its red line names the
 golem and the place in player text, `StallDiagnostics.Describe(golem, stall, tiles)` through
 `AlertsStrip.Names` (wired by `SandboxWorld`); without names wired, the ported id sentences are
-unchanged.
+unchanged. The strip sits under the clock bar and widens to its sentence (340 to 600 px): at a fixed
+340 it cut off the cause (2026-12-15).
 
 ### 3.7 Failure states
 

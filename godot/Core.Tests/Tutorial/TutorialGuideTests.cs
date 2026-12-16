@@ -926,6 +926,33 @@ namespace GolemFactory.Tests.Tutorial
             Assert.IsNull(world.Tutorial.TargetCell, "enough Coal: the claim is in Management");
         }
 
+        // The station charges the pack and the Post (docs/crates-design.md §4.4). The guide counted
+        // the pack alone, and read "Lens  0 / 8" for a Zeppelin the station would have built.
+        [Test]
+        public void APrice_IsCountedFromThePackAndThePost()
+        {
+            SandboxWorld world = Compose();
+            GoTo(world, "zeppelin");
+            List<RecipeIngredient> cost = world.Definitions.Chassis["ZeppelinFreightLoader"].cost;
+            string Counted(System.Func<RecipeIngredient, int> have) =>
+                string.Join("  ·  ", cost.Select(c => $"{ItemTiers.DisplayName(c.itemType)}  {have(c)} / {c.quantity}"));
+            Assert.AreEqual(Counted(_ => 0), world.Tutorial.Progress);
+
+            foreach (RecipeIngredient c in cost)
+            {
+                Give(world, c.itemType, 1);
+                world.Buffers.Deposit(SandboxWorld.PostBufferId, c.itemType, 1);
+            }
+            Assert.AreEqual(Counted(_ => 2), world.Tutorial.Progress, "one in each");
+
+            foreach (RecipeIngredient c in cost)
+            {
+                world.Buffers.Deposit(SandboxWorld.PostBufferId, c.itemType, c.quantity);
+            }
+            Assert.AreEqual(Counted(c => c.quantity), world.Tutorial.Progress, "enough, and never past the price");
+            Assert.IsTrue(world.Wallet.CanAfford(cost), "which is when the station builds it");
+        }
+
         [Test]
         public void ProgramTheCoker_PointsAtTheNewPresser_EvenIfTheFirstWasProgrammedDifferently()
         {

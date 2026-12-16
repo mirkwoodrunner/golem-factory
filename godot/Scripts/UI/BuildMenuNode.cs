@@ -11,7 +11,7 @@ namespace GolemFactory.Nodes
     /// The build menu: an iron bar along the bottom of the screen, one brass tile per placeable
     /// and the wrecking bar's Demolish tile last. Horizontal since G10 (from playtest: "Can you
     /// make the menu horizontal instead of vertical?"); the simulation bar that used to sit at the
-    /// bottom centre moved to the top, under the alerts strip.
+    /// bottom centre moved to the top, above the alerts strip.
     ///
     /// <para>
     /// <b>Compact since G10</b> (from playtest: "the side bar for building is big. Could you make
@@ -432,7 +432,7 @@ namespace GolemFactory.Nodes
 
         /// <summary>
         /// Refreshed every frame while a row is hovered, so the cost turns from red to amber the
-        /// moment the stockpile covers it -- not only when the mouse moves.
+        /// moment the pack and the Post cover it -- not only when the mouse moves.
         /// </summary>
         private void RefreshHoverCard()
         {
@@ -468,8 +468,7 @@ namespace GolemFactory.Nodes
                 }
                 _cardName.Text = $"{BuildMenuLabels.NameFor(entry.Key)}   [{key}]";
                 _cardText.Text = BuildMenuLabels.DescriptionFor(entry.Key);
-                _cardCost.Text = BuildMenuLabels.CostLine(
-                    entry.Prefab.Cost, item => _world.Buffers.GetQuantity(_world.StockpileBufferId, item), out bool affordable);
+                _cardCost.Text = BuildMenuLabels.CostLine(entry.Prefab.Cost, _world.Wallet, out bool affordable);
                 _cardCost.AddThemeColorOverride("font_color", affordable ? AffordColor : ShortColor);
             }
 

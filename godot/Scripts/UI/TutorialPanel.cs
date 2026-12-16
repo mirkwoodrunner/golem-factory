@@ -7,8 +7,8 @@ namespace GolemFactory.Nodes
 {
     /// <summary>
     /// Draws Core's <see cref="TutorialGuide"/> (G10): the current step in a plate under the
-    /// Clock Tower panel, a bobbing arrow over the thing to use next, and a pulsing outline on
-    /// the build-menu row a step needs. Skip guide puts it away; F1 brings it back.
+    /// HUD's top-right column, a bobbing arrow over the thing to use next, and a pulsing outline
+    /// on the build-menu row a step needs. Skip guide puts it away; F1 brings it back.
     ///
     /// <para>
     /// Layer 40 -- above every full screen -- because one step happens INSIDE the Workbench and
@@ -40,6 +40,7 @@ namespace GolemFactory.Nodes
         private Panel _rowHighlight;
         private Panel _spot;
         private TextureRect _spotFacing;
+        private HudOverlay _hud;
         private BuildMenuNode _menu;
         private WorkbenchScreen _workbench;
         private CrateScreen _crateScreen;
@@ -47,6 +48,7 @@ namespace GolemFactory.Nodes
         private int _renderedKeys = -1;
         private TutorialStep _renderedStep;
         private bool _docked;
+        private float _dockTop;
         private float _time;
 
         private TutorialGuide Guide => _world?.Sandbox?.Tutorial;
@@ -75,6 +77,7 @@ namespace GolemFactory.Nodes
             // already up when the plate docks, or the plate sat over the Workbench's vault for a frame.
             ProcessPriority = 1;
             _world = WorldNode.Find(this);
+            _hud = GetTree().Root.FindChild("Hud", true, false) as HudOverlay;
 
             var root = Ugui.Fill(new Control { Name = "Root", MouseFilter = Control.MouseFilterEnum.Ignore });
             AddChild(root);
@@ -203,7 +206,7 @@ namespace GolemFactory.Nodes
         }
 
         /// <summary>
-        /// Top right under the Clock Tower panel -- or, during the step that happens in the
+        /// Top right under the HUD's column -- or, during the step that happens in the
         /// Workbench, in the Blueprint Viewport's empty lower half, under the step sockets and
         /// clear of the lever, the vault and the tape (docked bottom right, it covered the
         /// ENGAGE lever, caught in the frames).
@@ -211,6 +214,7 @@ namespace GolemFactory.Nodes
         private void Dock(bool inWorkbench)
         {
             _docked = inWorkbench;
+            _dockTop = _hud.GuideTop;
             Rect2 rack = inWorkbench && _workbench?.RackArea != null ? _workbench.RackArea.GetGlobalRect() : default;
             if (rack.Size.X > 0f)
             {
@@ -223,7 +227,7 @@ namespace GolemFactory.Nodes
             else
             {
                 _plateWidth = PlateWidth;
-                Ugui.Place(_plate, 1f, 1f, 1f, 1f, -12f, -168f, PlateWidth, PlateHeight, 1f, 1f);
+                Ugui.Place(_plate, 1f, 1f, 1f, 1f, -12f, -_dockTop, PlateWidth, PlateHeight, 1f, 1f);
             }
         }
 
@@ -283,7 +287,9 @@ namespace GolemFactory.Nodes
                 return;
             }
 
-            if (inWorkbench != _docked)
+            // The HUD's column is this frame's already (ProcessPriority): the plate moves as a
+            // contract's or a golem order's line comes or goes, never over one.
+            if (inWorkbench != _docked || _hud.GuideTop != _dockTop)
             {
                 Dock(inWorkbench);
                 _fitted = false;

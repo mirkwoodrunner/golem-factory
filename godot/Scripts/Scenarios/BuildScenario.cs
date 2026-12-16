@@ -8,6 +8,7 @@ using GolemFactory.Economy;
 using GolemFactory.Data;
 using GolemFactory.PunchCards;
 using GolemFactory.Steam;
+using GolemFactory.UI;
 using GolemFactory.World;
 using CoreVector2Int = GolemFactory.Compat.Vector2Int;
 
@@ -182,6 +183,26 @@ namespace GolemFactory.Nodes.Scenarios
                 return over == null ? null : $"layer {((CanvasLayer)over).Layer} ({over.Name}) draws over the card's {cardLayer}";
             });
             Do("capture the build menu", () => { ScenarioCapture.Shot(_viewport, "screen-build-menu"); return null; });
+            PlaceableEntry boiler = _world.Placeables.Single(p => p.Key == "BoilerPrefab");
+            Do("a Boiler's price in the Pneumatic Post, none of it in the pack", () =>
+            {
+                foreach (RecipeIngredient c in boiler.Prefab.Cost)
+                {
+                    _world.Buffers.TryWithdraw(_world.StockpileBufferId, c.itemType, _funded[c.itemType]);
+                    _world.Buffers.Deposit(SandboxWorld.PostBufferId, c.itemType, c.quantity);
+                }
+                return null;
+            });
+            Do("the card counts the Post, as building does", () =>
+            {
+                string cost = _menu.HoverCardCost;
+                foreach (RecipeIngredient c in boiler.Prefab.Cost)
+                {
+                    _world.Buffers.TryWithdraw(SandboxWorld.PostBufferId, c.itemType, c.quantity);
+                    _world.Buffers.Deposit(_world.StockpileBufferId, c.itemType, _funded[c.itemType]);
+                }
+                return cost == ConstructionCostPolicy.FormatCost(boiler.Prefab.Cost) ? null : $"card cost '{cost}'";
+            });
             Do("press 1", () => { PressKey(Key.Key1); return null; });
             Do("1 picked up the first placeable", () =>
                 _world.Build.ActivePrefab == _world.Placeables[0].Prefab ? null : $"holding {_world.Build.ActivePrefab?.name ?? "nothing"}");

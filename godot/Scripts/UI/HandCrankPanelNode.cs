@@ -14,8 +14,8 @@ namespace GolemFactory.Nodes
     /// "HAND-CRANK BENCH   R1 Coking" / "1 Coal → 1 Coke" / "[█████░░░░░] 50%" / the hint or
     /// the shortfall -- the text is Core's HandCrankReadout.Format, unchanged. Hold [E] to turn
     /// the handle; [R] cycles the recipe. Bottom-centre, 430x96, 74px up, the dark HUD plate
-    /// and amber text Unity's authoring pass gave it; the text turns coral when the stockpile
-    /// cannot cover the recipe.
+    /// and amber text Unity's authoring pass gave it; the text turns coral when the pack and
+    /// the Post cannot cover the recipe.
     /// </para>
     /// </summary>
     public partial class HandCrankPanelNode : CanvasLayer
@@ -74,13 +74,10 @@ namespace GolemFactory.Nodes
                 progressPercent: HandCrankReadout.ProgressPercent(bench.ProgressTicks, bench.RequiredTicks),
                 remainingSeconds: HandCrankReadout.RemainingSeconds(bench.ProgressTicks, bench.RequiredTicks, NominalTicksPerSecond),
                 canAfford: canAfford,
-                shortfallLabel: canAfford ? string.Empty : HandCrankReadout.ShortfallLabel(recipe, StockOf),
+                shortfallLabel: canAfford ? string.Empty : HandCrankReadout.ShortfallLabel(recipe, bench.StockOf),
                 isCranking: bench.IsCranking,
                 recipeCount: bench.CrankableRecipes.Count);
         }
-
-        private int StockOf(string itemType) =>
-            _world.Buffers.GetQuantity(_world.Sandbox.StockpileBufferId, itemType);
 
         private void Place()
         {

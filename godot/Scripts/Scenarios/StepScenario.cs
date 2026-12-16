@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using GolemFactory.Menus;
 
@@ -141,6 +142,24 @@ namespace GolemFactory.Nodes.Scenarios
             double until = -1;
             Do("wait " + seconds + " s", () => { until = seconds; return null; });
             Until("waited " + seconds + " s", seconds + 1, () => (until -= 1.0 / 60.0) <= 0 ? null : "waiting");
+        }
+
+        /// <summary>
+        /// Null when the guide is up and clear of the HUD's top-right column, else what it covers.
+        /// Its plate is on a layer above the HUD's, so a line under it still has the right text
+        /// and can't be read.
+        /// </summary>
+        protected string GuideOverColumn()
+        {
+            var hud = Tree.Root.FindChild("Hud", true, false) as HudOverlay;
+            var guide = Tree.Root.FindChild("Tutorial", true, false) as TutorialPanel;
+            if (!guide.Plate.IsVisibleInTree())
+            {
+                return "the guide isn't up";
+            }
+            Rect2 plate = guide.Plate.GetGlobalRect();
+            Control under = hud.Column.FirstOrDefault(c => c.IsVisibleInTree() && c.GetGlobalRect().Intersects(plate));
+            return under == null ? null : $"the guide {plate} covers {under.Name} {under.GetGlobalRect()}";
         }
 
         // --- Input ------------------------------------------------------------------------------

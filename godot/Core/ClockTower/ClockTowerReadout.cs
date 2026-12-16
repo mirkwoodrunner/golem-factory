@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using GolemFactory.Economy;
 
 namespace GolemFactory.ClockTower
 {
@@ -164,12 +165,12 @@ namespace GolemFactory.ClockTower
         }
 
         /// <summary>
-        /// One demand row: <c>FrameSection  6 / 4  x0.66</c>. Required, then Delivered, then this
-        /// line's own multiplier.
+        /// One demand row: <c>Frame Section  6 / 4  x0.66</c>. Required, then Delivered, then this
+        /// line's own multiplier. The good by the player's name for it, never its id.
         /// </summary>
         public static string FormatDemandRow(ClockTowerDemandReading demand)
         {
-            string item = string.IsNullOrEmpty(demand.ItemType) ? "goods" : demand.ItemType;
+            string item = string.IsNullOrEmpty(demand.ItemType) ? "goods" : ItemTiers.DisplayName(demand.ItemType);
 
             return item +
                    "  " + demand.RequiredPerMinute.ToString(CultureInfo.InvariantCulture) +
@@ -216,7 +217,7 @@ namespace GolemFactory.ClockTower
 
         public static string FormatStarvedAlert(string itemType, int deficitPerMinute, string siteName = "Clock Tower")
         {
-            string item = string.IsNullOrEmpty(itemType) ? "goods" : itemType;
+            string item = string.IsNullOrEmpty(itemType) ? "goods" : ItemTiers.DisplayName(itemType);
 
             string text = "[!] " + siteName + " starved of " + item;
             if (deficitPerMinute > 0)

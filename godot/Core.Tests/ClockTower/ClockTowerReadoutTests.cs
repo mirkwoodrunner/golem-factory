@@ -49,7 +49,7 @@ namespace GolemFactory.Tests.EditMode
             string row = ClockTowerReadout.FormatDemandRow(
                 Row(ItemType.FrameSection, 6, 18, 3000));
 
-            Assert.AreEqual("FrameSection  6 / 18  x3.00", row);
+            Assert.AreEqual("Frame Section  6 / 18  x3.00", row);
         }
 
         [Test]
@@ -65,8 +65,8 @@ namespace GolemFactory.Tests.EditMode
 
             Assert.AreEqual(3, lines.Length);
             Assert.AreEqual(ClockTowerReadout.DemandHeader, lines[0]);
-            StringAssert.StartsWith("GreatCog", lines[1]);
-            StringAssert.StartsWith("FrameSection", lines[2]);
+            StringAssert.StartsWith("Great Cog  ", lines[1]);
+            StringAssert.StartsWith("Frame Section  ", lines[2]);
         }
 
         [Test]
@@ -104,7 +104,8 @@ namespace GolemFactory.Tests.EditMode
             string alert = ClockTowerReadout.FormatStarvedAlert(ItemType.GreatCog, 3);
 
             StringAssert.StartsWith("[!] ", alert);
-            StringAssert.Contains(ItemType.GreatCog, alert);
+            StringAssert.Contains("starved of Great Cog - ", alert);
+            StringAssert.DoesNotContain(ItemType.GreatCog, alert, "an id is never player text");
             StringAssert.Contains("3/min", alert);
             StringAssert.Contains("frozen", alert);
         }

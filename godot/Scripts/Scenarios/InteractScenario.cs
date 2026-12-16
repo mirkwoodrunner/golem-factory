@@ -19,7 +19,8 @@ namespace GolemFactory.Nodes.Scenarios
     /// <list type="number">
     ///   <item>At the starting Scrap cart: the ring and the "[E] ..." caption show; E harvests one
     ///   Scrap and a "+1 Scrap" popup rises. (Adding a cart is the supply scenario's.)</item>
-    ///   <item>At the starter bench: the Hand-Crank panel shows its readout; holding E cranks.</item>
+    ///   <item>At the starter bench: the Hand-Crank panel shows its readout; holding E cranks. With
+    ///   one of the two goods a recipe takes in the Pneumatic Post, it asks for one more.</item>
     ///   <item>At the starter station: E opens "Construct Golem" with a row per chassis; clicking
     ///   the Scavenger's row builds one and closes the panel; Escape would close it too.</item>
     ///   <item>G picks the new golem up and G puts it down again.</item>
@@ -166,6 +167,31 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 _log.Add("bench: panel '" + _crank.Text.Split('\n')[0] + "', hold E cranks");
                 return null;
+            });
+
+            // The crank spends the Post's goods after the pack's, so the panel asks for the rest only.
+            RecipeIngredient Input() => _world.StarterBench.SelectedRecipe.inputs[0];
+            for (int i = 0; i < _world.StarterBench.CrankableRecipes.Count; i++)
+            {
+                Do("R until a recipe takes two of a good", () =>
+                {
+                    if (Input().quantity < 2)
+                    {
+                        Tap(Key.R);
+                    }
+                    return null;
+                });
+            }
+            Do("one of the two in the Pneumatic Post", () =>
+            {
+                _world.Buffers.Deposit(SandboxWorld.PostBufferId, Input().itemType, 1);
+                return Input().quantity == 2 && _world.Buffers.GetQuantity(_world.StockpileBufferId, Input().itemType) == 0
+                    ? null : $"{Input().quantity} {Input().itemType}, some of it in the pack";
+            });
+            Do("the panel asks for one more", () =>
+            {
+                _world.Buffers.TryWithdraw(SandboxWorld.PostBufferId, Input().itemType);
+                return _crank.Text.Contains("need 1 more " + ItemTiers.DisplayName(Input().itemType)) ? null : $"panel reads '{_crank.Text}'";
             });
         }
 

@@ -133,8 +133,9 @@ sprites are `ManagementScreen`'s, so the screens read as the same family: `Heade
 | Pack screen: `Hint` | `0.5, 0.5, 0.5, 0.5,  0, -272,  380, 18,  0.5, 1` | "Stand at a crate and press I to fill it from here." |
 
 The crate screen sits left of centre on purpose: the guide's plate docks at the top right
-(`TutorialPanel.Dock(false)`: x 928–1268, y 168–346), and the panels end at x 916, so a guide step
-done inside this screen (`TutorialStep.Crate`) is readable without a second dock.
+(`TutorialPanel.Dock(false)`: x 928–1268, from y 168, or lower under a contract's or golem order's
+line), and the panels end at x 916, so a guide step done inside this screen (`TutorialStep.Crate`) is
+readable without a second dock.
 
 ### 4.2 Inside a panel (380 × 520)
 

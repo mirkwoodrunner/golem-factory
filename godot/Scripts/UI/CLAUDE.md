@@ -2,6 +2,13 @@ Folder rules for full screens and UI layout. The root `CLAUDE.md` has the projec
 Paths here are relative to `godot/` unless they say otherwise. The screens' Core side
 (`ScreenCoordinator`, `CrateScreenReadout`) is in `Core/UI/`.
 
+# The HUD's top-right column
+
+The tower's panel, the contract's line, the golem order's, then the guide's plate, which is on a
+layer above the HUD's and docks at `HudOverlay.GuideTop`. A plate added to the column joins
+`HudOverlay.Column` and `GuideTop`, or the guide covers it. A scenario that checks one brings the
+guide back first and asks `StepScenario.GuideOverColumn`: a covered line still has the right text.
+
 # Screens and the player's hands
 
 **The player's hands are Core's `PlayerInteractor`** (`SandboxWorld.Interactor`). `PlayerNode`

@@ -23,7 +23,8 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>W walks up to the City Office in the town square: roped off, its prompt greyed, E
     ///   refused with when it opens.</item>
     ///   <item>The factory smelts (Slag seen): the first contract posts, the rope comes down, and E
-    ///   opens the notice; a click takes it, its bonus timer running in plain ink.</item>
+    ///   opens the notice; a click takes it, its bonus timer running in plain ink. F1's guide
+    ///   hangs clear of the HUD's line for it.</item>
     ///   <item>I opens the office's crate: a click puts one Iron Plate in, a Shift-click all the
     ///   pack holds; the rest comes from a golem hauling from a depot and pushing into the office.</item>
     ///   <item>Done within par: the reward and the bonus are two vouchers (2026-11-19); Tab, the
@@ -186,6 +187,13 @@ namespace GolemFactory.Nodes.Scenarios
                 ScenarioCapture.Shot(Runner.GetViewport(), "contracts-taken");
                 return null;
             });
+            Do("F1 for the guide", () => { Tap(Key.F1); return null; });
+            Do("it hangs clear of the contract's line", () =>
+            {
+                ScenarioCapture.Shot(Runner.GetViewport(), "contracts-guide");
+                return GuideOverColumn();
+            });
+            Do("F1 puts it away", () => { Tap(Key.F1); return null; });
         }
 
         // --- 3. By hand ---------------------------------------------------------------------------

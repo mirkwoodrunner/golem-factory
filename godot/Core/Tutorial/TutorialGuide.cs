@@ -641,7 +641,9 @@ namespace GolemFactory.Tutorial
 
         // --- The steps --------------------------------------------------------------------------
 
-        private int Stock(string item) => _world.Buffers.GetQuantity(_world.StockpileBufferId, item);
+        // What the player can spend: the pack and the Post, as every price is paid. The pack alone
+        // read "Lens  0 / 8" for a Zeppelin the Post would pay for.
+        private int Stock(string item) => _world.Wallet.Quantity(item);
 
         private string Count(string item, int goal) =>
             $"{ItemTiers.DisplayName(item)}  {Math.Min(Stock(item), goal)} / {goal}";

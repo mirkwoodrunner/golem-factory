@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using Godot;
+using GolemFactory.Data;
 using GolemFactory.Economy;
 using GolemFactory.Menus;
 using GolemFactory.Save;
@@ -17,7 +18,8 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>The title offers Creative; the keys reach it and Enter starts a Creative world:
     ///   no guide, the HUD says what world it is, the pack is full of every good, and every card
     ///   and chassis is on the Workbench.</item>
-    ///   <item>A depot placed with the build keys and a click costs nothing.</item>
+    ///   <item>The dearest building's card calls nothing short, and a depot placed with the build
+    ///   keys and a click costs nothing.</item>
     ///   <item>The Save / Load tab is Creative's own: a save lands in Creative's slots, never the
     ///   campaign's. Quit to title autosaves there too.</item>
     ///   <item>The title's Continue names the Creative world; Load opens on Creative's slots,
@@ -35,6 +37,7 @@ namespace GolemFactory.Nodes.Scenarios
         private ManagementScreen Management => Tree.Root.FindChild("Management", true, false) as ManagementScreen;
         private HudOverlay Hud => Tree.Root.FindChild("Hud", true, false) as HudOverlay;
         private TutorialPanel Guide => Tree.Root.FindChild("Tutorial", true, false) as TutorialPanel;
+        private BuildMenuNode Menu => Tree.Root.FindChild("BuildMenu", true, false) as BuildMenuNode;
 
         private CoreVector2Int _depot;
         private int _scrap;
@@ -115,6 +118,21 @@ namespace GolemFactory.Nodes.Scenarios
 
         private void PlanBuild()
         {
+            // A price above what the pack can hold read "short" for a building that's free.
+            PlaceableEntry dearest = null;
+            Do("point at the dearest building", () =>
+            {
+                dearest = Sandbox.Placeables.OrderByDescending(MostOfOneGood).First();
+                PointAt(Menu.Rows.Single(r => r.prefab == dearest.Prefab).row);
+                return MostOfOneGood(dearest) > Sandbox.Wallet.PackCapacity ? null : "no price is above the pack's cap";
+            });
+            Do("its card calls nothing short", () =>
+            {
+                ScenarioCapture.Shot(Runner.GetViewport(), "creative-card");
+                return Menu.HoverCard.Visible && Menu.HoverCardCost == ConstructionCostPolicy.FormatCost(dearest.Prefab.Cost)
+                    ? null : $"card up {Menu.HoverCard.Visible}, '{Menu.HoverCardCost}'";
+            });
+            Do("off the menu", () => { ParkPointer(); return null; });
             Do("1 for a depot", () =>
             {
                 _scrap = Sandbox.Wallet.Quantity(ItemType.Scrap);
@@ -147,6 +165,9 @@ namespace GolemFactory.Nodes.Scenarios
                 return null;
             });
         }
+
+        private static int MostOfOneGood(PlaceableEntry entry) =>
+            entry.Prefab.Cost.Select(c => c.quantity).DefaultIfEmpty(0).Max();
 
         // --- 3. Creative's own slots -----------------------------------------------------------
 

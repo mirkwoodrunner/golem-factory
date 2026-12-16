@@ -109,6 +109,22 @@ namespace GolemFactory.Tests.EditMode
         }
 
         [Test]
+        public void TheBench_AsksOnlyForWhatThePackAndThePostLack()
+        {
+            SandboxWorld world = Compose();
+            HandCrankBench bench = world.StarterBench;
+            RecipeDefinition gears = bench.CrankableRecipes.First(r => r.inputs[0].quantity == 2);
+            string good = gears.inputs[0].itemType;
+            Assert.AreEqual("need 2 more " + ItemTiers.DisplayName(good), HandCrankReadout.ShortfallLabel(gears, bench.StockOf));
+
+            world.Buffers.Deposit(SandboxWorld.PostBufferId, good, 1);
+            Assert.AreEqual("need 1 more " + ItemTiers.DisplayName(good), HandCrankReadout.ShortfallLabel(gears, bench.StockOf));
+
+            Give(world, good, 1);
+            Assert.AreEqual("", HandCrankReadout.ShortfallLabel(gears, bench.StockOf), "one from each");
+        }
+
+        [Test]
         public void Refunds_GoIntoThePackOnly_NeverThePost()
         {
             // crates-design §11 (user, 2026-10-18): a refund is the pack's alone, as before the

@@ -114,6 +114,15 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
   now reads a `FilteredBufferEndpoint` as `BufferEmpty`, so both crates say "no input in
   Crate(3,4)".
 
+- **The guide's plate covered the contract and golem order lines: closed 2026-12-15.** It docked at a fixed height, over
+  both lines and on a higher layer, so from chapter 5 neither could be read while the guide was open. It now docks
+  under whichever of them shows (`HudOverlay.GuideTop`). `contracts` and `golem-sales` had missed it: both put the guide
+  away first, and checked the lines' text, not that they could be seen. They now bring it back and check.
+- **Three places counted only the pack toward a price: closed 2026-12-15.** Building, the bench and the station charge the
+  pack and the Pneumatic Post. The build menu's card, the bench's "need 2 more" and the guide's counts read the pack
+  alone, so the card said "short 30 Scrap, 10 Iron Plate" for a Boiler that then went up, paid from the Post. In
+  Creative the card called a free Freight Mast short, since its 120 Iron Plate is more than a pack holds. All three
+  now ask the wallet (`build`, `creative`, `interact` and the Core tests).
 - **UI scale can't go above 1 on a 1280 x 720 or 1280 x 800 screen.** Every screen is laid out in
   fixed pixels for a 1280 x 720 canvas, so the scale is capped where it would cut a screen off
   (`menus-design.md` §4, call 6). Bigger text on the Steam Deck (`steam-deck-design.md` D3) needs

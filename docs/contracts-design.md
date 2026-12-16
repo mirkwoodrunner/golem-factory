@@ -279,7 +279,8 @@ stage times are unchanged: their tests fed delivery and fresh production at the 
 - **Saves:** the par is saved as ticks elapsed, not a start tick, since a load starts the
   clock's count again.
 - **What the player sees:** the prompt follows the game's form, `City Office  -  City Watch ·
-  34 of 40 Iron Plate`; the HUD line sits under the tower panel; the alerts log posted and done
+  34 of 40 Iron Plate`; the HUD line sits under the tower panel, and the guide's plate under
+  the line (it covered it until 2026-12-15); the alerts log posted and done
   as notes in plain ink (`AlertLog.Note`), which no click follows. A completion rings the
   claim chime; a good counted pops over the door and a contract done glints.
 - **The guide:** step `contract`, the last of chapter 5. The kit walks to the office, takes

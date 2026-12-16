@@ -52,18 +52,56 @@ namespace GolemFactory.Tests.UI
         [Test]
         public void TheCostLine_NamesTheShortfall()
         {
-            var cost = new[] { new RecipeIngredient(ItemType.Scrap, 30), new RecipeIngredient(ItemType.IronPlate, 10) };
-            var stock = new Dictionary<string, int> { [ItemType.Scrap] = 40, [ItemType.IronPlate] = 6 };
+            PlayerWallet wallet = Wallet(out StorageBufferRegistry buffers);
+            buffers.Deposit("pack", ItemType.Scrap, 40);
+            buffers.Deposit("pack", ItemType.IronPlate, 6);
 
-            string line = BuildMenuLabels.CostLine(cost, i => stock.TryGetValue(i, out int q) ? q : 0, out bool affordable);
+            string line = BuildMenuLabels.CostLine(Boiler, wallet, out bool affordable);
 
             Assert.IsFalse(affordable);
             Assert.AreEqual("30 Scrap  +  10 Iron Plate  ·  short 4 Iron Plate", line);
 
-            stock[ItemType.IronPlate] = 10;
-            Assert.AreEqual("30 Scrap  +  10 Iron Plate", BuildMenuLabels.CostLine(cost, i => stock[i], out affordable));
+            buffers.Deposit("pack", ItemType.IronPlate, 4);
+            Assert.AreEqual("30 Scrap  +  10 Iron Plate", BuildMenuLabels.CostLine(Boiler, wallet, out affordable));
             Assert.IsTrue(affordable);
-            Assert.AreEqual("Free", BuildMenuLabels.CostLine(new RecipeIngredient[0], i => 0, out _));
+            Assert.AreEqual("Free", BuildMenuLabels.CostLine(new RecipeIngredient[0], wallet, out _));
+        }
+
+        // The card read the pack alone, so it called a building short that then went up, paid from
+        // the Post (docs/crates-design.md §4.4).
+        [Test]
+        public void TheCostLine_CountsThePost_AsTheChargeDoes()
+        {
+            PlayerWallet wallet = Wallet(out StorageBufferRegistry buffers);
+            buffers.Deposit("pack", ItemType.Scrap, 30);
+            buffers.Deposit("pack", ItemType.IronPlate, 2);
+            buffers.Deposit("post", ItemType.IronPlate, 5);
+            Assert.AreEqual("30 Scrap  +  10 Iron Plate  ·  short 3 Iron Plate", BuildMenuLabels.CostLine(Boiler, wallet, out bool affordable));
+            Assert.IsFalse(affordable);
+
+            buffers.Deposit("post", ItemType.IronPlate, 3);
+            Assert.AreEqual("30 Scrap  +  10 Iron Plate", BuildMenuLabels.CostLine(Boiler, wallet, out affordable));
+            Assert.IsTrue(affordable);
+            Assert.IsTrue(wallet.TryCharge(Boiler), "and the charge agrees");
+        }
+
+        [Test]
+        public void TheCostLine_InCreative_CallsNothingShort()
+        {
+            PlayerWallet wallet = Wallet(out StorageBufferRegistry buffers);
+            buffers.CostsWaived = true;
+
+            Assert.AreEqual("30 Scrap  +  10 Iron Plate", BuildMenuLabels.CostLine(Boiler, wallet, out bool affordable));
+            Assert.IsTrue(affordable);
+        }
+
+        private static readonly RecipeIngredient[] Boiler =
+            { new RecipeIngredient(ItemType.Scrap, 30), new RecipeIngredient(ItemType.IronPlate, 10) };
+
+        private static PlayerWallet Wallet(out StorageBufferRegistry buffers)
+        {
+            buffers = new StorageBufferRegistry();
+            return new PlayerWallet(buffers, "pack", "post");
         }
     }
 }
