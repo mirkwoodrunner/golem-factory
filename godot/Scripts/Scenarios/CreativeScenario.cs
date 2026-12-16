@@ -91,9 +91,9 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "the guide is here";
                 }
-                if (Hud.TowerHeadline != HudOverlay.CreativeHeadline)
+                if (Hud.City.Tower.TitleText != TowerCard.CreativeTitle)
                 {
-                    return "the HUD's panel reads " + Hud.TowerHeadline;
+                    return "the HUD's column starts with " + Hud.City.Tower.TitleText;
                 }
                 int cap = Sandbox.Wallet.PackCapacity;
                 string short1 = ItemTiers.CanonicalOrder.FirstOrDefault(i => Sandbox.Wallet.Pack.GetQuantity(i) != cap);

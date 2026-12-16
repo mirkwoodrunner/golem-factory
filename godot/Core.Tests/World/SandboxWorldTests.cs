@@ -258,7 +258,7 @@ namespace GolemFactory.Tests.World
 
             ClockTowerReading closed = world.ClockTower.Site.BuildReading();
             Assert.IsFalse(closed.HasActiveStage, "nothing demanded, nothing starved, while roped off");
-            StringAssert.Contains("Zeppelin", ClockTowerReadout.FormatHeadline(closed));
+            StringAssert.Contains("Zeppelin", closed.ClosedReason);
 
             world.TechTree.Ledger.RecordChassis(SandboxWorld.ZeppelinChassis);
             Assert.IsTrue(world.ClockTower.Site.BuildReading().HasActiveStage, "the rope comes down: stage 1 is open");

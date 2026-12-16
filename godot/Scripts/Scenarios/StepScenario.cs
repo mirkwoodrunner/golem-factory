@@ -158,7 +158,7 @@ namespace GolemFactory.Nodes.Scenarios
                 return "the guide isn't up";
             }
             Rect2 plate = guide.Plate.GetGlobalRect();
-            Control under = hud.Column.FirstOrDefault(c => c.IsVisibleInTree() && c.GetGlobalRect().Intersects(plate));
+            Control under = hud.City.Plates.FirstOrDefault(c => c.IsVisibleInTree() && c.GetGlobalRect().Intersects(plate));
             return under == null ? null : $"the guide {plate} covers {under.Name} {under.GetGlobalRect()}";
         }
 

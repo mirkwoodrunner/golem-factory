@@ -259,6 +259,38 @@ namespace GolemFactory.Tests.Contracts
             Assert.AreSame(tower, Board.Current, "stage 2 has begun");
         }
 
+        // --- What the HUD says (docs/hud-design.md §2.4) ----------------------------------------
+
+        [Test]
+        public void TheHud_SaysWhoHasWork_ThenEveryGoodItAsksFor()
+        {
+            Assert.AreEqual("", ContractText.HudHeading(Board), "nothing to show before there is one");
+            Assert.IsEmpty(ContractText.HudGoods(Board));
+
+            ContractDefinition two = Board.Sequence.First(c => c.asks.Count == 2);
+            RecipeIngredient done = two.asks[0];
+            RecipeIngredient short_ = two.asks[1];
+            Board.Restore(new Save.ContractsEntry { current = two.name, state = (int)ContractState.Posted });
+            Assert.AreEqual(two.requester + " has work at the City Office", ContractText.HudHeading(Board));
+            Assert.IsEmpty(ContractText.HudGoods(Board), "the notice says what it wants; it isn't taken yet");
+
+            Board.Restore(new Save.ContractsEntry
+            {
+                current = two.name,
+                state = (int)ContractState.Accepted,
+                deliveredItems = { done.itemType, short_.itemType },
+                deliveredCounts = { done.quantity, short_.quantity - 1 },
+            });
+            Assert.AreEqual("Contract · " + two.requester, ContractText.HudHeading(Board));
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    $"{ItemTiers.DisplayName(done.itemType)} {done.quantity} of {done.quantity}",
+                    $"{ItemTiers.DisplayName(short_.itemType)} {short_.quantity - 1} of {short_.quantity}",
+                },
+                ContractText.HudGoods(Board).Select(g => g.ToString()), "both, not just the first one it's short of");
+        }
+
         // --- Filling it (§0.3, §0.4) ------------------------------------------------------------
 
         private void Fill(ContractDefinition c)

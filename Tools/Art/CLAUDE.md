@@ -100,7 +100,9 @@ If an image-generation MCP server is configured in the user's global Claude conf
   hand, and they replaced `generate_clock_tower_art.py`'s 192×448 pictures. That generator now
   refuses to write into `godot/art/`, `verify_art.py` lists the six as hand-replaced, and
   `ClockTowerArt.CanvasHeight` is 640. Any change to the tower's art has to keep all three
-  in step.
+  in step. The HUD's small blueprint of it is reduced from `clock_tower_stage4` by
+  `generate_hud_art.py`: run that again, and check `ClockTowerArt.StageTops`, the row each stage
+  reaches on it.
 - **And a second: the five market carts** (`stall_scrap`, `stall_coal`, `stall_copper_ore`,
   `stall_zinc_ore`, `stall_aether`). They were redrawn in ComfyUI from hand-drawn drafts, then softened
   to match the props: the near-black ink became warm brown outlines, and the wood was shifted

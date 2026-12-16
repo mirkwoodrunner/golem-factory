@@ -1,3 +1,5 @@
+using GolemFactory.Compat;
+
 namespace GolemFactory.ClockTower
 {
     /// <summary>
@@ -17,6 +19,24 @@ namespace GolemFactory.ClockTower
         /// <summary>The canvas: three cells wide, ten tall, bottom row on the footprint's south edge.</summary>
         public const int CanvasWidth = 192;
         public const int CanvasHeight = 640;
+
+        // Where each stage's building ends on the finished tower, as rows from the top: the wall
+        // and the door, the lantern's storey, the shaft under the clock, the spire. Read off the
+        // stage pictures.
+        private static readonly int[] StageTops = { 434, 296, 182, 2 };
+
+        /// <summary>
+        /// How much of the finished tower's height stands, 0 to 1, with <paramref name="built"/>
+        /// stages done and the next one <paramref name="progress"/> of the way: a stage rises
+        /// through its own part of the tower, from the ground up.
+        /// </summary>
+        public static float BuiltHeight(int built, float progress)
+        {
+            float from = built <= 0 ? CanvasHeight : StageTops[Mathf.Min(built, StageTops.Length) - 1];
+            float to = StageTops[Mathf.Clamp(built, 0, StageTops.Length - 1)];
+            float row = Mathf.Lerp(from, to, progress);
+            return (CanvasHeight - row) / (CanvasHeight - StageTops[StageTops.Length - 1]);
+        }
 
         public static string SpriteFor(ClockTowerSite site)
         {

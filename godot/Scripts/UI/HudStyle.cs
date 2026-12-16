@@ -25,13 +25,23 @@ namespace GolemFactory.Nodes
 
         private static readonly Color PlateTint = new Color(1f, 1f, 1f, HudColours.PlateAlpha);
 
+        private static StyleBoxTexture _riveted;
+        private static StyleBoxTexture _slim;
+
+        private static StyleBoxTexture Riveted => _riveted ??= Ugui.NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10);
+        private static StyleBoxTexture Slim => _slim ??= Ugui.NineSlice("res://art/UI/Hud/hud_panel_slim.png", 5);
+
         /// <summary>A riveted plate, for a piece of more than one line.</summary>
-        public static Panel Plate(string name) =>
-            Ugui.Image(name, Ugui.NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10), PlateTint);
+        public static Panel Plate(string name) => Ugui.Image(name, Riveted, PlateTint);
 
         /// <summary>A plate one line of text tall, where a rivet would sit under the first letter.</summary>
-        public static Panel SlimPlate(string name) =>
-            Ugui.Image(name, Ugui.NineSlice("res://art/UI/Hud/hud_panel_slim.png", 5), PlateTint);
+        public static Panel SlimPlate(string name) => Ugui.Image(name, Slim, PlateTint);
+
+        /// <summary>
+        /// Gives <paramref name="plate"/> its rivets, or takes them off, as its piece goes from one
+        /// line to more. Call it only when that changes.
+        /// </summary>
+        public static void SetRiveted(Panel plate, bool riveted) => plate.AddThemeStyleboxOverride("panel", riveted ? Riveted : Slim);
 
         // --- Buttons ----------------------------------------------------------------------------
 
@@ -79,6 +89,50 @@ namespace GolemFactory.Nodes
             Label label = Ugui.Text(name, text, TitleSize, color, align);
             label.AddThemeFontOverride("font", TitleFont);
             return label;
+        }
+
+        /// <summary>A label for a sentence, which wraps between words.</summary>
+        public static Label Sentence(string name, Color color) => Wrapped(Ugui.Text(name, "", SentenceSize, color));
+
+        /// <summary>
+        /// Makes <paramref name="label"/> wrap between words and ask for the height of all its lines.
+        /// A label that clips asks for none, so a text in a container collapsed to nothing.
+        /// </summary>
+        public static Label Wrapped(Label label)
+        {
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.ClipText = false;
+            label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+            return label;
+        }
+
+        /// <summary>Makes <paramref name="wrapped"/> as wide as <paramref name="width"/> and as tall as its text is then, and returns how tall.</summary>
+        public static float HeightAt(Label wrapped, float width)
+        {
+            wrapped.Size = new Vector2(width, 0f);
+            // A new width alone leaves the height measured at the last one: in the chassis rack,
+            // narrower than the column, the guide's plate was too short for its text.
+            wrapped.UpdateMinimumSize();
+            float height = wrapped.GetCombinedMinimumSize().Y;
+            wrapped.Size = new Vector2(width, height); // it couldn't be shorter than its last text before that
+            return height;
+        }
+
+        private static readonly StringName FontKey = "font";
+        private static readonly StringName FontSizeKey = "font_size";
+        private static readonly StringName FontColorKey = "font_color";
+
+        /// <summary>How wide <paramref name="text"/> is on one line of <paramref name="label"/>, in whole pixels.</summary>
+        public static float WidthOf(Label label, string text) =>
+            Mathf.Ceil(label.GetThemeFont(FontKey).GetStringSize(text, HorizontalAlignment.Left, -1f, label.GetThemeFontSize(FontSizeKey)).X);
+
+        /// <summary>Writes <paramref name="label"/> in <paramref name="ink"/>: an override lays it out again even when it's the colour it has.</summary>
+        public static void SetInk(Label label, Color ink)
+        {
+            if (label.GetThemeColor(FontColorKey) != ink)
+            {
+                label.AddThemeColorOverride(FontColorKey, ink);
+            }
         }
 
         /// <summary>A label for the one line larger than a title: the Clock Tower's banner.</summary>

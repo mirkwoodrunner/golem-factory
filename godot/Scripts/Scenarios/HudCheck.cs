@@ -7,12 +7,12 @@ namespace GolemFactory.Nodes.Scenarios
     /// <summary>
     /// What holds of the HUD, the guide's plate and the build bar in every state (docs/hud-design.md
     /// §0): no piece is over another or off the screen, whatever layer each is on; no text is cut
-    /// off; and only the HUD's fonts are used, each at its size. Each check reads what is on screen
-    /// now and says the first thing wrong, or null.
+    /// off or written over another; and only the HUD's fonts are used, each at its size. Each check
+    /// reads what is on screen now and says the first thing wrong, or null.
     /// </summary>
     internal static class HudCheck
     {
-        public static string Problem(SceneTree tree) => Crowded(tree) ?? CutOff(tree) ?? WrongType(tree);
+        public static string Problem(SceneTree tree) => Crowded(tree) ?? CutOff(tree) ?? WrittenOver(tree) ?? WrongType(tree);
 
         private static HudOverlay Hud(SceneTree tree) => tree.Root.FindChild("Hud", true, false) as HudOverlay;
         private static BuildMenuNode Menu(SceneTree tree) => tree.Root.FindChild("BuildMenu", true, false) as BuildMenuNode;
@@ -80,6 +80,30 @@ namespace GolemFactory.Nodes.Scenarios
         private static string PastEdge(Control inner, Control plate) =>
             plate == null || plate.GetGlobalRect().Grow(2f).Encloses(inner.GetGlobalRect()) ? null
             : $"{inner.Name} {inner.GetGlobalRect()} runs past {plate.Name} {plate.GetGlobalRect()}";
+
+        /// <summary>
+        /// Two texts on one of the column's plates, or the guide's, that are over each other: those
+        /// are laid out by hand. A button's text counts as its plate's.
+        /// </summary>
+        public static string WrittenOver(SceneTree tree)
+        {
+            var byHand = new HashSet<Control>(Hud(tree).City.Plates.Append(Guide(tree).Plate));
+            foreach (IGrouping<Control, Label> plate in Labels(tree)
+                .GroupBy(l => PlateOf(l) is Button button ? PlateOf(button) : PlateOf(l)).Where(g => byHand.Contains(g.Key)))
+            {
+                List<Label> labels = plate.ToList();
+                for (int i = 0; i < labels.Count; i++)
+                {
+                    // Each label is as large as its text, and a line's box is a pixel taller than what's drawn.
+                    Label over = labels.Skip(i + 1).FirstOrDefault(l => l.GetGlobalRect().Grow(-1f).Intersects(labels[i].GetGlobalRect().Grow(-1f)));
+                    if (over != null)
+                    {
+                        return $"'{over.Text}' {over.GetGlobalRect()} is over '{labels[i].Text}' {labels[i].GetGlobalRect()}";
+                    }
+                }
+            }
+            return null;
+        }
 
         /// <summary>A pixel font off its one size, or a text under the smallest a sentence is written.</summary>
         public static string WrongType(SceneTree tree)

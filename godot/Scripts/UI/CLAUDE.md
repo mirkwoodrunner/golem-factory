@@ -10,15 +10,20 @@ is `HudStyle.Title`, in Jersey 10 at 19 px. The font drops strokes at any other 
 project font at `HudStyle.SentenceSize` (13 px) or more. A new plate joins `HudOverlay.Pieces`, or the
 `hud` scenario doesn't check that it's clear of the others.
 
-**A wrapped label's height is the one measured at its last width.** After setting `Size`, call
-`UpdateMinimumSize()` before `GetCombinedMinimumSize()` (`TutorialPanel.HeightAt`).
+**A wrapped label's height is the one measured at its last width, and no label can be made shorter
+than its last text.** Size one with `HudStyle.HeightAt(label, width)`, which does both in the right
+order. `HudStyle.WidthOf` measures a line.
 
-# The HUD's top-right column
+# The city's column (top right)
 
-The tower's panel, the contract's line, the golem order's, then the guide's plate, which is on a
-layer above the HUD's and docks at `HudOverlay.GuideTop`. A plate added to the column joins
-`HudOverlay.Column` and `GuideTop`, or the guide covers it. A scenario that checks one brings the
-guide back first and asks `StepScenario.GuideOverColumn`: a covered line still has the right text.
+`HudColumn` stacks the tower's card, the contract and the golem order, each an `IHudPiece`: a plate
+that draws itself and returns how tall it is, 0 with nothing to say. The guide's plate, on a layer
+above the HUD's, docks at `HudColumn.Bottom`. A piece added to the column joins its list, or the guide
+covers it. What each says is Core's (`TowerCard`, `ContractText`, `GolemOrderText`, `StepProgress`).
+
+It's laid out by hand, so nothing but `HudCheck` (the `hud` scenario) stops one text from being drawn
+over another. A scenario that checks a piece brings the guide back first and asks
+`StepScenario.GuideOverColumn`: a covered line still has the right text.
 
 # Screens and the player's hands
 

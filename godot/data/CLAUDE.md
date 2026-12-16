@@ -20,6 +20,8 @@ converter is in git history at `unity-final`.
   - Don't "fix" a strictness failure by loosening the loader. It means the data and the
     classes disagree.
   - A key the JSON omits keeps the C# field's initializer.
+- **A civic work names its blueprint** (`blueprint`, `hud_blueprint_tramway`): a picture in
+  `art/UI/Hud/` and its plan beside it, both drawn by `Tools/Art/generate_hud_art.py`.
 - **Renaming a definition breaks saves that name it.** A save stores cards, chassis and
   buildings by name; a card the catalog can't resolve is dropped on load, with its slot's
   settings. **To change what the player reads, set a card's `displayName`** (the Workbench and

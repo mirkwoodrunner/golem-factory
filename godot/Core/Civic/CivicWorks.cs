@@ -30,6 +30,9 @@ namespace GolemFactory.Civic
         /// <summary>As the player reads it: "The Tramway".</summary>
         public string workName;
 
+        /// <summary>Its picture on the HUD's card, in <c>art/UI/Hud/</c>, beside the same name with "_plan" (docs/hud-design.md §4).</summary>
+        public string blueprint;
+
         public List<CivicStage> stages = new List<CivicStage>();
     }
 

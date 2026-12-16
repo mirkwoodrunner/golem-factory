@@ -257,7 +257,8 @@
     "owner": "generated:generate_workbench_ui_art.py",
     "palette": "legacy",
     "readers": [
-      "WorkbenchScreen"
+      "WorkbenchScreen",
+      "HudBlueprint"
     ],
     "nineSlice": 12
   },
@@ -6853,6 +6854,161 @@
     "palette": "legacy",
     "readers": [
       "WorkbenchScreen"
+    ]
+  },
+  "UI/Hud/hud_blueprint_tower.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      34,
+      118
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_tower_plan.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      34,
+      118
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#60989e",
+      "#3e6872",
+      "#223e4a"
+    ],
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_tramway.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      44,
+      96
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_tramway_plan.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      44,
+      96
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#60989e",
+      "#3e6872",
+      "#223e4a"
+    ],
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_observatory.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      44,
+      106
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_observatory_plan.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      44,
+      106
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#60989e",
+      "#3e6872",
+      "#223e4a"
+    ],
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_great_bell.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      40,
+      116
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_great_bell_plan.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      40,
+      116
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#60989e",
+      "#3e6872",
+      "#223e4a"
+    ],
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_icon_tower.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      15,
+      26
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudTowerCard"
     ]
   },
   "fx_spark.png": {

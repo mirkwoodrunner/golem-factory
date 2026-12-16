@@ -21,6 +21,7 @@ namespace GolemFactory.Tests.EditMode
         {
             nameof(HudColours.Plate), nameof(HudColours.ButtonFace), nameof(HudColours.Button),
             nameof(HudColours.ButtonHover), nameof(HudColours.ButtonActive), nameof(HudColours.ButtonActiveText),
+            nameof(HudColours.Bar), nameof(HudColours.BarTrack),
         };
 
         private static IEnumerable<(string name, Color colour)> Inks() =>
@@ -57,6 +58,16 @@ namespace GolemFactory.Tests.EditMode
         public void TheLitButton_StandsOutByBrightness_NotByHueAlone()
         {
             Assert.That(Contrast.Ratio(Tinted(HudColours.ButtonActive), Tinted(HudColours.Button)), Is.GreaterThan(2f));
+        }
+
+        [Test]
+        public void ABarsFill_StandsOutFromItsEmptyPart()
+        {
+            // 3:1, WCAG's least for a shape that says something.
+            foreach (Color fill in new[] { HudColours.Bar, HudColours.Pace, HudColours.Alarm })
+            {
+                Assert.That(Contrast.Ratio(fill, HudColours.BarTrack), Is.GreaterThanOrEqualTo(3f));
+            }
         }
 
         [Test]

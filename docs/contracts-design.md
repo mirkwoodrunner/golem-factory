@@ -159,7 +159,8 @@ never become a cheaper way to make goods than making them. A test pins it.
 ## 5. What the player sees
 
 - **The office's prompt:** "City Office · Lamplighters' Guild · 34 of 60 Glass".
-- **The HUD's tower panel** gains a line for the active contract while one is active.
+- **The HUD's column** shows the contract under the tower's card: that there is one to take, then
+  who asked, and each good with its count (`hud-design.md` §2.4).
 - **The overview's alerts** log a contract posted, completed and its bonus earned.
 - **Never red** (invariant 2). Contracts are never stuck; the starved alarm doesn't apply.
 - **A sound and a small effect** when a contract completes, from Phase 5 and 6's existing slots.
@@ -235,7 +236,8 @@ were made or where they were kept.
 - `ClockTowerSite`'s fresh-production window and its `RecordFreshProduction` feed go, with what
   reads them: the readout's "fresh" figures and the HUD line built on them.
 - Tests that pin the rule change: `ClockTowerFreshProductionSignalTests` (retired),
-  `ClockTowerPartialSupplyTests`, `ClockTowerProgressTests` and `ClockTowerReadoutTests`.
+  `ClockTowerPartialSupplyTests`, `ClockTowerProgressTests` and `ClockTowerReadoutTests`
+  (`TowerCardTests` since 2026-12-15).
 - `Core/ClockTower/CLAUDE.md`'s "only freshly assembled goods count" is rewritten.
 - The tower's measured stage times (`tuning-data-spec.md` §18) are checked again; with no stock
   they're the same, since fresh output and delivery were equal there.
@@ -279,8 +281,8 @@ stage times are unchanged: their tests fed delivery and fresh production at the 
 - **Saves:** the par is saved as ticks elapsed, not a start tick, since a load starts the
   clock's count again.
 - **What the player sees:** the prompt follows the game's form, `City Office  -  City Watch ·
-  34 of 40 Iron Plate`; the HUD line sits under the tower panel, and the guide's plate under
-  the line (it covered it until 2026-12-15); the alerts log posted and done
+  34 of 40 Iron Plate`; the HUD shows it under the tower's card, with the guide's plate under
+  both (it covered the contract until 2026-12-15); the alerts log posted and done
   as notes in plain ink (`AlertLog.Note`), which no click follows. A completion rings the
   claim chime; a good counted pops over the door and a contract done glints.
 - **The guide:** step `contract`, the last of chapter 5. The kit walks to the office, takes

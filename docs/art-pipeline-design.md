@@ -532,6 +532,14 @@ no lettering (invariant 12); the code draws "Close", "Save" and the rest in the 
 untinted, and `hud_panel_slim.png` (24 × 24, 9-slice 5) is the same without rivets, for one line of text.
 `HudStyle` is the only reader of both. The table and the next paragraph record S6 as it landed.
 
+**The city's column (2026-12-15, `hud-design.md` §4)** added nine pieces from the same script: a small
+blueprint of the Clock Tower and of each civic work, each a pair of one size, the building and its plan
+(`hud_blueprint_<name>.png` and `hud_blueprint_<name>_plan.png`, read by `HudBlueprint`), and
+`hud_icon_tower.png` (15 × 26, `HudTowerCard`). The tower's is `clock_tower_stage4.png` reduced to
+34 × 118 in the palette's colours. The works' are drawn in the script, 40 to 44 px wide and 96 to 116 tall.
+The plans' three pale blues are declared in the manifest (`extraColours`). They're greener than the
+reserved steel blue.
+
 **Pack swap done (decision 22).** `Tools/Art/generate_hud_art.py` draws the seven as pixel art
 in the Workbench's palette, each in the pack piece's tone range so the code's tints land as
 before: dark-brown plates with a bevel and an inset groove (the bolted one's bolts only in its

@@ -71,7 +71,7 @@ namespace GolemFactory.Tests.Tutorial
             Assert.IsTrue(world.Tutorial.IsShowing);
             Assert.AreEqual("scrap", StepId(world));
             Assert.AreEqual(Home(world, ItemType.Scrap), world.Tutorial.TargetCell);
-            Assert.AreEqual("Scrap  0 / 20", world.Tutorial.Progress);
+            Assert.AreEqual("Scrap 0 of 20", world.Tutorial.Progress.ToString());
         }
 
         [Test]
@@ -672,7 +672,7 @@ namespace GolemFactory.Tests.Tutorial
                 }
             }
             Assert.AreEqual("done", StepId(world), "the Foundation is laid: " +
-                GolemFactory.ClockTower.ClockTowerReadout.FormatHeadline(world.ClockTower.Site.BuildReading()));
+                GolemFactory.UI.TowerCard.For(world).Sentence);
             Assert.AreEqual("clock_tower_stage1", GolemFactory.ClockTower.ClockTowerArt.SpriteFor(world.ClockTower.Site));
 
             world.Tutorial.Finish();
@@ -843,7 +843,7 @@ namespace GolemFactory.Tests.Tutorial
             Assert.LessOrEqual(world.Tutorial.Current.Body.Length, 240);
             Assert.AreEqual(Home(world, ItemType.Coal), world.Tutorial.Current.Spot, "the spot is marked");
             Assert.AreEqual(Home(world, ItemType.Scrap), world.Tutorial.TargetCell, "short of its Scrap: the Scrap cart first");
-            Assert.AreEqual("Add the Coal cart", world.Tutorial.Progress);
+            Assert.AreEqual("Add the Coal cart", world.Tutorial.Progress.ToString());
 
             Give(world, ItemType.Scrap, price);
             world.Tutorial.Update();
@@ -854,7 +854,7 @@ namespace GolemFactory.Tests.Tutorial
             Assert.IsTrue(added.Done, added.Message);
             world.Tutorial.Update();
             Assert.IsNull(world.Tutorial.Current.Spot, "a cart stands: nothing left to mark");
-            Assert.AreEqual("Coal  0 / 5", world.Tutorial.Progress);
+            Assert.AreEqual("Coal 0 of 5", world.Tutorial.Progress.ToString());
             Give(world, ItemType.Coal, 5);
             Assert.AreEqual("coke", StepId(world));
         }
@@ -919,7 +919,7 @@ namespace GolemFactory.Tests.Tutorial
             GoTo(world, "coking-card");
 
             Assert.AreEqual(Home(world, ItemType.Coal), world.Tutorial.TargetCell, "chapter 1 cranked every Coal into Coke");
-            Assert.AreEqual("Coal  0 / 4", world.Tutorial.Progress, "the card's claimCost");
+            Assert.AreEqual("Coal 0 of 4", world.Tutorial.Progress.ToString(), "the card's claimCost");
             StringAssert.Contains("Coal", world.Tutorial.Current.Body);
 
             Give(world, ItemType.Coal, 4);
@@ -927,7 +927,7 @@ namespace GolemFactory.Tests.Tutorial
         }
 
         // The station charges the pack and the Post (docs/crates-design.md §4.4). The guide counted
-        // the pack alone, and read "Lens  0 / 8" for a Zeppelin the station would have built.
+        // the pack alone, and read "Lens 0 of 8" for a Zeppelin the station would have built.
         [Test]
         public void APrice_IsCountedFromThePackAndThePost()
         {
@@ -935,21 +935,21 @@ namespace GolemFactory.Tests.Tutorial
             GoTo(world, "zeppelin");
             List<RecipeIngredient> cost = world.Definitions.Chassis["ZeppelinFreightLoader"].cost;
             string Counted(System.Func<RecipeIngredient, int> have) =>
-                string.Join("  ·  ", cost.Select(c => $"{ItemTiers.DisplayName(c.itemType)}  {have(c)} / {c.quantity}"));
-            Assert.AreEqual(Counted(_ => 0), world.Tutorial.Progress);
+                string.Join(" · ", cost.Select(c => $"{ItemTiers.DisplayName(c.itemType)} {have(c)} of {c.quantity}"));
+            Assert.AreEqual(Counted(_ => 0), world.Tutorial.Progress.ToString());
 
             foreach (RecipeIngredient c in cost)
             {
                 Give(world, c.itemType, 1);
                 world.Buffers.Deposit(SandboxWorld.PostBufferId, c.itemType, 1);
             }
-            Assert.AreEqual(Counted(_ => 2), world.Tutorial.Progress, "one in each");
+            Assert.AreEqual(Counted(_ => 2), world.Tutorial.Progress.ToString(), "one in each");
 
             foreach (RecipeIngredient c in cost)
             {
                 world.Buffers.Deposit(SandboxWorld.PostBufferId, c.itemType, c.quantity);
             }
-            Assert.AreEqual(Counted(c => c.quantity), world.Tutorial.Progress, "enough, and never past the price");
+            Assert.AreEqual(Counted(c => c.quantity), world.Tutorial.Progress.ToString(), "enough, and never past the price");
             Assert.IsTrue(world.Wallet.CanAfford(cost), "which is when the station builds it");
         }
 
@@ -1006,7 +1006,7 @@ namespace GolemFactory.Tests.Tutorial
             }
             Assert.AreEqual("work-coker", StepId(world), "no steam, no cycle");
             Assert.AreEqual(guide.Boiler2Spot, guide.TargetCell, "the arrow goes to the boiler in front of the coker");
-            StringAssert.StartsWith("Boilers dry", guide.Progress);
+            StringAssert.StartsWith("Boilers dry", guide.Progress.Words);
 
             Give(world, ItemType.Coke, 2);
             Assert.IsTrue(world.Interactor.TryRefuelBoiler(boiler2));
@@ -1791,7 +1791,7 @@ namespace GolemFactory.Tests.Tutorial
             ICrate crate = CrateAt(world, world.Tutorial.DepotSpot);
             crate.Buffer.Deposit(ItemType.Scrap, 12); // what the golem pushed
             Assert.AreEqual("collect", StepId(world), "a full crate is not a collected one");
-            Assert.AreEqual("Scrap in the crate  12", world.Tutorial.Progress);
+            Assert.AreEqual("Scrap in the crate  12", world.Tutorial.Progress.ToString());
 
             Assert.IsTrue(world.Interactor.TryCollect(crate));
             Assert.AreNotEqual("collect", StepId(world), "E at the crate");
@@ -1813,7 +1813,7 @@ namespace GolemFactory.Tests.Tutorial
             CrateTransfer.Put(world.Wallet.Pack, input, ItemType.Scrap, 1);
             CrateTransfer.Put(world.Wallet.Pack, input, ItemType.Coke, 1);
             Assert.AreEqual("smelt-feed", StepId(world), "one Scrap, and the other crate's don't count");
-            Assert.AreEqual("Scrap  1 / 2  ·  Coke  1 / 1", world.Tutorial.Progress);
+            Assert.AreEqual("Scrap 1 of 2 · Coke 1 of 1", world.Tutorial.Progress.ToString());
 
             CrateTransfer.Put(world.Wallet.Pack, input, ItemType.Scrap, 1);
             Assert.AreEqual("work-smelter", StepId(world));
@@ -2012,11 +2012,11 @@ namespace GolemFactory.Tests.Tutorial
 
             foreach (string id in new[] { "golem", "scav2", "scav3", "unloader" })
             {
-                StringAssert.Contains("/ 14", world.Tutorial.Steps.Single(s => s.Id == id).ProgressText(world), id);
+                StringAssert.EndsWith("of 14", world.Tutorial.Steps.Single(s => s.Id == id).Progress(world).ToString(), id);
             }
             foreach (string id in new[] { "depot", "depot2", "depot3", "copper-depot" })
             {
-                StringAssert.Contains("/ 17", world.Tutorial.Steps.Single(s => s.Id == id).ProgressText(world), id);
+                StringAssert.EndsWith("of 17", world.Tutorial.Steps.Single(s => s.Id == id).Progress(world).ToString(), id);
             }
         }
 

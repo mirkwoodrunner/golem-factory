@@ -337,7 +337,7 @@ namespace GolemFactory.ClockTower
         /// <summary>A stage finished: its number, its name, whether it was the last, and the tick.</summary>
         public event Action<int, string, bool, long> StageCompleted;
 
-        /// <summary>What the rope's sign says while the site is closed.</summary>
+        /// <summary>What the HUD says of the site while it's closed: "opens with your first Zeppelin".</summary>
         public string ClosedReason { get; set; } = "roped off";
 
         /// <summary>

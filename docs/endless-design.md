@@ -103,7 +103,8 @@ source all hold, and a stage built publishes `CivicStageCompletedEvent` (the ale
 claim chime, a glint), never the tower's event. The site is a 3x3 fixture west of the tower
 (`TownSquare.CivicOrigin`), roped off until the tower stands. Its picture is one generated
 placeholder for every work and stage (`Tools/Art/generate_civic_art.py`: `civic_site.png`,
-`civic_site_closed.png`) until the works' art is commissioned. Saved in `SaveData.civic`; none in
+`civic_site_closed.png`) until the works' art is commissioned. On the HUD's card, each work has a
+small blueprint of its own (`hud-design.md` §4). Saved in `SaveData.civic`; none in
 Creative. Tests: `Core.Tests/Civic/CivicWorksTests`; the `endless` scenario builds the Tramway's
 first stage.
 
@@ -150,9 +151,9 @@ pass's work (`performance-report-endless.md` §5), not more land.
 
 **Built (2026-11-07):** there is no separate end screen; the win is the last stage's banner,
 which now says under "Stage 4 complete · The Chronometer": "The city has more work for you: the
-City Office, beside the tower." (`ContractText.EndlessInvitation`). The tower's panel then
-follows the civic work under way ("The Tramway 1/2 - 42% - x1.00"), or says the same line once
-every work stands. The overview's running totals sit under the map
+City Office, beside the tower." (`ContractText.EndlessInvitation`). The HUD's card then
+follows the civic work under way ("The Tramway", "1 of 2", "42% built · 100% speed"), or says the
+same line once every work stands. The overview's running totals sit under the map
 (`Overview/RunTotals`, `SandboxWorld.RunTotalsLine`; golems sold and the city's dressed plots joined it later): goods made since the game began (saved as
 `progress.goodsMadeEver`; an older save counts from its load) and contracts done; civic stages
 join it with the civic works.

@@ -1,14 +1,14 @@
 # The HUD
 
-**Status: approved 2026-12-15.** The user took every recommendation (§8). Step 1 of §7, the font and the plates,
-is built. Step 2 is next. The mockups are `mockup-chapter-7.png` and `mockup-tower.png` in `public/images/hud/` (kept
+**Status: approved 2026-12-15.** The user took every recommendation (§8). Steps 1 and 2 of §7 are built: the font
+and the plates, then the city's column. Step 3 is next. The mockups are `mockup-chapter-7.png` and `mockup-tower.png` in `public/images/hud/` (kept
 locally, like the art pipeline's other images): a real game frame with the new HUD painted over it. The
 numbers on them are made up.
 
 ## The problem
 
 The Workbench looks like a brass machine. The view the player spends hours in has near-black boxes of
-plain text over it. Read off frames at 1280 x 720, before step 1:
+plain text over it. Read off frames at 1280 x 720, before step 1 (step 2 replaced the first two):
 
 | Today | What's wrong |
 |---|---|
@@ -101,26 +101,32 @@ The sentences, the order and the click that looks at the golem don't change.
 
 ### 2.4 The city's column (top right)
 
-**Answers: what am I working toward?** One column, each piece only as tall as it needs, the next one moving
-up under it:
+**Answers: what am I working toward?** One column, 320 px wide, each piece only as tall as it needs, the next one
+moving up under it:
 
 1. **Clock Tower.**
-   - *Before it opens:* one 34 px line, "Clock Tower · opens with your first Zeppelin". That gives
+   - *Before it opens:* one 34 px line with a small tower, "Clock Tower · opens with your first Zeppelin". That gives
      chapters 1 to 8 back 116 px of view, and the guide moves up by as much.
    - *While a stage is being built:* a small blueprint of the tower. Built stages are solid and the current one fills
      from the ground up. Beside it, the stage's name, "2 of 4", a progress bar, and
-     "42% built · 66% speed". Then a row for each good: its icon, name, a bar, and "2 of 3 a min".
-     The good setting the pace is drawn in fire orange (`LimitingItemType` already knows it).
+     "42% built · 66% speed". Until the first delivery, the speed reads "waiting for goods". Then a row for each
+     good: its icon, name, a bar, and "2 of 3 a min". The good setting the pace is in fire orange while it's short
+     of its demand.
    - *Starved:* its row turns coral, and the speed line says "Stopped: needs 3 more Great Cog a minute".
-   - *After the tower:* the same card for the civic work under way. In Creative, the same line it has now.
-2. **Contract**: who asks, then each good's icon and count, "34 of 35" and "2 of 10". Today's line names only the first
-   unfinished good, and 13 of the 18 authored contracts and every endless one ask for two.
-3. **Golem order**: one line, with the golem's picture and the count.
-4. **The guide**, with its goods as icons and counts. Its words, buttons and docking in the Workbench don't change.
+   - *After the tower:* the same card for the civic work under way, with that work's own blueprint. Once every work
+     stands, "Clock Tower complete" and where the game goes on. In Creative, what kind of world it is.
+2. **Contract**: "City Watch has work at the City Office" until it's taken. Then who asks, and each good's icon, name
+   and count: "34 of 35", "2 of 10". 13 of the 18 authored contracts and every endless one ask for two goods, and
+   the line before step 2 named only the first unfinished one.
+3. **Golem order**: the golem's picture, "Tramway Company wants Pressers" and "1 of 3". One line, or two for the longest
+   names.
+4. **The guide**, as tall as its step, with its goods as icons, names and counts. Its words, buttons and docking in
+   the Workbench don't change.
 
-At its tallest (a stage asking three goods, the most any does, a two-good contract, an order and the guide's longest
-step) the column ends about 570 px down. The tool rack starts at 630, which leaves room for the guide's note about
-what is in the way.
+**How far down it reaches** (the `hud` scenario measures it). At its fullest (a stage asking three goods, the most any
+does, a two-good contract and an order on two lines), it ends 594 px down under the longest ordinary step of the guide.
+Two cases go further: the guide's last step in a playtest, which prints the report's path (638), and a red note under
+a long step (637). The build bar starts at 652. The tool rack starts at 630, so step 3 has to find 8 px for those two.
 
 ### 2.5 Tool rack (bottom centre)
 
@@ -175,8 +181,13 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
 - **The plates (step 1):** a two-pixel brass edge around a dark wood face. `hud_panel_bolted.png` has rivets in its corners, for a
   piece of more than one line. `hud_panel_slim.png` has none, for a single line, where a rivet would sit under the first
   letter. The mockups' dark wooden frame nearly vanished against the dark floor, so the edge is brass.
-- **New:** the dial's and the clock's faces and hands, the wrecking bar, the red and blue alert plates, the small tower
-  blueprint, and a street sign.
+- **The column's blueprints (step 2):** each is a pair of one size, the building (`hud_blueprint_tower.png`) and its plan in
+  pale lines (`hud_blueprint_tower_plan.png`). The card draws the plan, then the building over it up to the height that
+  stands. The tower's is its own sprite, reduced. The civic works share a placeholder in the world, so the script
+  draws each one here: a tram, an observatory and a bell tower. A work names its pair in its data
+  (`civic_works.json`, `blueprint`). The frame is the Workbench's.
+- **Still to draw:** the dial's and the clock's faces and hands, the wrecking bar, the red and blue alert plates, and a
+  street sign.
 - **Already there:** goods icons, building sprites, the bolted panel, the buttons and the blueprint grid.
 - **Hands and needles are drawn by a shader** per art pixel, as the clockwork gear is. A rotated
   picture would leave the pixel grid.
@@ -187,13 +198,19 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
 
 - **Core, `Core/UI/`:**
   - `HudColours` (step 1): the plates' face, the buttons and every ink, so a test can measure their contrast.
-  - `HudPieces`: which pieces show, and the alert's tone.
-  - `TowerCard`: the tower's or civic work's rows, fractions and sentences, from the `ClockTowerReading` that exists.
+  - `TowerCard` (step 2): the tower's or civic work's rows, fractions and sentences, from the `ClockTowerReading`
+    that exists.
+  - `GoodCount` (step 2): a good and "34 of 35", for the contract and the guide. A guide step's count is a
+    `StepProgress`: its goods, and words for what isn't a good.
+  - `HudPieces`: which of the later pieces show, and the alert's tone. The column's decide for themselves: one with
+    nothing to say takes no room.
   - `PackGlance`: which six goods, and where.
   - `ClockReadout`: gains the factory's time and the hands' angles.
   - `SteamGaugeUtility`: gains the needle's fraction.
-- **Nodes, `Scripts/UI/`:** every plate, button and title comes from `HudStyle` (step 1). `HudOverlay` is split so each piece
-  is its own file. `BuildMenuNode` and `TutorialPanel` keep their behaviour and change their drawing.
+- **Nodes, `Scripts/UI/`:** every plate, button and title comes from `HudStyle` (step 1). Each piece is its own file.
+  `HudColumn` (step 2) stacks the column's, each an `IHudPiece` that draws itself and says how tall it is:
+  `HudTowerCard`, `HudContract` and `HudGolemOrder`. The guide docks at `HudColumn.Bottom`. `BuildMenuNode` and
+  `TutorialPanel` keep their behaviour and change their drawing.
 - **Saves:** nothing. The HUD reads the world.
 
 ## 6. Tests
@@ -202,10 +219,11 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
   an empty pack. `HudColoursTests` checks the contrast (invariant 5) from the colours.
 - **The `hud` scenario** (built in step 1, `scenarios.md`) puts the HUD in every state the game can. In each one it checks that
   no two pieces overlap, on any layer, that no text is cut off, and that only the HUD's fonts are used, at their sizes.
-  It finds the longest lines by measuring what the data can say, so a longer name added later is checked too. The
-  later steps add their own states: an almost empty HUD in chapter 1; the dial on the first boiler; a red, a
-  blue and a quiet strip; the tower as a line, a card and a starved card; a dimmed tile that lights up when the pack
-  or the Post can pay; the pack glance following the held tool.
+  It finds the longest lines by measuring what the data can say, so a longer name added later is checked too. Step 2
+  added the column's: every contract and golem order, the tower as a line, a moving card and a note, and every stage
+  starved, its blueprint taller than the last one's. The later steps add their own: an almost empty HUD in chapter 1;
+  the dial on the first boiler; a red, a blue and a quiet strip; a dimmed tile that lights up when the pack or the
+  Post can pay; the pack glance following the held tool.
 - **Eighteen existing scenarios** read the HUD, the build menu or the guide's plate. Each step updates the ones whose
   checks it changes: `accessibility`, `build`, `contracts`, `creative`, `docks`, `endless`, `feel`, `gamepad`,
   `golem-sales`, `guide-ahead`, `hover`, `inventory`, `management`, `playtest-kit`, `settings`, `tick-visuals`, `title` and
@@ -220,7 +238,11 @@ Each step ships on its own and leaves the HUD whole.
    text that didn't fit, and only that moved. The contract's line was cut off for the longest names, so it wraps and its
    plate grows a row. The tower panel's rows take the height of their text, because the finished tower's headline ran into
    the line under it. The guide's plate is measured at its width in the chassis rack, where it was too short.
-2. **The city's column.** The most space back, and the clearest gain in words.
+2. **The city's column.** The most space back, and the clearest gain in words. *Built 2026-12-15.* The goods' icons are
+   32 px, the size they're drawn at, where the mockups had 24: scaled down, an icon loses pixels. Each has its good's name
+   beside it (invariant 4). A label can't be made shorter than its last text, and a wrapped one keeps the height
+   of its last width, so each is measured by `HudStyle.HeightAt`. The guide's red note hung over the card vault in the
+   Workbench, and takes the guide's width there now.
 3. **The tool rack**, with pictures, dimming and the held tool's plate.
 4. **The steam dial, the clock and the alert tones.**
 5. **The pack glance and the signs.**

@@ -7,6 +7,12 @@ margins, so no Ugui number moved (decision 22).
 The HUD's own plates, bolted and slim, were redrawn for docs/hud-design.md step 1: a brass edge
 round a dark face, in the palette's own colours, so the code draws them untinted.
 
+Step 2 added the city's column: the small blueprints of the Clock Tower and the three civic works.
+Each is a pair the same size, the building and its plan. The card draws the plan, and the building
+over it from the ground up to as much as is built. The tower is the sprite that stands in the town
+square, reduced, so a redrawn tower gives a redrawn blueprint on the next run. The works have no
+art of their own yet, so theirs are drawn here.
+
 Drawn as pixel art in the Workbench's palette rather than redrawn in ComfyUI: they are small
 and 9-sliced, where a redraw goes muddy (decisions 18-20). The code tints every piece
 (SelfModulate or a stylebox modulate), so each keeps the pack's tone range: the panels a dark
@@ -17,17 +23,19 @@ font, and a glyph in a 9-slice centre stretched under the words on a wide button
 Re-run to regenerate. Requires Pillow.
 """
 
+import json
 import math
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from art_paths import art_dir  # noqa: E402
+from art_paths import DEFAULT_ROOT, art_dir  # noqa: E402
 
 from PIL import Image, ImageDraw
 
 OUT_DIR = art_dir("UI", "Hud")
 
 OUTLINE = (40, 24, 10, 255)
+OUTLINE_WARM = (47, 33, 28, 255)  # palette.json's outline, for what is drawn in the palette
 TRANSPARENT = (0, 0, 0, 0)
 # The panels: the pack's dark brown, a step either side.
 PANEL = (80, 44, 14, 255)
@@ -58,6 +66,28 @@ IRON_DARK = (82, 80, 78, 255)
 GEAR = (98, 76, 44, 255)
 GEAR_LIGHT = (134, 108, 66, 255)
 GEAR_DARK = (68, 50, 26, 255)
+# The blueprints' buildings, in palette.json's colours.
+WOOD = (119, 80, 57, 255)
+WOOD_DARK = (85, 60, 48, 255)
+MAHOGANY_DEEP = (52, 38, 31, 255)
+RUST = (135, 79, 51, 255)
+COPPER = (184, 125, 95, 255)
+COPPER_LIGHT = (192, 133, 100, 255)
+STONE = (125, 115, 111, 255)
+STONE_LIGHT = (154, 141, 133, 255)
+STONE_DARK = (106, 98, 97, 255)
+SLATE = (81, 83, 79, 255)
+IRON_DEEP = (71, 66, 66, 255)
+BONE = (208, 191, 170, 255)
+STEAM = (250, 246, 238, 255)
+AETHER = (94, 214, 200, 255)
+AETHER_DARK = (50, 111, 105, 255)
+FIRE = (240, 160, 64, 255)
+# A blueprint's plan, on the Workbench's blueprint ground: pale lines over a faint fill. Greener
+# than the reserved steel blue (palette.json), which means "no steam".
+PLAN_LINE = (96, 152, 158, 255)
+PLAN_FAINT = (62, 104, 114, 255)
+PLAN_FILL = (34, 62, 74, 255)
 
 
 def save(img: Image.Image, name: str) -> None:
@@ -208,6 +238,237 @@ def make_gear() -> Image.Image:
     return img
 
 
+# --- The city's column (docs/hud-design.md section 2.4) ---------------------------------------
+
+def _ramps(*names):
+    """The colours of palette.json's named ramps, as RGB."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "palette.json"), encoding="utf-8") as f:
+        ramps = json.load(f)["ramps"]
+    return [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for name in names for c in ramps[name]["colours"]]
+
+
+def _reduced(sprite: str, box, size, colours, contrast: int) -> Image.Image:
+    """`box` of a sprite in godot/art/ at `size`: each pixel the average of its block, pushed
+    `contrast` percent away from the picture's own average (averaging flattens it), then snapped to
+    the nearest of `colours`. Whole-number arithmetic, so every Pillow gives the same picture."""
+    with Image.open(os.path.join(DEFAULT_ROOT, sprite)) as f:
+        big = f.convert("RGBA").crop(box)
+    (bw, bh), (w, h) = big.size, size
+    src = big.load()
+    cells = {}
+    for y in range(h):
+        for x in range(w):
+            block = [src[i, j] for j in range(y * bh // h, (y + 1) * bh // h) for i in range(x * bw // w, (x + 1) * bw // w)]
+            solid = [p for p in block if p[3] > 127]
+            if 2 * len(solid) >= len(block):
+                cells[x, y] = [sum(p[c] for p in solid) // len(solid) for c in range(3)]
+    # A block that just missed being solid leaves a notch in a straight edge, and the plan traces it.
+    notches = [(x, y) for y in range(h) for x in range(w) if (x, y) not in cells and (x, y - 1) in cells and (x, y + 1) in cells
+               and ((x - 1, y) in cells or (x + 1, y) in cells)]
+    for x, y in notches:
+        cells[x, y] = [(cells[x, y - 1][c] + cells[x, y + 1][c]) // 2 for c in range(3)]
+    mean = [sum(p[c] for p in cells.values()) // len(cells) for c in range(3)]
+    img = Image.new("RGBA", size, TRANSPARENT)
+    out = img.load()
+    for at, p in cells.items():
+        p = [mean[c] + (p[c] - mean[c]) * contrast // 100 for c in range(3)]
+        out[at] = min(colours, key=lambda k: 2 * (k[0] - p[0]) ** 2 + 4 * (k[1] - p[1]) ** 2 + 3 * (k[2] - p[2]) ** 2) + (255,)
+    return img
+
+
+def _plan_of(built: Image.Image) -> Image.Image:
+    """A plan's ground: the building's silhouette, faintly filled, its outline in pale line. The
+    lines inside it are drawn on top by hand: traced from a reduced picture, every brick is a line."""
+    img = Image.new("RGBA", built.size, TRANSPARENT)
+    src, px = built.load(), img.load()
+    w, h = built.size
+    for y in range(h):
+        for x in range(w):
+            if src[x, y][3]:
+                inside = all(0 <= i < w and 0 <= j < h and src[i, j][3] for i, j in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+                px[x, y] = PLAN_FILL if inside else PLAN_LINE
+    return img
+
+
+def make_blueprint_tower() -> Image.Image:
+    """hud_blueprint_tower: 34x118, the finished Clock Tower. ClockTowerArt.BuiltHeight says how
+    much of it a stage has reached."""
+    img = _reduced("clock_tower_stage4.png", (4, 2, 188, 638), (34, 118),
+                   _ramps("outline", "mahogany", "bone", "copper", "iron", "steam"), 125)
+    # The hands are finer than a block: ten past ten, as on the big one.
+    for at in ((16, 27), (17, 27), (16, 26), (15, 25), (14, 24), (18, 26), (19, 25)):
+        img.putpixel(at, OUTLINE_WARM)
+    return img
+
+
+def make_blueprint_tower_plan() -> Image.Image:
+    """hud_blueprint_tower_plan: 34x118, the tower as drawn before it is built."""
+    img = _plan_of(make_blueprint_tower())
+    d = ImageDraw.Draw(img)
+    d.line([(8, 16), (25, 16)], fill=PLAN_LINE)  # the roof's eaves and the cornice
+    d.line([(9, 19), (24, 19)], fill=PLAN_FAINT)
+    for y in (9, 12):
+        d.line([(17 - (y - 3) * 2 // 3, y), (16 + (y - 3) * 2 // 3, y)], fill=PLAN_FAINT)
+    d.ellipse([12, 22, 21, 31], outline=PLAN_LINE)  # the clock, and its hands
+    d.line([(16, 27), (14, 25)], fill=PLAN_LINE)
+    d.line([(17, 27), (19, 25)], fill=PLAN_LINE)
+    d.line([(8, 35), (25, 35)], fill=PLAN_FAINT)
+    d.rectangle([15, 39, 18, 42], outline=PLAN_FAINT)  # the small dial
+    d.line([(14, 50), (19, 50)], fill=PLAN_LINE)  # the lantern's arch, and the lantern
+    d.line([(13, 51), (13, 74)], fill=PLAN_LINE)
+    d.line([(20, 51), (20, 74)], fill=PLAN_LINE)
+    d.rectangle([16, 64, 17, 68], outline=PLAN_FAINT)
+    d.line([(7, 76), (26, 76)], fill=PLAN_FAINT)
+    d.line([(14, 80), (19, 80)], fill=PLAN_LINE)  # the door's arch, and the door
+    d.line([(12, 82), (13, 81)], fill=PLAN_LINE)
+    d.line([(20, 81), (21, 82)], fill=PLAN_LINE)
+    d.line([(11, 83), (11, 101)], fill=PLAN_LINE)
+    d.line([(22, 83), (22, 101)], fill=PLAN_LINE)
+    d.rectangle([14, 84, 19, 101], outline=PLAN_FAINT)
+    d.line([(7, 80), (7, 101)], fill=PLAN_LINE)  # the shaft, down through the wall
+    d.line([(26, 80), (26, 101)], fill=PLAN_LINE)
+    for y, inset in ((102, 5), (107, 3), (111, 1)):  # the steps
+        d.line([(inset, y), (33 - inset, y)], fill=PLAN_LINE)
+    return img
+
+
+def _work(size, shapes):
+    """One of the civic works (docs/endless-design.md section 1.2) as a blueprint's pair: the same
+    shapes in the palette's colours with a warm outline, and as a plan's lines. A shape is (kind, points,
+    colour, part). Its part is "outer", inked on the building; "inner", a join or a panel, without
+    ink; or "light", a glint the plan leaves out."""
+    built, plan = (Image.new("RGBA", size, TRANSPARENT) for _ in range(2))
+    b, p = ImageDraw.Draw(built), ImageDraw.Draw(plan)
+    for kind, at, colour, part in shapes:
+        line = PLAN_LINE if part == "outer" else PLAN_FAINT
+        if kind == "line":
+            b.line(at, fill=colour)
+            if part != "light":
+                p.line(at, fill=line)
+            continue
+        arc = (180, 360) if kind == "pieslice" else ()  # a dome, or an arch's head
+        getattr(b, kind)(at, *arc, fill=colour, outline=OUTLINE_WARM if part == "outer" else None)
+        if part != "light":
+            getattr(p, kind)(at, *arc, fill=PLAN_FILL, outline=line)
+    return built, plan
+
+
+def _courses(left: int, right: int, rows):
+    """The joins between a wall's courses of stone."""
+    return [("line", [(left, y), (right, y)], STONE_DARK, "inner") for y in rows]
+
+
+def make_blueprint_tramway():
+    """hud_blueprint_tramway: 44x96, a tram on its rails, its pole on the wire."""
+    car = [
+        ("rectangle", [17, 43, 35, 47], WOOD_DARK, "outer"),
+        ("polygon", [(10, 51), (13, 47), (39, 47), (42, 51)], RUST, "outer"),
+        ("rectangle", [11, 51, 41, 76], BONE, "outer"),
+        ("rectangle", [12, 64, 40, 75], WOOD, "inner"),
+        ("line", [(12, 64), (40, 64)], BRASS, "inner"),
+        ("line", [(12, 70), (40, 70)], BRASS_SHADE, "light"),
+        ("ellipse", [24, 66, 29, 71], BRASS, "inner"),
+        ("rectangle", [14, 76, 38, 79], IRON_DEEP, "outer"),
+        ("ellipse", [14, 76, 21, 83], SLATE, "outer"),
+        ("ellipse", [31, 76, 38, 83], SLATE, "outer"),
+        ("line", [(17, 79), (18, 80)], BRASS, "light"),
+        ("line", [(34, 79), (35, 80)], BRASS, "light"),
+    ]
+    for x in (13, 20, 27, 34):
+        car += [("rectangle", [x, 53, x + 5, 61], AETHER_DARK, "outer"), ("line", [(x + 1, 55), (x + 2, 54)], AETHER, "light")]
+    setts = [("line", [(x, y), (x, y + 2)], IRON_DEEP, "inner") for y, start in ((88, 3), (92, 7)) for x in range(start, 44, 8)]
+    return _work((44, 96), [
+        ("rectangle", [4, 20, 7, 82], SLATE, "outer"),
+        ("polygon", [(4, 20), (5, 16), (6, 16), (7, 20)], BRASS, "outer"),
+        ("rectangle", [2, 79, 9, 84], STONE_DARK, "outer"),
+        ("line", [(7, 24), (43, 24)], STONE_DARK, "outer"),
+        ("line", [(8, 30), (13, 25)], STONE_DARK, "inner"),
+        ("line", [(22, 43), (33, 25)], STONE_DARK, "outer"),
+        *car,
+        ("rectangle", [0, 84, 43, 87], STONE_LIGHT, "outer"),
+        ("rectangle", [0, 87, 43, 95], STONE_DARK, "outer"),
+        ("line", [(1, 91), (42, 91)], IRON_DEEP, "inner"),
+        *setts,
+    ])
+
+
+def make_blueprint_observatory():
+    """hud_blueprint_observatory: 44x106, a telescope through the slit of a copper dome."""
+    windows = [("rectangle", [x, 57, x + 3, 64], FIRE, "outer") for x in (13, 20, 27)]
+    return _work((44, 106), [
+        ("rectangle", [0, 96, 43, 105], STONE_DARK, "outer"),
+        ("line", [(1, 100), (42, 100)], IRON_DEEP, "inner"),
+        ("rectangle", [3, 91, 40, 96], STONE_LIGHT, "outer"),
+        ("polygon", [(8, 91), (10, 51), (33, 51), (35, 91)], STONE, "outer"),
+        *_courses(11, 32, (68, 76, 84)),
+        *windows,
+        ("pieslice", [17, 70, 26, 82], WOOD, "outer"),
+        ("rectangle", [17, 76, 26, 91], WOOD, "outer"),
+        ("line", [(18, 76), (25, 76)], WOOD, "light"),
+        ("line", [(21, 73), (21, 90)], WOOD_DARK, "light"),
+        # The telescope leaves the dome, so it's drawn first and the slit's edge covers its foot.
+        ("polygon", [(22, 29), (35, 9), (40, 12), (28, 33)], BRASS, "outer"),
+        ("line", [(25, 28), (36, 12)], BRASS_LIGHT, "light"),
+        ("polygon", [(34, 8), (36, 5), (43, 10), (41, 13)], BRASS_LIGHT, "outer"),
+        ("pieslice", [6, 22, 37, 70], COPPER, "outer"),
+        ("line", [(12, 30), (10, 45)], RUST, "inner"),
+        ("line", [(17, 25), (15, 45)], RUST, "inner"),
+        ("line", [(14, 28), (12, 38)], COPPER_LIGHT, "light"),
+        ("polygon", [(22, 23), (26, 25), (31, 46), (24, 46)], MAHOGANY_DEEP, "outer"),
+        ("rectangle", [4, 45, 39, 51], BRASS_SHADE, "outer"),
+        ("line", [(5, 46), (38, 46)], BRASS_LIGHT, "light"),
+    ])
+
+
+def make_blueprint_great_bell():
+    """hud_blueprint_great_bell: 40x116, the bell in its belfry."""
+    piers = []
+    for x in (4, 30):
+        piers += [("rectangle", [x, 32, x + 5, 70], STONE, "outer"), *_courses(x + 1, x + 4, (40, 48, 56, 64))]
+    return _work((40, 116), [
+        ("rectangle", [0, 106, 39, 115], STONE_DARK, "outer"),
+        ("line", [(1, 110), (38, 110)], IRON_DEEP, "inner"),
+        ("rectangle", [2, 101, 37, 106], STONE_LIGHT, "outer"),
+        ("rectangle", [4, 74, 35, 101], STONE, "outer"),
+        *_courses(5, 34, (80, 87, 94)),
+        ("pieslice", [14, 79, 25, 93], MAHOGANY_DEEP, "outer"),
+        ("rectangle", [14, 86, 25, 101], MAHOGANY_DEEP, "outer"),
+        ("line", [(15, 86), (24, 86)], MAHOGANY_DEEP, "light"),
+        ("rectangle", [2, 70, 37, 74], STONE_LIGHT, "outer"),
+        *piers,
+        ("rectangle", [10, 36, 29, 39], WOOD, "outer"),
+        ("rectangle", [18, 39, 21, 42], SLATE, "outer"),
+        ("polygon", [(17, 43), (22, 43), (25, 47), (26, 56), (29, 61), (10, 61), (13, 56), (14, 47)], BRASS, "outer"),
+        ("line", [(16, 46), (15, 55)], BRASS_LIGHT, "light"),
+        ("line", [(14, 56), (25, 56)], BRASS_SHADE, "inner"),
+        ("ellipse", [18, 61, 21, 64], SLATE, "outer"),
+        ("rectangle", [2, 28, 37, 32], STONE_LIGHT, "outer"),
+        ("polygon", [(3, 28), (19, 8), (20, 8), (36, 28)], RUST, "outer"),
+        *[("line", [(x, y), (39 - x, y)], WOOD_DARK, "inner") for x, y in ((8, 23), (12, 18), (16, 13))],
+        ("rectangle", [19, 3, 20, 8], BRASS, "inner"),
+        ("ellipse", [18, 0, 21, 3], BRASS_LIGHT, "outer"),
+    ])
+
+
+def make_icon_tower() -> Image.Image:
+    """hud_icon_tower: 15x26, the Clock Tower beside its line before it opens."""
+    img = Image.new("RGBA", (15, 26), TRANSPARENT)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 18, 14, 25], fill=STONE, outline=OUTLINE_WARM)  # the wall, then the shaft
+    d.rectangle([2, 8, 12, 25], fill=RUST, outline=OUTLINE_WARM)
+    d.line([(3, 9), (3, 24)], fill=WOOD)
+    # The spire, paler than the big one's: it stands on the plate's dark face, not on the sky.
+    d.polygon([(7, 0), (1, 8), (13, 8)], fill=STONE_DARK)
+    d.line([(7, 0), (2, 7)], fill=STONE_LIGHT)
+    d.line([(1, 8), (13, 8)], fill=BRASS)
+    d.ellipse([4, 9, 10, 15], fill=STEAM, outline=OUTLINE_WARM)  # the clock
+    d.line([(7, 10), (7, 12)], fill=OUTLINE_WARM)
+    d.point((8, 12), fill=OUTLINE_WARM)
+    d.rectangle([6, 19, 8, 25], fill=MAHOGANY_DEEP, outline=OUTLINE_WARM)  # the door
+    d.line([(1, 19), (1, 24)], fill=STONE_LIGHT)
+    return img
+
+
 def main() -> None:
     save(make_panel_bolted(), "hud_panel_bolted.png")
     save(make_panel_slim(), "hud_panel_slim.png")
@@ -217,6 +478,13 @@ def main() -> None:
     save(make_button_accept(), "hud_button_accept.png")
     save(make_button_close(), "hud_button_close.png")
     save(make_gear(), "hud_gear.png")
+    save(make_blueprint_tower(), "hud_blueprint_tower.png")
+    save(make_blueprint_tower_plan(), "hud_blueprint_tower_plan.png")
+    for name, (built, plan) in (("tramway", make_blueprint_tramway()), ("observatory", make_blueprint_observatory()),
+                                ("great_bell", make_blueprint_great_bell())):
+        save(built, f"hud_blueprint_{name}.png")
+        save(plan, f"hud_blueprint_{name}_plan.png")
+    save(make_icon_tower(), "hud_icon_tower.png")
 
 
 if __name__ == "__main__":

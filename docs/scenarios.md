@@ -70,7 +70,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
     golem and by a call after the panel's own frame: never over the vault or the lever.
   - Chapter 5's smelter on its guide tile, with its hand-fed crate out of Coke: the plate's notice
     says the crate is out of Coke and no golem fills it (captured as `tutorial-notice-crate-dry`),
-    and topping the crate up clears it (`guide-chapters-design.md` §10).
+    and topping the crate up clears it (`guide-chapters-design.md` §10). With the Workbench open on
+    the chapter's other Hauler, the notice stays in the chassis rack under the guide
+    (`tutorial-notice-in-rack`), and it's the column's width again on the floor.
   - Chapter 8's first fed step ("Coke into a crate"): the coker's tile and the crate's are marked
     on the street (captured as `tutorial-fed-line`; `guide-chapters-design.md` §11).
 - `playtest-kit` (Sandbox): F9 once per chapter from a fresh game (all ten). The kit must
@@ -123,13 +125,18 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   `critique-hover-feeder`); once S wakes, "brings it" without the clause.
 - `hud` (Sandbox): the HUD as one picture (`docs/hud-design.md` §6), with the real mouse and keys. In
   each state no plate of the HUD, the guide or the build bar is over another or off the screen, every
-  text shows whole, and text is in the HUD's fonts at their sizes (`HudCheck`). The states: a new game,
-  where a clock button lifts when pointed at and lights when picked, and every tile's card shows; the
-  guide's red note; the column at its fullest, under which every step of the guide is shown; each stage
-  of the tower and the civic works, starved; the last stage's banner; UI scales 1, 1.25, 1.5 and 2; a
-  window smaller than the layout, a 16:10 one and a very wide one; and the guide's Workbench steps in
-  the chassis rack. The longest lines are found by measuring all that the data can say. The plates' and
-  buttons' art has the colours `HudColoursTests` measures the inks on. Captures `hud-*`.
+  text shows whole, no text in the column or the guide is over another, and text is in the HUD's fonts
+  at their sizes (`HudCheck`). The states: a new game, where the tower is one line with the guide close
+  under it, a clock button lifts when pointed at and lights when picked, and every tile's card shows;
+  the guide's red note; the column at its fullest, under which every step of the guide is shown, and how
+  far down the tallest reaches is in the verdict; a stage of the tower that moves (its bar, its speed, and the
+  good that holds it back in orange); each stage of the tower and the civic works starved, every good in
+  red and the blueprint taller than the last stage's; the finished tower; the last stage's banner; UI
+  scales 1, 1.25, 1.5 and 2; a window smaller than the layout, a 16:10 one and a very wide one; and the
+  guide's Workbench steps in the chassis rack. The longest lines are found by measuring all that the data
+  can say: every contract, posted and taken, every golem order, and the tower's card at its longest
+  numbers on every stage. The plates' and buttons' art has the colours `HudColoursTests` measures the inks
+  on. Captures `hud-*`.
 - `font-glyphs`: the project font covers printable Latin-1 plus → ≥ █ ░, and so do the HUD's two pixel
   fonts with it behind them (`HudStyle`). Those have plain text and the · of their own, and digits of one
   width.
@@ -229,7 +236,7 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   `overview-spent`, `overview-market`, `overview-alerts`.
 - `creative` (Sandbox, across reloads): Creative Mode (`docs/menus-design.md` §9) with real keys
   and clicks. The title offers Creative ("Build freely"); Down and Enter start a Creative world
-  with no guide, the HUD's panel reading "Creative world", the pack full of every good, every
+  with no guide, the HUD's card reading "Creative world", the pack full of every good, every
   chassis on the Workbench and its saves in Creative's folder. The card of the dearest building,
   priced above what a pack holds, calls nothing short. 1 and a click place a depot for
   nothing. Save into Slot 1 lands in Creative's slots only, and so does Quit to title's
@@ -248,7 +255,7 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   clicks. W walks up to the City Office: roped off, its prompt greyed, E refused with when it
   opens. Slag seen, the first contract posts and the rope comes down; E opens the notice (no
   id drawn) and a click takes it, the bonus counting down in plain words, the HUD and the
-  prompt showing it. F1 brings the guide back, its plate clear of the HUD's contract line, and puts
+  prompt showing it. F1 brings the guide back, its plate clear of the HUD's contract, and puts
   it away. I opens the office's crate: a click puts one Iron Plate in, a Shift-click
   all the pack holds; a golem hauling from a depot fills the rest within par. The reward and the
   bonus are two vouchers, nothing on the shelf; Tab, the Ledger, a click on a CLAIM-tagged plaque
@@ -290,7 +297,7 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   `docks-open`, `docks-quay`, `docks-zeppelin`.
 - `golem-sales` (Sandbox): selling golems (`docs/golem-sales-design.md`) with real keys. The office
   open and a Scavenger built, the first golem order posts (Scavengers) and the HUD shows it. F1
-  brings the guide back, its plate clear of the contract's line and the order's, and puts it away. G
+  brings the guide back, its plate clear of the contract and the order, and puts it away. G
   picks up a fresh Scavenger and W walks it to the office: the prompt offers the sale and E sells
   it, gone for good with the hands empty and the HUD counting one. E empty-handed opens the notice
   with the order (no id drawn). A Golem Foundry fed by a golem hauling Scrap from a kept-stocked

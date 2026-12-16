@@ -677,7 +677,7 @@ Every one extends something that exists.
 | "How long until the lights go out?" | **Boiler fuel gauge**: current Coke, burn rate, and a countdown (`240 Coke · 24/min · 10:00 left`), with an alert at 25 %. Phase 2's blackout must be a deadline the player watches approach, not an ambush — and with proportional burn the countdown responds live to every golem placed. |
 | "Why can't I claim that?" | Assembly Line panel greys locked cards with `Requires: <prerequisite>`. |
 | "Why is this golem stopped?" | Existing stall diagnostics, extended with: the specific short ingredient **and amount** for `Assemble`; `NoSteam` naming the nearest pipe gap; `OutputFull` naming the blocked item type. |
-| "Why is my rate low?" | Existing per-buffer per-minute readouts, plus `Required / Delivered / ×multiplier` during a tower stage (the Fresh column went with the fresh-production rule, `contracts-design.md` §11). |
+| "Why is my rate low?" | Existing per-buffer per-minute readouts, plus the tower's card during a stage: its speed, "2 of 3 a min" for each good, and the good that sets the pace in orange (`hud-design.md` §2.4). |
 | "Why can't I put this card on this golem?" | Workbench greys it: `Needs 5 slots (3 inputs) — this chassis has 4`. |
 | "How much coke am I burning?" | HUD line: `Golems 96 · Powered 92 · Upkeep 576 Coke/min · Smelting 206 · Net −14`. **The most important new readout in the game** — it is how the player perceives that growth has a price. |
 | "Where is my Slag going?" | HUD line: `Slag 96/min → Glass 32 · Voided 64 (16 Coke/min)`. |

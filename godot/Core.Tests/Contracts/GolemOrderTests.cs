@@ -10,6 +10,7 @@ using GolemFactory.PunchCards;
 using GolemFactory.Tests.EditMode;
 using GolemFactory.World;
 using GolemFactory.Tests.World;
+using GolemFactory.UI;
 using NUnit.Framework;
 using Vector2Int = GolemFactory.Compat.Vector2Int;
 using Vector3 = GolemFactory.Compat.Vector3;
@@ -132,7 +133,23 @@ namespace GolemFactory.Tests.Contracts
             Assert.AreEqual(Orders.Setup.requesters[0].name, order.Requester);
             StringAssert.Contains(GolemOrderText.Golems(Scavenger, order.Count), order.Words);
             StringAssert.DoesNotContain("{", order.Words);
-            Assert.IsNull(GolemFactory.UI.PlayerText.RawIdIn(order.Words));
+            Assert.IsNull(PlayerText.RawIdIn(order.Words));
+        }
+
+        [Test]
+        public void TheHudsLine_SaysWhoWantsWhich_AndHowManyAreSold()
+        {
+            Assert.AreEqual("", GolemOrderText.HudLine(Orders), "no line with no order");
+            Assert.AreEqual("", GolemOrderText.HudCount(Orders));
+            foreach (string chassis in _world.Definitions.Chassis.Keys)
+            {
+                Orders.Restore(new Save.GolemOrdersEntry { chassis = chassis, count = 3, delivered = 1 });
+                Assert.AreEqual($"{Orders.Current.Requester} wants {GolemNames.ChassisShortName(chassis)}s", GolemOrderText.HudLine(Orders));
+                Assert.AreEqual("1 of 3", GolemOrderText.HudCount(Orders));
+                Assert.IsNull(PlayerText.RawIdIn(GolemOrderText.HudLine(Orders)));
+            }
+            Orders.Restore(new Save.GolemOrdersEntry { chassis = Presser, count = 1 });
+            StringAssert.EndsWith(" wants 1 Presser", GolemOrderText.HudLine(Orders));
         }
 
         // --- By hand (§2.1) ----------------------------------------------------------------------

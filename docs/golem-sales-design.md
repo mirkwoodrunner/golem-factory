@@ -143,7 +143,7 @@ Foundry's line as something to build toward, and, after the tower, a slot under 
 
 - **The notice** shows the golem order under the contract: who, their words, the chassis and the
   count delivered, the reward.
-- **The HUD's panel** gains the order's line while one is open.
+- **The HUD's column** shows the order under the contract while one is open.
 - **The alerts** log an order posted and done; the claim chime and glint play on done, from the
   existing slots.
 - **The overview's running totals** gain "golems sold".
@@ -195,7 +195,8 @@ Foundry's line as something to build toward, and, after the tower, a slot under 
   player's hands (which rides with them and was always the nearest golem): it sells a golem the
   order wants, and opens the notice for any other.
 - **The notice** shows the order under the contract (the panel grew to 640 tall); the HUD shows
-  "Golem order · 1 of 6 Clockwork Scavengers" under the contract's line, or in its place.
+  the golem, "Tramway Company wants Scavengers" and "1 of 6" under the contract, or in its place
+  (`hud-design.md` §2.4).
 - **A Foundry's golem** is spent goods and a build on the clock: it publishes `EventBus.Consumed`
   for the cost and `FoundryShippedEvent` on shipping, and its view glints and puffs. A golem past
   its order holds in the Foundry ("waits for an order of its kind") and ships when one comes.

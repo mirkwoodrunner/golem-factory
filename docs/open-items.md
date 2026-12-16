@@ -116,8 +116,11 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
 
 - **The guide's plate covered the contract and golem order lines: closed 2026-12-15.** It docked at a fixed height, over
   both lines and on a higher layer, so from chapter 5 neither could be read while the guide was open. It now docks
-  under whichever of them shows (`HudOverlay.GuideTop`). `contracts` and `golem-sales` had missed it: both put the guide
+  under whichever of them shows (`HudColumn.Bottom`). `contracts` and `golem-sales` had missed it: both put the guide
   away first, and checked the lines' text, not that they could be seen. They now bring it back and check.
+- **The guide's red note hung over the card vault: closed 2026-12-15.** When the smelter's crate ran dry while the
+  player programmed the chapter's other Hauler, the note was as wide as the HUD's column and left the chassis rack on
+  its right. It's as wide as the guide now (`tutorial`).
 - **Three places counted only the pack toward a price: closed 2026-12-15.** Building, the bench and the station charge the
   pack and the Pneumatic Post. The build menu's card, the bench's "need 2 more" and the guide's counts read the pack
   alone, so the card said "short 30 Scrap, 10 Iron Plate" for a Boiler that then went up, paid from the Post. In
@@ -167,7 +170,8 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
 
 - **The art is placeholder** throughout, and the Workbench's lever housing, display face and
   card faces most of all. The City Office, the civic works' site, the Docks' gate and water and
-  the Golem Foundry are generated placeholders, the user's to commission.
+  the Golem Foundry are generated placeholders, the user's to commission. If the works get art, their
+  blueprints on the HUD follow it (`generate_hud_art.py`).
 - **The Inventory tab's order: closed 2026-11-19.** The pack first, then the Post, then crates in
   cell order (`crates-design.md` §4.7), then masts and any other buffer.
 - **The side-by-side screens: closed 2026-12-15.** The Crate screen's hint is inside the pack's

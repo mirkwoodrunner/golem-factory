@@ -511,7 +511,7 @@ namespace GolemFactory.World
         /// </summary>
         public bool Creative { get; private set; }
 
-        /// <summary>What the HUD's tower panel says in Creative.</summary>
+        /// <summary>Why the tower's site is shut in Creative. The HUD's card says what kind of world it is instead (<c>UI/TowerCard</c>).</summary>
         public const string CreativeTowerReason = "is closed in Creative";
 
         /// <summary>How often Creative tops the pack up, in the player's seconds.</summary>
@@ -1146,7 +1146,7 @@ namespace GolemFactory.World
             }
 
             ClockTower.Site.OpenWhen = () => TechTree.Ledger.HasChassis(ZeppelinChassis);
-            ClockTower.Site.ClosedReason = "roped off until you build a Zeppelin";
+            ClockTower.Site.ClosedReason = "opens with your first " + GolemNames.ChassisShortName(ZeppelinChassis);
             ClockTowerBuilding = tower;
             _authoredBuildings.Add(tower);
         }

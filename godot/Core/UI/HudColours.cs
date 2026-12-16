@@ -37,11 +37,22 @@ namespace GolemFactory.UI
         /// <summary>Red's ink: short of something the player must bring.</summary>
         public static readonly Color Alarm = Rgb(255, 133, 102);
 
-        /// <summary>The tower stands.</summary>
+        /// <summary>Finished: the tower stands, or a good is all there.</summary>
         public static readonly Color Done = Rgb(158, 219, 140);
+
+        /// <summary>The good that sets the tower's pace, being the shortest: the palette's fire, not red.</summary>
+        public static readonly Color Pace = Rgb(240, 160, 64);
 
         /// <summary>The clock is stopped, which the player chose.</summary>
         public static readonly Color Paused = Rgb(255, 199, 89);
+
+        // --- Bars ---------------------------------------------------------------------------
+
+        /// <summary>How full a bar is, its top edge in <see cref="Title"/>: the palette's brass.</summary>
+        public static readonly Color Bar = Rgb(196, 149, 68);
+
+        /// <summary>The empty part of a bar.</summary>
+        public static readonly Color BarTrack = Rgb(67, 46, 37);
 
         // --- Buttons: a tint over the sprite's tan face ---------------------------------------
 

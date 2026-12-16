@@ -176,8 +176,10 @@ namespace GolemFactory.Nodes.Scenarios
                 Tap(Key.Escape);
                 return null;
             });
-            Until("the HUD shows it", 1, () =>
-                Hud.ContractLine.StartsWith("Contract · " + _first.requester + " · 0 of ") ? null : $"HUD '{Hud.ContractLine}'");
+            Until("the HUD shows who asked and every good it wants", 1, () =>
+                Hud.City.Contract.HeadingText == "Contract · " + _first.requester
+                && Hud.City.Contract.GoodsText == string.Join(" · ", _first.asks.Select(a => $"{ItemTiers.DisplayName(a.itemType)} 0 of {a.quantity}"))
+                    ? null : $"HUD '{Hud.City.Contract.HeadingText}', '{Hud.City.Contract.GoodsText}'");
             Do("the prompt says how far it has got, and offers its crate", () =>
             {
                 if (!Hands.CurrentPrompt.Contains(_first.requester + " · 0 of ") || !Hands.CurrentPrompt.Contains("[I] open"))
@@ -294,7 +296,7 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 return null;
             });
-            Until("the HUD's contract line clears", 1, () => Hud.ContractLine == "" ? null : $"HUD still '{Hud.ContractLine}'");
+            Until("the HUD's contract clears", 1, () => Hud.City.Contract.HeadingText == "" ? null : $"HUD still '{Hud.City.Contract.HeadingText}'");
             Do("Tab", () => { Tap(Key.Tab); return null; });
             // 2026-11-21: cards are claimed in the Ledger, and a voucher buys one from its pane.
             Do("click the Ledger", () => { Click(Management.TabButtons[ManagementTab.TechTree]); return null; });
@@ -400,7 +402,7 @@ namespace GolemFactory.Nodes.Scenarios
                 Log($"the office opened with the first smelter; {_first.requester}'s contract taken with a click, filled by hand (one, then Shift) and by a golem, its two vouchers held and one spent on a card from its Ledger plaque; {_second.requester}'s taken, saved part filled and loaded back");
                 return null;
             });
-            Until("the HUD line", 1, () => Hud.ContractLine.Contains("5 of ") ? null : $"HUD '{Hud.ContractLine}'");
+            Until("with its goods", 1, () => Hud.City.Contract.GoodsText.Contains(" 5 of ") ? null : $"HUD '{Hud.City.Contract.GoodsText}'");
         }
 
         // A golem's push or a belt, as the office's cells take one: its endpoint.

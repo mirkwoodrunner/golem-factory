@@ -239,7 +239,9 @@ namespace GolemFactory.Nodes.Scenarios
 
         private void PlanCivicWorks()
         {
-            HudOverlay Hud() => Tree.Root.FindChild("Hud", true, false) as HudOverlay;
+            HudTowerCard Card() => (Tree.Root.FindChild("Hud", true, false) as HudOverlay).City.Tower;
+            string ShowsTheTramway(string stage) =>
+                Card().TitleText == "The Tramway" && Card().StageText == stage ? null : $"HUD '{Card().TitleText}', '{Card().StageText}'";
             Do("at the civic works site", () =>
             {
                 Hands.Teleport(new CoreVector3(TownSquare.CivicCentre.x, TownSquare.CivicCentre.y - 3, 0f));
@@ -252,7 +254,7 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "drawn as " + layer?.Civic?.SpritePath;
                 }
-                return Hud().TowerHeadline.StartsWith("The Tramway 1/2 - ") ? null : $"HUD '{Hud().TowerHeadline}'";
+                return ShowsTheTramway("1 of 2");
             });
             Do("the stage nearly built; its goods delivered to the site, as a golem pushes", () =>
             {
@@ -275,15 +277,15 @@ namespace GolemFactory.Nodes.Scenarios
                 ScenarioCapture.Shot(Runner.GetViewport(), "endless-civic");
                 return null;
             });
-            Until("the Rails built: the panel moves on to the Trams", 3, () =>
+            Until("the Rails built: the card moves on to the Trams", 3, () =>
             {
                 if (Sandbox.Civic.StagesBuilt != 1)
                 {
                     return $"stages built {Sandbox.Civic.StagesBuilt}";
                 }
-                if (!Hud().TowerHeadline.StartsWith("The Tramway 2/2 - "))
+                if (ShowsTheTramway("2 of 2") is string wrong)
                 {
-                    return $"HUD '{Hud().TowerHeadline}'";
+                    return wrong;
                 }
                 if (!Sandbox.RunTotalsLine.Contains(" · 1 civic stage built")) // golems sold follow it
                 {

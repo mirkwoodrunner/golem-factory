@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GolemFactory.Economy;
+using GolemFactory.UI;
 
 namespace GolemFactory.Contracts
 {
@@ -32,9 +33,20 @@ namespace GolemFactory.Contracts
         public static string HowTo =>
             $"Carry a golem here and press {Settings.KeyNames.Interact} to sell it, or build a Golem Foundry to make them.";
 
-        /// <summary>The HUD's line while an order is open: "Golem order · 1 of 3 Brass Pressers".</summary>
-        public static string HudLine(GolemOrderBoard board) =>
-            board?.Current == null ? "" : "Golem order · " + board.Delivered + " of " + Golems(board.Current.Chassis, board.Current.Count);
+        /// <summary>The HUD's line while an order is open: "Tramway Company wants Pressers". Empty with none.</summary>
+        public static string HudLine(GolemOrderBoard board)
+        {
+            if (board?.Current == null)
+            {
+                return "";
+            }
+            string golem = GolemNames.ChassisShortName(board.Current.Chassis);
+            return board.Current.Requester + " wants " + (board.Current.Count == 1 ? "1 " + golem : golem + "s");
+        }
+
+        /// <summary>At the line's end, how many are sold: "1 of 3". Empty with no order.</summary>
+        public static string HudCount(GolemOrderBoard board) =>
+            board?.Current == null ? "" : board.Delivered + " of " + board.Current.Count;
 
         /// <summary>The office's prompt while carrying a golem the order wants: "sell Presser #4 to the Tramway Company".</summary>
         public static string SellPrompt(string golemName, GolemOrder order) =>

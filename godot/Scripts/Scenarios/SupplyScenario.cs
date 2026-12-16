@@ -148,8 +148,8 @@ namespace GolemFactory.Nodes.Scenarios
                 Tap(Key.Escape);
                 return null;
             });
-            Do("the mark is gone", () => Guide.Current.Id == "coal" && Guide.Current.Spot == null && Guide.Current.ProgressText(Sandbox) == "Coal  0 / 5"
-                ? null : $"'{Guide.Current.Id}', marks {Guide.Current.Spot}, '{Guide.Current.ProgressText(Sandbox)}'");
+            Do("the mark is gone", () => Guide.Current.Id == "coal" && Guide.Current.Spot == null && Guide.Progress.ToString() == "Coal 0 of 5"
+                ? null : $"'{Guide.Current.Id}', marks {Guide.Current.Spot}, '{Guide.Progress}'");
             for (int i = 0; i < 5; i++)
             {
                 Until($"Coal {i + 1} has trickled in", 10, () => Sandbox.Supply.SpotAt(CoalHome).Cart.Stock >= 1 ? null : "the cart is empty");

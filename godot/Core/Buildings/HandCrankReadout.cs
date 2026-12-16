@@ -40,8 +40,7 @@ namespace GolemFactory.Buildings
     /// <summary>
     /// Pure formatting for the bench readout -- every number and every string the HUD shows, with
     /// no <c>MonoBehaviour</c> anywhere, so it is unit-testable without a scene. Same split
-    /// <c>SteamGaugeUtility</c> has under <c>SteamFuelGaugeView</c> and <c>ClockTowerReadout</c>
-    /// has under <c>ClockTowerPanelView</c>.
+    /// <c>SteamGaugeUtility</c> and <c>TowerCard</c> have under the HUD.
     ///
     /// <para>
     /// This exists because cranking without it was invisible work: a 96-tick craft with no bar, no

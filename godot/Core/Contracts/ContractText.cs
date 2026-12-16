@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using GolemFactory.Economy;
 using GolemFactory.PunchCards;
+using GolemFactory.UI;
 
 namespace GolemFactory.Contracts
 {
@@ -15,7 +16,7 @@ namespace GolemFactory.Contracts
     {
         public const string OfficeName = "City Office";
 
-        /// <summary>The won tower's panel (docs/endless-design.md §3): the game goes on, at the office.</summary>
+        /// <summary>On the finished tower's card and its banner (docs/endless-design.md §3): the game goes on, at the office.</summary>
         public const string EndlessInvitation = "The city has more work for you: the City Office, beside the tower.";
 
         /// <summary>"34 of 60 Glass".</summary>
@@ -142,17 +143,20 @@ namespace GolemFactory.Contracts
                 : "Bonus missed";
         }
 
-        /// <summary>The HUD's tower panel line while a contract is up: "Contract · City Watch · 34 of 40 Iron Plate".</summary>
-        public static string HudLine(ContractBoard board)
-        {
-            if (board == null || board.Current == null)
-            {
-                return "";
-            }
-            return board.State == ContractState.Posted
-                ? "Contract · " + board.Current.requester + " has work at the City Office"
-                : "Contract · " + Prompt(board);
-        }
+        /// <summary>
+        /// The HUD's contract (docs/hud-design.md §2.4): "City Watch has work at the City Office"
+        /// until it's taken, then "Contract · City Watch" over its goods. Empty while none is up.
+        /// </summary>
+        public static string HudHeading(ContractBoard board) =>
+            board?.Current == null ? ""
+            : board.State == ContractState.Posted ? board.Current.requester + " has work at the City Office"
+            : "Contract · " + board.Current.requester;
+
+        /// <summary>Every good a taken contract asks for, the finished ones too: "Casing 34 of 35".</summary>
+        public static IReadOnlyList<GoodCount> HudGoods(ContractBoard board) =>
+            board?.Current == null || board.State == ContractState.Posted
+                ? System.Array.Empty<GoodCount>()
+                : board.Current.asks.Select(a => new GoodCount(a.itemType, board.Delivered(a.itemType), a.quantity)).ToList();
 
         /// <summary>"Waiting for you: 12 Gear" for goods the pack couldn't take.</summary>
         public static string ShelfGoodsLine(ContractBoard board) =>
