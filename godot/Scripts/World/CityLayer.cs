@@ -1,0 +1,207 @@
+using System.Collections.Generic;
+using Godot;
+using GolemFactory.World;
+using CoreColor = GolemFactory.Compat.Color;
+
+namespace GolemFactory.Nodes
+{
+    /// <summary>
+    /// Draws Core's <see cref="CityBackdrop"/> in place of the grey past the walls
+    /// (docs/city-backdrop-design.md §5): the ground, then the houses and what stands between them, all
+    /// from one sheet.
+    ///
+    /// <para>
+    /// It shares the floor's z (nothing goes below −10) and comes before the floor in the scene, so the
+    /// floor is drawn over it and buying a row or opening the Docks needs nothing from here. The houses are
+    /// split into chunks of <see cref="ChunkCells"/> cells: each is drawn once and kept by the renderer, which
+    /// skips the ones off screen. No lamp lights the city, so it adds nothing to what a lamp costs.
+    /// </para>
+    /// </summary>
+    public partial class CityLayer : Node2D
+    {
+        public static readonly StringName GroupName = "city_backdrop";
+
+        public const int ChunkCells = 16;
+
+        private const int Cell = GridConversions.CellPixels;
+
+        private sealed class Chunk
+        {
+            public Node2D Node;
+            public readonly List<CityHouse> Houses = new List<CityHouse>();
+            public readonly List<CityPiece> Pieces = new List<CityPiece>();
+        }
+
+        private readonly Dictionary<Vector2I, Chunk> _chunks = new Dictionary<Vector2I, Chunk>();
+        private Texture2D _sheet, _cobble, _yard, _water;
+        private Node2D _ground;
+
+        /// <summary>The share of windows lit, in thousandths.</summary>
+        public int LitShare { get; private set; } = CityBackdrop.LitAtFirst;
+
+        public int ChunkCount => _chunks.Count;
+
+        /// <summary>The windows drawn lit, for a scenario.</summary>
+        public int LitWindows { get; private set; }
+
+        /// <summary>The sheet's size, for a scenario to compare with <see cref="CityArt.SheetSize"/>.</summary>
+        public Vector2 SheetSize => _sheet.GetSize();
+
+        /// <summary>The ground it covers, in world pixels.</summary>
+        public static Rect2 Covers
+        {
+            get
+            {
+                Vector2 corner = CellCorner(CityBackdrop.West, CityBackdrop.North);
+                return new Rect2(corner, CellCorner(CityBackdrop.East + 1, CityBackdrop.South - 1) - corner);
+            }
+        }
+
+        public override void _EnterTree() => AddToGroup(GroupName);
+
+        public override void _Ready()
+        {
+            ZIndex = FloorLayer.FloorZ;
+            _sheet = GD.Load<Texture2D>(CityArt.SheetPath);
+            _cobble = GD.Load<Texture2D>(CityArt.CobblePath);
+            _yard = GD.Load<Texture2D>(CityArt.YardPath);
+            _water = GD.Load<Texture2D>(CityArt.WaterPath);
+
+            _ground = Canvas("Ground");
+            _ground.TextureRepeat = TextureRepeatEnum.Enabled;
+            _ground.Draw += DrawGround;
+
+            foreach (CityHouse house in CityBackdrop.Houses)
+            {
+                ChunkAt(house.X, house.Y).Houses.Add(house);
+                foreach (CityWindow window in CityBackdrop.WindowsOf(house))
+                {
+                    LitWindows += window.Rank < LitShare ? 1 : 0;
+                }
+            }
+            foreach (CityPiece piece in CityBackdrop.Pieces)
+            {
+                ChunkAt(Mathf.FloorToInt(piece.Foot.x), Mathf.FloorToInt(piece.Foot.y)).Pieces.Add(piece);
+            }
+        }
+
+        private Node2D Canvas(string name)
+        {
+            var node = new Node2D { Name = name, LightMask = 0 };
+            AddChild(node);
+            return node;
+        }
+
+        private Chunk ChunkAt(int x, int y)
+        {
+            var key = new Vector2I(Mathf.FloorToInt(x / (float)ChunkCells), Mathf.FloorToInt(y / (float)ChunkCells));
+            if (!_chunks.TryGetValue(key, out Chunk chunk))
+            {
+                chunk = new Chunk { Node = Canvas($"Houses_{key.X}_{key.Y}") };
+                Chunk drawn = chunk;
+                chunk.Node.Draw += () => DrawChunk(drawn);
+                _chunks.Add(key, chunk);
+            }
+            return chunk;
+        }
+
+        // --- Drawing (once a chunk, then kept) ------------------------------------------------------
+
+        /// <summary>The top left corner of a cell, in world pixels.</summary>
+        private static Vector2 CellCorner(int x, int y) => new Vector2((x - 0.5f) * Cell, (-y - 0.5f) * Cell);
+
+        private static Color Tint(CoreColor tint, float brightness = 1f) =>
+            new Color(tint.r * brightness, tint.g * brightness, tint.b * brightness);
+
+        private void DrawGround()
+        {
+            foreach (CityPatch patch in CityBackdrop.Grounds())
+            {
+                Vector2 corner = CellCorner(patch.West, patch.North);
+                var rect = new Rect2(corner, CellCorner(patch.East + 1, patch.South - 1) - corner);
+                (Texture2D tile, Color tint) = patch.Ground switch
+                {
+                    CityGround.Harbour => (_water, new Color(patch.Brightness, patch.Brightness, patch.Brightness)),
+                    CityGround.Yard => (_yard, Tint(LightingRules.CityGround, patch.Brightness)),
+                    _ => (_cobble, Tint(LightingRules.CityGround, patch.Brightness)),
+                };
+                _ground.DrawTextureRect(tile, rect, true, tint);
+            }
+        }
+
+        private void DrawChunk(Chunk chunk)
+        {
+            Color tint = Tint(LightingRules.City);
+            foreach (CityHouse house in chunk.Houses)
+            {
+                DrawHouse(chunk.Node, house, tint);
+            }
+            foreach (CityPiece piece in chunk.Pieces)
+            {
+                Rect2 region = CityArt.Piece(piece.Name);
+                Vector2 foot = GridConversions.PointToWorld(piece.Foot);
+                var at = new Vector2(Mathf.Round(foot.X - region.Size.X / 2f), Mathf.Round(foot.Y - region.Size.Y));
+                chunk.Node.DrawTextureRectRegion(_sheet, new Rect2(at, region.Size), region, tint);
+            }
+        }
+
+        private void DrawHouse(Node2D on, CityHouse house, Color tint)
+        {
+            float left = (house.X - 0.5f) * Cell;
+            float foot = (-house.Y + 0.5f) * Cell;
+            float wallTop = foot - CityArt.Wall;
+            float top = foot - house.Depth * Cell;
+            float ridge = top + CityArt.Back;
+            int front = (int)(wallTop - ridge) + 8; // the eave hangs over the wall's top
+            int slope = CityArt.Back + front;
+            float right = left + house.Width * Cell;
+            var shadow = new Color(1f, 1f, 1f, 0.45f);
+
+            // The house's shadow, to the east and on the lane south of it: the light is from the upper left.
+            Piece(on, "ink", new Rect2(right, top + 12, 12, foot - top - 12), shadow);
+            Piece(on, "ink", new Rect2(left + 6, foot, house.Width * Cell + 6, 8), shadow);
+
+            for (int column = 0; column < house.Width; column++)
+            {
+                float x = left + column * Cell;
+                int slates = house.SlatesAt(column);
+                on.DrawTextureRectRegion(_sheet, new Rect2(x, wallTop, Cell, CityArt.Wall),
+                    CityArt.WallColumn(house.Wall, house.WallAt(column)), tint);
+                on.DrawTextureRectRegion(_sheet, new Rect2(x, top, Cell, CityArt.Back), CityArt.RoofBack(house.Roof, slates), tint);
+                on.DrawTextureRectRegion(_sheet, new Rect2(x, ridge, Cell, front), CityArt.RoofFront(house.Roof, slates, front), tint);
+            }
+            on.DrawTextureRectRegion(_sheet, new Rect2(left - CityArt.CapOverhang, top, CityArt.Cap, slope),
+                CityArt.RoofCap(house.Roof, false, slope), tint);
+            on.DrawTextureRectRegion(_sheet, new Rect2(right - CityArt.Cap + CityArt.CapOverhang, top, CityArt.Cap, slope),
+                CityArt.RoofCap(house.Roof, true, slope), tint);
+
+            if (house.ChimneyColumn >= 0)
+            {
+                Rect2 region = CityArt.Piece(house.StoneChimney ? "chimney_stone" : "chimney_brick");
+                var at = new Vector2(left + house.ChimneyColumn * Cell + 20, ridge + 6 - region.Size.Y);
+                on.DrawTextureRectRegion(_sheet, new Rect2(at, region.Size), region, tint);
+            }
+
+            Color glow = Tint(LightingRules.CityWindow);
+            foreach (CityWindow window in CityBackdrop.WindowsOf(house))
+            {
+                bool lit = window.Rank < LitShare;
+                float x = left + window.Column * Cell;
+                if (window.Slot == CityWindow.Skylight)
+                {
+                    Piece(on, lit ? "skylight_lit" : "skylight", new Vector2(x + 18, ridge + 28), lit ? glow : tint);
+                }
+                else if (lit)
+                {
+                    Piece(on, "window_lit", new Vector2(x, wallTop) + CityArt.WindowAt(window.Slot), glow);
+                }
+            }
+        }
+
+        private void Piece(Node2D on, string name, Vector2 at, Color tint) =>
+            Piece(on, name, new Rect2(at, CityArt.Piece(name).Size), tint);
+
+        private void Piece(Node2D on, string name, Rect2 at, Color tint) =>
+            on.DrawTextureRectRegion(_sheet, at, CityArt.Piece(name), tint);
+    }
+}

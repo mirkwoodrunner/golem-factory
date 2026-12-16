@@ -1,4 +1,4 @@
-[gd_scene load_steps=31 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://Scripts/WorldNode.cs" id="1_world"]
 [ext_resource type="Script" path="res://Scripts/FloorLayer.cs" id="2_floor"]
@@ -30,11 +30,15 @@
 [ext_resource type="Script" path="res://Scripts/Visuals/TickVisualsNode.cs" id="28_tickfx"]
 [ext_resource type="Script" path="res://Scripts/Visuals/GridOverlayNode.cs" id="29_grid"]
 [ext_resource type="Script" path="res://Scripts/UI/DressingScreen.cs" id="30_dressing"]
+[ext_resource type="Script" path="res://Scripts/World/CityLayer.cs" id="31_city"]
 
 [node name="Sandbox" type="Node2D"]
 
 [node name="World" type="Node" parent="."]
 script = ExtResource("1_world")
+
+[node name="City" type="Node2D" parent="."]
+script = ExtResource("31_city")
 
 [node name="Floor" type="TileMapLayer" parent="."]
 script = ExtResource("2_floor")

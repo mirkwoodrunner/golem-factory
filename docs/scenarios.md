@@ -293,6 +293,13 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   Creative world: the office's rope is down, the pad's A opens the panel itself, and a banner goes up
   for nothing. Captures `dressing-bare`, `dressing-notice`, `dressing-panel`, `dressing-street`,
   `dressing-square`, `dressing-east`, `dressing-pad`.
+- `city` (Sandbox): the city past the walls (`docs/city-backdrop-design.md`) with a real wheel, keys and
+  clicks. It stands in the workshop, its corner, the street's west end, the square, the Docks' gate, the yard, the quay and the
+  Docks' north-east corner, at Normal and at Wide. At each, the view is inside what `CityLayer` covers, and a windowed run
+  also reads the frame: none of it is the magenta the run clears the screen to, and the houses' and lanes' mean
+  lightness is at most `LightingRules.CityMaxLightness`. In between, a Depot clicked onto a roof isn't built, where
+  the same click on the floor is, and A can't walk the player through the west wall. Before the yard, two floor
+  rows are bought and the Docks open. Captures `city-<place>-normal`, `city-<place>-wide`, `city-roof-click`.
 - `docks` (Sandbox): the Docks (`docs/region-design.md`) with real keys and clicks. D east down
   the street stops at its end, the gate roped and no region named. A Zeppelin in the Ledger opens
   the gate and paves the Docks; D walks down the lane onto them and the HUD's street sign names them.

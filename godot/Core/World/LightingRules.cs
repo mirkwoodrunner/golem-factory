@@ -20,6 +20,19 @@ namespace GolemFactory.World
         /// <summary>The 0.95 grey the room had before, Unity's third setting: what <see cref="FloorLightnessSlack"/> is measured from.</summary>
         public static readonly Color PreviousAmbient = new Color(0.95f, 0.95f, 0.95f);
 
+        // --- The city past the walls (docs/city-backdrop-design.md §0.3) ---------------------------
+
+        /// <summary>
+        /// What the city's houses, its ground and its lit windows are darkened by, before
+        /// <see cref="Ambient"/>: the houses sit behind the floor in lightness, and the windows don't.
+        /// </summary>
+        public static readonly Color City = new Color(0.74f, 0.69f, 0.67f);
+        public static readonly Color CityGround = new Color(0.72f, 0.68f, 0.68f);
+        public static readonly Color CityWindow = new Color(0.92f, 0.86f, 0.80f);
+
+        /// <summary>The most the city's mean lightness (OKLab) may be on screen. The street's is 0.30.</summary>
+        public const float CityMaxLightness = 0.28f;
+
         // --- The wall sconces ----------------------------------------------------------------
 
         public static readonly Color SconceColor = new Color(1f, 0.72f, 0.42f);

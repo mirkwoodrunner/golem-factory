@@ -55,9 +55,7 @@ namespace GolemFactory.Nodes.Scenarios
         /// </summary>
         protected void ParkPointer()
         {
-            Vector2 window = new Vector2(1180f, 640f) * Tree.Root.ContentScaleFactor;
-            Tree.Root.WarpMouse(window);
-            Input.ParseInputEvent(new InputEventMouseMotion { Position = window, GlobalPosition = window });
+            PointAt(new Vector2(1180f, 640f));
         }
 
         /// <summary>The step that runs or waits next, for the runner's frame watch to name a slow frame by.</summary>
@@ -176,11 +174,14 @@ namespace GolemFactory.Nodes.Scenarios
 
         protected void PointAt(Control control) => PointAt(control.GetGlobalRect().GetCenter());
 
-        /// <summary>The pointer to <paramref name="canvas"/>, a point in the canvas's pixels.</summary>
+        /// <summary>
+        /// The pointer to <paramref name="canvas"/>, a point in the canvas's pixels. An event arrives in window
+        /// pixels, so it carries the HUD scale; <c>WarpMouse</c> takes canvas pixels and scales them itself.
+        /// </summary>
         protected void PointAt(Vector2 canvas)
         {
             Vector2 window = canvas * Tree.Root.ContentScaleFactor;
-            Tree.Root.WarpMouse(window);
+            Tree.Root.WarpMouse(canvas);
             Input.ParseInputEvent(new InputEventMouseMotion { Position = window, GlobalPosition = window });
         }
 
@@ -190,7 +191,7 @@ namespace GolemFactory.Nodes.Scenarios
         protected void Click(Vector2 canvas)
         {
             Vector2 window = canvas * Tree.Root.ContentScaleFactor;
-            Tree.Root.WarpMouse(window);
+            Tree.Root.WarpMouse(canvas);
             Input.ParseInputEvent(new InputEventMouseMotion { Position = window, GlobalPosition = window });
             Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = window, GlobalPosition = window });
             Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = window, GlobalPosition = window });

@@ -411,7 +411,7 @@ namespace GolemFactory.Nodes.Scenarios
                     }
                     MouseButton wheel = r.End.Y > view.End.Y ? MouseButton.WheelDown : MouseButton.WheelUp;
                     Vector2 at = view.GetCenter() * _tree.Root.ContentScaleFactor;
-                    _tree.Root.WarpMouse(at);
+                    _tree.Root.WarpMouse(view.GetCenter()); // canvas pixels: it scales them itself
                     Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
                     Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = wheel, Pressed = true, Factor = 1f, Position = at, GlobalPosition = at });
                     Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = wheel, Pressed = false, Factor = 1f, Position = at, GlobalPosition = at });
@@ -435,7 +435,7 @@ namespace GolemFactory.Nodes.Scenarios
         {
             // Controls report canvas positions; the viewport's input arrives in window pixels.
             Vector2 window = at * _tree.Root.ContentScaleFactor;
-            _tree.Root.WarpMouse(window);
+            _tree.Root.WarpMouse(at); // canvas pixels: it scales them itself
             Input.ParseInputEvent(new InputEventMouseMotion { Position = window, GlobalPosition = window });
             Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = window, GlobalPosition = window });
             Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = window, GlobalPosition = window });

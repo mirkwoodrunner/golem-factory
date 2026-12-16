@@ -1,6 +1,7 @@
 # The city around the workshop
 
-**Status: approved 2026-12-16.** The user took every recommendation (§8). Nothing is built yet. The mockups are
+**Status: approved 2026-12-16.** The user took every recommendation (§8). Step 1 of §7 is built: the houses, the
+harbour, the yard and the wharf. Where the build differs, the section says so. The mockups are
 `mock-square.png`, `mock-street.png`, `mock-docks.png`, `mock-tower.png` and `mock-chapter-1.png` in
 `public/images/city/` (kept locally). Each is a real game frame with a city painted into the grey by a script.
 
@@ -34,7 +35,8 @@ Tower lights more. By the time the tower chimes, the player can see the city the
    rule reads it.
 2. **Never mistaken for the factory.** No city piece looks like a golem, a crate, a belt or a cart, and
    none has a ring, a prompt or a badge.
-3. **Darker than the floor.** The city's mean lightness stays at or under 0.28. The mockup's is 0.27.
+3. **Darker than the floor.** The houses' and lanes' mean lightness stays at or under 0.28. The mockup's is 0.27,
+   and step 1's is 0.25 to 0.27. The harbour is brighter near the quay, where it meets the Docks' own water.
 4. **Colours keep their meanings.** No saturated red, no steel blue. Windows are the sconces' amber.
 5. **Nothing is ever knocked down.** Ground the player can buy later is empty from the start (§2), so no
    house vanishes for a floor row.
@@ -51,11 +53,14 @@ Tower lights more. By the time the tower chimes, the player can see the city the
 
 | Piece | How many | Notes |
 |---|---|---|
-| House | about 8 shapes, 3 to 6 cells wide, in 6 roof colours | Seen as everything here is: the roof from above, and a low south wall with windows and a door. |
+| House | 437, from 2 to 6 cells wide and 2 to 4 deep, in 6 roof colours and 4 walls | Seen as everything here is: the roof from above, and a low south wall with windows and a door. |
 | Shop front | 3 shapes | Along the street's north side, beside the workshop. Taller, with an awning and a lit window. |
 | Landmark | 4 | A gasworks, a church with a spire, a water tower and a tram shed. One of each, so that places are recognisable. |
-| Ground | 1 tile | The street's cobble, darkened, for the lanes between rows. |
-| Harbour | the Docks' water, darker with distance | With two or three moored barges. |
+| Ground | 2 tiles | The street's cobble, darkened, for the lanes between rows, and beaten earth for the yard. |
+| Harbour | the Docks' water, darker every second row | With five moored barges and a stone bank. |
+
+**As built,** a house isn't one picture. `city_pieces.png` is a sheet of roof strips, wall strips, windows and
+chimneys, and each house is put together from them, so few of the 437 look alike.
 
 All of it comes from a script (`Tools/Art/generate_city_art.py`, colours from `palette.json`), as the plots'
 pieces did. Redrawing any of it is the user's call.
@@ -65,7 +70,7 @@ pieces did. Redrawing any of it is the user's call.
 - **Extent:** x −70 to 100, y −45 to 39. That is as far as a 21:9 screen shows at the widest zoom, from any
   place the player can stand.
 - **Rows:** houses stand in terraces that run east to west, with lanes between them, in the same grid as the
-  street.
+  street. They're laid out south and north from the street, so the nearest stand close behind its pavement.
 - **The workshop's yard** (x −12 to 12, y 13 to 26) is kept for Floor Expansion. Until the rows are bought it
   is a bare yard with a fence.
 - **The wharf** (x 40 to 64, y −20 to 8) is kept for the Docks. Until they open it is an empty wharf, with the
@@ -103,12 +108,14 @@ The first two show the civic works outside the square.
 
 ## 5. In code
 
-- **Core:** `Core/World/CityBackdrop` lays out every house from a fixed seed (shape, colour, cell, which
-  windows, which body's part of the city) and says which windows are lit for a given progress. It is on
-  `SandboxWorld`, with no engine type.
+- **Core:** `Core/World/CityBackdrop` lays out every house from hashes of its own cells. Each window has a rank from 0
+  to 999 and is lit while the rank is under the lit share, so a rising share only ever adds windows. The layout
+  is fixed, so it's a static class. Step 2 adds the share to `SandboxWorld`, and which body's part of the city each
+  window is in.
 - **Nodes:** `CityLayer` draws it, under the floor: at the floor's own z (−10), earlier in the tree, because no
-  layer goes below −10. The houses are drawn from one texture in chunks of 16 x 16 cells. A chunk is redrawn only
-  when its windows change, and Godot skips the ones off screen.
+  layer goes below −10. Buying a row or opening the Docks therefore needs nothing from it. The houses
+  are drawn from one texture in chunks of 16 x 16 cells. A chunk is redrawn only when its windows change, and Godot
+  skips the ones off screen.
 - **Light:** the city takes the room's tint but no lamp's light, so it adds nothing to what each lamp costs.
 - **Smoke:** one `TileBatch`, as the belts and hot pipes are.
 
@@ -116,19 +123,21 @@ The first two show the civic works outside the square.
 
 - **Core:** no house on ground the player has or can buy; no gap in the extent of §2; the same city on every
   run; the windows lit match §3 at every step and only ever grow; every part of the city has windows to light.
-- **`city` scenario, with real input:** walk to the workshop's corner, the street's two ends, the square and the
-  quay, and zoom out at each. No pixel of the old grey is left in a frame. Click and hover on a house and nothing
-  happens. Fill a contract and finish a tower stage, and more windows are lit. Buy a floor row and open the
-  Docks, and nothing overlaps. Save and load. Pause, and the smoke stops.
+- **`city` scenario, with a real wheel, keys and clicks:** stand in eight places, from the workshop's corner to the
+  quay, and zoom out at each. The run clears the screen to magenta, so one unpainted pixel fails it. A Depot
+  clicked onto a roof isn't built, and the player can't walk off the floor. Buy a floor row and open the
+  Docks. Step 2 adds a contract, a tower stage, and a save and load. Step 3 adds the smoke and pause. The pixels are
+  read only in a windowed run, at any size: 1152 x 720, 1280 x 800, 1280 x 720 and 1720 x 720 all pass.
 - **Frames looked at:** each of those places at Normal and Wide, with the tool rack and the city's column up.
 - **`perf`:** before and after each step. The margin isn't wide: the busiest phase's p95 was 15.3 ms on
-  2026-12-15, with nothing drawn where the city will be.
+  2026-12-15, with no city. Step 1, measured with the city and with it hidden: 1 to 4 more draws a frame in
+  about 1,400, and 0.1 to 0.3 ms more drawing in the middle frame.
 
 ## 7. Build order
 
 Each step ends with the Core tests, every scenario and `perf`, and can be kept without the next.
 
-1. **The city stands.** The layout, the art for the houses, ground and harbour, the yard and the wharf, the
+1. **The city stands (built 2026-12-16).** The layout, the art for the houses, ground and harbour, the yard and the wharf, the
    `city` scenario. The grey is gone.
 2. **It wakes.** The windows follow the contracts and the tower.
 3. **It breathes.** Chimney smoke, with Reduced motion and pause.

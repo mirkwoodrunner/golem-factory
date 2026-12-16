@@ -7424,6 +7424,32 @@
       "ContractScreen"
     ]
   },
+  "city_pieces.png": {
+    "set": "city",
+    "kind": "tile",
+    "size": [
+      864,
+      480
+    ],
+    "owner": "generated:generate_city_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityLayer"
+    ]
+  },
+  "city_yard.png": {
+    "set": "city",
+    "kind": "tile",
+    "size": [
+      64,
+      64
+    ],
+    "owner": "generated:generate_city_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityLayer"
+    ]
+  },
   "civic_site.png": {
     "set": "civic",
     "kind": "standing",

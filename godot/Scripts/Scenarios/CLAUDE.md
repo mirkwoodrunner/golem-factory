@@ -42,6 +42,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `endless` | endless play after the tower | `endless-design.md` |
 | `dressing` | dressing the city with vouchers, and for free in Creative by pad | `city-dressing-design.md` |
 | `docks` | the Docks region | `region-design.md` |
+| `city` | the city past the walls: no unpainted pixel, darker than the street, out of the game's way | `city-backdrop-design.md` §6 |
 | `golem-sales` | golem orders at the City Office, sold by hand | `golem-sales-design.md` |
 | `gamepad` | every verb by pad, joypad events only | `steam-deck-design.md` D4 |
 | `guide-ahead` | the guide's program step over the Workbench ahead of the guide | `guide-chapters-design.md` §9 |
@@ -68,6 +69,10 @@ so an art change that shouldn't move a screen is checked by comparing them pixel
 and a tap must hold the key down across at least one frame. A press and release in the same
 frame, or a flush from inside `_Process`, never reads as "just pressed" to a node that has
 already run that frame.
+
+**The pointer at another HUD scale:** an input event's position is in window pixels, and `WarpMouse` takes canvas
+pixels and scales them itself. Give it the same scaled point and the real mouse lands short, off 1280 x 720.
+`StepScenario.PointAt` and `Click` do both. Try a new windowed check at `--resolution 1152x720` too.
 
 A scenario that clicks a screen's control: see `godot/Scripts/UI/CLAUDE.md` (a control has no
 size until the frame after it's built). Scenario runs never write the player's save or

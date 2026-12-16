@@ -39,6 +39,7 @@ GENERATORS = [
     "generate_docks_art.py",
     "generate_foundry_art.py",
     "generate_dressing_art.py",
+    "generate_city_art.py",
 ]
 
 # Sprites whose committed version was drawn by hand over the generated placeholder, so the
