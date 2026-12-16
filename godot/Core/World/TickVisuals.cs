@@ -39,6 +39,9 @@ namespace GolemFactory.World
         /// <summary>The Workbench's tape feeds one sprocket hole in this many ticks.</summary>
         public const int TapeTicksPerHole = 4;
 
+        /// <summary>A puff of chimney smoke leaves the mouth, rises and is gone in this many ticks.</summary>
+        public const int SmokeRiseTicks = 128;
+
         /// <summary>Ticks since the last wrap, with the fraction of the tick in progress: [0, <see cref="PhaseWrapTicks"/>].</summary>
         public static float TickPhase(SimulationClock clock) =>
             clock == null ? 0f : TickPhase(clock.CurrentTick, clock.TickFraction);

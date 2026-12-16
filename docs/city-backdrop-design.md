@@ -140,8 +140,10 @@ the view is.
 
 ## 4. How it moves
 
-Chimney smoke drifts from about one chimney in three, drawn by one shader on the factory's clock. Nothing else
-moves at first. Three things can follow, one at a time, each only if it looks right:
+Chimney smoke drifts from about one chimney in three, and from the workshop's two stacks while its roof is on. One
+shader draws it on the factory's clock: a puff takes 128 ticks to rise, lean east and thin out. It hangs still while the
+game is paused and under Reduced motion. A chimney whose smoke would reach ground the player has or can buy doesn't
+smoke, because the floor would cut the plume off. Nothing else moves at first. Three things can follow, one at a time, each only if it looks right:
 
 - A tram on the street south of the market street, after the player builds the Tramway.
 - The Observatory's dome and the Great Bell's belfry among the roofs, after the player builds those.
@@ -163,7 +165,8 @@ The first two show the civic works outside the square.
   is dimmed and what the roof hides. `WorkshopRoofLayer` draws the roof from `workshop_roof.png`, over the world and
   under every label. `CityLayer` dims itself.
 - **Light:** the city takes the room's tint but no lamp's light, so it adds nothing to what each lamp costs.
-- **Smoke:** one `TileBatch`, as the belts and hot pipes are.
+- **Smoke:** `ChimneySmoke` makes two `TileBatch`es, as the belts and hot pipes are: `CityLayer`'s, over the houses and
+  under the floor, and `WorkshopRoofLayer`'s. Each is filled once. `CityHouse.Smokes` says which chimneys.
 
 ## 6. Tests and the scenario
 
@@ -173,7 +176,8 @@ The first two show the civic works outside the square.
   quay, and zoom out at each. The run clears the screen to magenta, so one unpainted pixel fails it. A Depot
   clicked onto a roof isn't built, and the player can't walk off the floor. Buy a floor row and open the
   Docks. Fill a contract by hand and build a tower stage, and their windows come on. Save and load, and they're as
-  they were. The finished city is still darker than the street. Step 3 adds the smoke and pause. The pixels are
+  they were. The finished city is still darker than the street. The smoke drifts, and not a pixel of it changes while Space has
+  the clock paused or with Reduced motion. The pixels are
   read only in a windowed run, at any size: 1152 x 720, 1280 x 800, 1280 x 720 and 1720 x 720 all pass.
 - **`roof` scenario:** walk out of the shop front and back with real keys, over stopped and waiting golems, with a tool
   in hand, an alert to look at and a bought row (§2a).
@@ -192,7 +196,7 @@ Each step ends with the Core tests, every scenario and `perf`, and can be kept w
 2. **It wakes (built 2026-12-16).** The windows follow the contracts and the tower.
    Then the houses were drawn again at the player's size, and the workshop got its roof (§2a). The harbour's barges
    and the City Office were drawn again at the same size (all 2026-12-16).
-3. **It breathes.** Chimney smoke, with Reduced motion and pause.
+3. **It breathes (built 2026-12-16).** Chimney smoke, with Reduced motion and pause.
 4. **It is a place.** The shop fronts and the four landmarks. Then the tram, dome, belfry and barge of §4, one at
    a time.
 

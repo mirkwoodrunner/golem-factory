@@ -297,13 +297,14 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   clicks. It stands in the workshop, its corner, the street's west end, the square, the Docks' gate, the yard, the quay and the
   Docks' north-east corner, at Normal and at Wide. At each, the view is inside what `CityLayer` covers, and a windowed run
   also reads the frame: none of it is the magenta the run clears the screen to, and the houses' and lanes' mean
-  lightness is at most `LightingRules.CityMaxLightness`. In between, a Depot clicked onto a roof isn't built, where
+  lightness is at most `LightingRules.CityMaxLightness`. By a smoking chimney, a windowed run reads its plume twice, 0.6 s
+  apart: it has changed with the clock running, and not by a pixel with Space's pause or Reduced motion. In between, a Depot clicked onto a roof isn't built, where
   the same click on the floor is, and A can't walk the player through the west wall. Before the yard, two floor
   rows are bought and the Docks open. Then the windows (§3): the first contract's last good is clicked into the office's
   crate, and its windows wait for the screen to close, then come on over two seconds. The tower's first stage is built
   from deliveries, and its windows wait for the bell. A save and a load bring the same windows back at once. With every
   contract and stage done, three in five are lit and the lightness still holds. Captures `city-<place>-normal`,
-  `city-<place>-wide`, `city-roof-click`, `city-contract-before`, `city-contract-after`, `city-stage`.
+  `city-<place>-wide`, `city-smoke`, `city-roof-click`, `city-contract-before`, `city-contract-after`, `city-stage`.
 - `roof` (Sandbox): the workshop from inside and from the street (`docs/city-backdrop-design.md` §2a), over
   `StreetFixture`'s golems. Inside, the roof is off and the city dimmed. S walks the player out of the shop front: the
   roof fades on, the city isn't dimmed, and as many windows are lit. With the wheel out, a stopped golem's badge is on

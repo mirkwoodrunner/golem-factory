@@ -80,6 +80,7 @@ namespace GolemFactory.Tests.World
             Assert.AreEqual(0, TickVisuals.PhaseWrapTicks % TickVisuals.GearTicksPerTurn);
             Assert.AreEqual(0, TickVisuals.PhaseWrapTicks % TickVisuals.ConduitPulseTicks);
             Assert.AreEqual(0, TickVisuals.PhaseWrapTicks % TickVisuals.TapeTicksPerHole);
+            Assert.AreEqual(0, TickVisuals.PhaseWrapTicks % TickVisuals.SmokeRiseTicks);
         }
 
         [Test]

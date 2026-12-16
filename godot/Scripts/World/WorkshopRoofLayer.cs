@@ -28,8 +28,8 @@ namespace GolemFactory.Nodes
         private const int BayWidth = 2 * Cell, BayHeight = 3 * Cell, BayKinds = 4, FrontHeight = 190;
         private static readonly Rect2 Front = new Rect2(0, BayHeight, BayWidth, FrontHeight);
         private static readonly Rect2 Gear = new Rect2(BayWidth, BayHeight, BayWidth, FrontHeight);
-        private static readonly Rect2 Stack = new Rect2(BayKinds * BayWidth, 0, 148, 640);
-        public static readonly Vector2 SheetSize = new Vector2(BayKinds * BayWidth + 148, 640);
+        private static readonly Rect2 Stack = new Rect2(BayKinds * BayWidth, 0, 148, 280);
+        public static readonly Vector2 SheetSize = new Vector2(BayKinds * BayWidth + 148, BayHeight + FrontHeight);
 
         // Thirteen bays: the room and its side walls, with the gear in the middle.
         private const int Bays = FloorLayout.HalfExtent + 1;
@@ -39,6 +39,13 @@ namespace GolemFactory.Nodes
 
         private const int ShadeHeight = 56;
         private static readonly Color Shade = new Color(0.08f, 0.05f, 0.06f, 0.6f);
+
+        // The front wall's foot, and the top of it, in world pixels.
+        private const float Foot = (-WorkshopView.RoofFront + 0.5f) * Cell;
+        private const float WallTop = Foot - FrontHeight;
+
+        /// <summary>The smoke from the two stacks, over the roof. Hidden with it.</summary>
+        public TileBatch Smoke { get; private set; }
 
         private Texture2D _sheet;
         private WorldNode _world;
@@ -58,6 +65,14 @@ namespace GolemFactory.Nodes
             Visible = false;
             _sheet = GD.Load<Texture2D>(SheetPath);
             _world = WorldNode.Find(this);
+
+            Smoke = ChimneySmoke.Stacks(Z);
+            for (int i = 0; i < StackColumns.Length; i++)
+            {
+                ChimneySmoke.Add(Smoke, StackAt(StackColumns[i]) + new Vector2(Stack.Size.X / 2f, 6f), 400 * i);
+            }
+            Smoke.Commit();
+            AddChild(Smoke.Node);
         }
 
         public override void _Process(double delta)
@@ -85,8 +100,7 @@ namespace GolemFactory.Nodes
             Color tint = Ugui.ToGodot(LightingRules.WorkshopRoof);
             const float left = -Bays * BayWidth / 2f;
             const float right = -left;
-            float foot = (-WorkshopView.RoofFront + 0.5f) * Cell;
-            float wallTop = foot - FrontHeight;
+            const float foot = Foot, wallTop = WallTop;
             float top = (-_drawnNorth - 2) * Cell; // over the back wall's face, two cells tall
 
             // The shade under the girder, on whatever stands in the open rows.
@@ -112,9 +126,11 @@ namespace GolemFactory.Nodes
 
             foreach (float column in StackColumns)
             {
-                Piece(new Vector2(column * Cell - Stack.Size.X / 2f, wallTop - 12 - Stack.Size.Y), Stack, tint);
+                Piece(StackAt(column), Stack, tint);
             }
         }
+
+        private static Vector2 StackAt(float column) => new Vector2(column * Cell - Stack.Size.X / 2f, WallTop - 12 - Stack.Size.Y);
 
         private void Piece(Vector2 at, Rect2 region, Color tint) =>
             DrawTextureRectRegion(_sheet, new Rect2(at, region.Size), region, tint);

@@ -185,7 +185,7 @@ above −10. The workshop's roof is the top, at z 10.
   tick phase by must divide `TickVisuals.PhaseWrapTicks`. A shader snaps to art pixels before it decides anything,
   and holds still when `sim_motion` is 0 (Reduced motion). Belts, hot pipes and splitter gears are three `MultiMesh`
   batches (`Scripts/Visuals/TileBatch`), refilled only when the factory changes: don't give a tile its own animated
-  node. The `tick-visuals` scenario pins this.
+  node. Chimney smoke is two more, filled once. A shader that sets `COLOR` multiplies by what came in, or its node's tint is lost. The `tick-visuals` scenario pins this.
 
 ## Game rules that hold whatever the engine
 

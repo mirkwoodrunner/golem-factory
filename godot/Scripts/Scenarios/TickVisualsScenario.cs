@@ -35,6 +35,7 @@ namespace GolemFactory.Nodes.Scenarios
         {
             GridOverlayNode.ShaderPath, TickVisualsNode.ConveyorShader, TickVisualsNode.ConduitShader,
             TickVisualsNode.GearShader, ShaderRect.TapeShader, ShaderRect.CardShader,
+            ChimneySmoke.ShaderPath,
         };
 
         private SandboxWorld _world;

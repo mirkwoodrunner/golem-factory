@@ -7455,7 +7455,7 @@
     "kind": "tile",
     "size": [
       660,
-      640
+      382
     ],
     "owner": "generated:generate_city_art.py",
     "palette": "bible",

@@ -392,7 +392,7 @@ ROOF_PIECES = {
     "bay": (0, 0, BAY_W, BAY_H),  # the first of BAY_KINDS, side by side
     "front": (0, BAY_H, BAY_W, FRONT_H),
     "front_gear": (BAY_W, BAY_H, BAY_W, FRONT_H),
-    "stack": (BAY_KINDS * BAY_W, 0, 148, 640),
+    "stack": (BAY_KINDS * BAY_W, 0, 148, 280),
 }
 BRASS = _ramp("#775039", "#c49544", "#ffe08a")
 
@@ -487,7 +487,7 @@ def _stack(d):
         d.line([(middle - half + 2, yy), (middle - half + 7, yy)], fill=light)
         d.line([(middle + half - 24, yy), (middle + half - 1, yy)], fill=shade)
         d.point([(middle - half, yy), (middle + half - 1, yy)], fill=INK)
-    for yy in (y + 70, y + 230, y + 390, y + 550):  # iron bands
+    for yy in (y + 66, y + 150, y + 234):  # iron bands
         half = 47 + 14 * (yy - y) // h
         d.rectangle((middle - half, yy, middle + half - 1, yy + 9), fill=IRON[2], outline=INK)
         d.line([(middle - half + 1, yy + 1), (middle + half - 2, yy + 1)], fill=IRON[3])
@@ -500,7 +500,7 @@ def _stack(d):
 
 def make_workshop_roof():
     stack = ROOF_PIECES["stack"]
-    sheet = Image.new("RGBA", (stack[0] + stack[2], stack[3]), (0, 0, 0, 0))
+    sheet = Image.new("RGBA", (stack[0] + stack[2], BAY_H + FRONT_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(sheet)
     for kind in range(BAY_KINDS):
         _bay(d, kind)

@@ -44,6 +44,9 @@ namespace GolemFactory.Nodes
         private Texture2D _sheet, _cobble, _yard, _water;
         private Node2D _ground;
 
+        /// <summary>The chimneys' smoke, over the houses and under the floor: filled once.</summary>
+        public TileBatch Smoke { get; private set; }
+
         private WorldNode _world;
         private int _drawnVersion = -1;
         private float _dim;
@@ -97,6 +100,17 @@ namespace GolemFactory.Nodes
             {
                 ChunkAt(Mathf.FloorToInt(piece.Foot.x), Mathf.FloorToInt(piece.Foot.y)).Pieces.Add(piece);
             }
+
+            Smoke = ChimneySmoke.Houses(ZIndex);
+            foreach (CityHouse house in CityBackdrop.Houses)
+            {
+                if (house.Smokes)
+                {
+                    ChimneySmoke.Add(Smoke, SmokeFrom(house), CityBackdrop.Hash(house.X, house.Y, 16));
+                }
+            }
+            Smoke.Commit();
+            AddChild(Smoke.Node); // after the houses, so over them all
         }
 
         public override void _Process(double delta)
@@ -142,6 +156,7 @@ namespace GolemFactory.Nodes
             {
                 chunk.Node.SelfModulate = tint;
             }
+            Smoke.Node.SelfModulate = tint;
         }
 
         private Node2D Canvas(string name, Node2D over = null)
@@ -241,14 +256,22 @@ namespace GolemFactory.Nodes
             if (house.ChimneyColumn >= 0)
             {
                 Rect2 region = CityArt.Piece(house.StoneChimney ? "chimney_stone" : "chimney_brick");
-                var at = new Vector2(left + house.ChimneyColumn * Cell + 15, ridge + 6 - region.Size.Y);
-                on.DrawTextureRectRegion(_sheet, new Rect2(at, region.Size), region, tint);
+                Vector2 mouth = SmokeFrom(house);
+                on.DrawTextureRectRegion(_sheet, new Rect2(mouth - new Vector2(region.Size.X / 2f, 0f), region.Size), region, tint);
             }
 
             if (house.SkylightColumn >= 0)
             {
                 Piece(on, "skylight", WindowAt(house, new CityWindow(house.SkylightColumn, CityWindow.Skylight, 0)), tint);
             }
+        }
+
+        /// <summary>The mouth of a house's chimney, in world pixels: its foot stands on the ridge.</summary>
+        public static Vector2 SmokeFrom(CityHouse house)
+        {
+            float ridge = (-house.Y + 0.5f - house.Depth) * Cell + CityArt.BackOf(house);
+            Rect2 chimney = CityArt.Piece(house.StoneChimney ? "chimney_stone" : "chimney_brick");
+            return new Vector2((house.X - 0.5f + house.ChimneyColumn) * Cell + 15 + chimney.Size.X / 2f, ridge + 6 - chimney.Size.Y);
         }
 
         /// <summary>A window's top left corner, in world pixels.</summary>

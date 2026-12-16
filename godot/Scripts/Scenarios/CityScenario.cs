@@ -19,6 +19,7 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>From the workshop, its corner, both ends of the street, the square, the yard and the Docks, at Normal and at Wide, the city fills the view. The run clears the screen to
     ///   <see cref="Empty"/>, a colour the game never draws, so one unpainted pixel fails a windowed run.</item>
     ///   <item>It stays darker than the street (<see cref="LightingRules.CityMaxLightness"/>).</item>
+    ///   <item>Its smoke drifts, hangs still while Space has the clock paused, and with Reduced motion.</item>
     ///   <item>It can't be touched: a click with a depot in hand builds nothing on a roof, and the player
     ///   can't walk onto it.</item>
     ///   <item>A contract filled by hand at the office lights its windows, in its own ward, once the crate's screen
@@ -92,6 +93,7 @@ namespace GolemFactory.Nodes.Scenarios
             PlanLook("street-west", new CoreVector3(-34f, -16f, 0f));
             PlanLook("square", new CoreVector3(0f, -29f, 0f));
             PlanLook("gate", new CoreVector3(33f, -16f, 0f));
+            PlanSmoke();
             PlanUntouchable();
             PlanContract();
 
@@ -109,6 +111,81 @@ namespace GolemFactory.Nodes.Scenarios
             PlanStage();
             PlanSaveLoad();
             PlanFinished();
+        }
+
+        // --- The smoke (§4) ------------------------------------------------------------------------------
+
+        private void PlanSmoke()
+        {
+            Image before = null;
+            CityHouse house = default;
+            void Frame(string when, bool moves, Action then = null)
+            {
+                Do("the smoke, " + when, () => { before = Plume(house); return null; });
+                Wait(0.6);
+                Do(moves ? "it has drifted" : "it hasn't moved", () =>
+                {
+                    int changed = Differ(before, Plume(house));
+                    then?.Invoke();
+                    return !Windowed || changed > 100 == moves && (moves || changed == 0) ? null : $"{changed} pixels of it changed, {when}";
+                });
+            }
+
+            Do("every smoking chimney has its plume; stand by one", () =>
+            {
+                List<CityHouse> smoking = CityBackdrop.Houses.Where(h => h.Smokes).ToList();
+                // The one nearest the street's west end, where nothing else in view moves.
+                house = smoking.OrderBy(h => Math.Abs(h.X + h.ChimneyColumn + 30) + Math.Abs(h.Y + h.Depth + 16)).First();
+                Sandbox.Interactor.Teleport(new CoreVector3(Math.Clamp(house.X + house.ChimneyColumn + 3, -34, 34), FloorLayout.WorldMinY, 0f));
+                return City.Smoke.Count == smoking.Count && Workshop.Smoke.Count == 2 ? null
+                    : $"{City.Smoke.Count} plumes for {smoking.Count} chimneys, {Workshop.Smoke.Count} on the workshop";
+            });
+            Wait(2.5);
+            Frame("the clock running", moves: true, () => ScenarioCapture.Shot(Runner.GetViewport(), "city-smoke"));
+            Do("Space", () => { Tap(Key.Space); return null; });
+            Wait(0.2);
+            Frame("paused", moves: false);
+            Do("Space again", () => { Tap(Key.Space); return null; });
+            Wait(0.2);
+            Frame("running again", moves: true);
+            Do("Reduced motion", () => { Sandbox.Motion.Reduced = true; return null; });
+            Wait(0.2);
+            Frame("with Reduced motion", moves: false, () => Sandbox.Motion.Reduced = false);
+        }
+
+        private WorkshopRoofLayer Workshop => Tree.GetFirstNodeInGroup(WorkshopRoofLayer.GroupName) as WorkshopRoofLayer;
+
+        /// <summary>The screen over a chimney's mouth, where its smoke is thickest.</summary>
+        private Image Plume(CityHouse house)
+        {
+            if (!Windowed)
+            {
+                return null;
+            }
+            Transform2D toScreen = Runner.GetViewport().GetCanvasTransform();
+            Vector2 mouth = CityLayer.SmokeFrom(house);
+            var world = new Rect2(mouth + new Vector2(-16f, -90f), new Vector2(56f, 88f));
+            float scale = Tree.Root.ContentScaleFactor;
+            var on = new Rect2I((Vector2I)(toScreen * world.Position * scale), (Vector2I)(world.Size * toScreen.Scale * scale));
+            Image image = Runner.GetViewport().GetTexture().GetImage();
+            if (!new Rect2I(Vector2I.Zero, image.GetSize()).Encloses(on))
+            {
+                throw new InvalidOperationException($"the plume at {on} is off the screen");
+            }
+            return image.GetRegion(on);
+        }
+
+        private static int Differ(Image a, Image b)
+        {
+            int changed = 0;
+            for (int y = 0; a != null && y < a.GetHeight(); y++)
+            {
+                for (int x = 0; x < a.GetWidth(); x++)
+                {
+                    changed += a.GetPixel(x, y) == b.GetPixel(x, y) ? 0 : 1;
+                }
+            }
+            return changed;
         }
 
         // --- The windows (docs/city-backdrop-design.md §3) -----------------------------------------------

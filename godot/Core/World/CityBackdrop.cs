@@ -52,6 +52,36 @@ namespace GolemFactory.World
         public int ChimneyColumn => CityBackdrop.Hash(X, Y, 8) % 4 == 0 ? -1 : CityBackdrop.Hash(X, Y, 9) % Width;
 
         public bool StoneChimney => CityBackdrop.Hash(X, Y, 10) % 3 == 0;
+
+        /// <summary>How far a plume reaches past the back of its house, in cells, and how far east of its chimney's column.</summary>
+        public const int PlumeRows = 4;
+        public const int PlumeColumns = 1;
+
+        /// <summary>
+        /// Whether its chimney smokes: about one in three. Never one whose plume would reach ground the player has
+        /// or can buy, where the floor would cut it off.
+        /// </summary>
+        public bool Smokes
+        {
+            get
+            {
+                if (ChimneyColumn < 0 || CityBackdrop.Hash(X, Y, 15) % 5 >= 2)
+                {
+                    return false;
+                }
+                for (int x = 0; x <= PlumeColumns; x++)
+                {
+                    for (int y = 0; y <= PlumeRows; y++)
+                    {
+                        if (CityBackdrop.IsKept(X + ChimneyColumn + x, Y + Depth - 1 + y))
+                        {
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+        }
     }
 
     /// <summary>A column of a house's wall, in the order the art's sheet has them.</summary>

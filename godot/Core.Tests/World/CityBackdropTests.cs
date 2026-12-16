@@ -48,6 +48,23 @@ namespace GolemFactory.Tests.World
         }
 
         [Test]
+        public void AboutOneChimneyInThree_Smokes_AndNoPlumeReachesThePlayersGround()
+        {
+            List<CityHouse> chimneys = CityBackdrop.Houses.Where(h => h.ChimneyColumn >= 0).ToList();
+            List<CityHouse> smoking = CityBackdrop.Houses.Where(h => h.Smokes).ToList();
+            Assert.That(smoking.All(chimneys.Contains), "only from a chimney");
+            Assert.That(smoking.Count / (float)chimneys.Count, Is.InRange(0.25f, 0.4f), $"{smoking.Count} of {chimneys.Count}");
+            foreach (CityHouse house in smoking)
+            {
+                for (int y = 0; y <= CityHouse.PlumeRows; y++)
+                {
+                    Assert.That(CityBackdrop.IsKept(house.X + house.ChimneyColumn, house.Y + house.Depth - 1 + y), Is.False,
+                        $"the plume of the house at {house.X}, {house.Y}");
+                }
+            }
+        }
+
+        [Test]
         public void EveryHouse_StandsInTheCity_OnCellsOfItsOwn()
         {
             var taken = new HashSet<Vector2Int>();
