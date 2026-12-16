@@ -34,6 +34,7 @@ Read the docs before making design calls, not just the code:
 - `docs/supply-design.md` -- Phase 8: supply carts on the market street. §0: invariants.
 - `docs/contracts-design.md` -- Phase 8: city contracts (built, §12), and the tower's any-source rule (§11).
 - `docs/endless-design.md` -- Phase 8: endless play after the Clock Tower.
+- `docs/city-backdrop-design.md` -- the city drawn around the workshop, in place of the grey. §0: invariants.
 - `docs/city-dressing-design.md` -- vouchers dress the square and street after the tower. §0: invariants.
 - `docs/region-design.md` -- the second region, the Docks: east of the street, from chapter 9.
 - `docs/golem-sales-design.md` -- golem orders at the City Office from chapter 5; the Golem Foundry.

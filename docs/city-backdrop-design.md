@@ -1,0 +1,151 @@
+# The city around the workshop
+
+**Status: approved 2026-12-16.** The user took every recommendation (§8). Nothing is built yet. The mockups are
+`mock-square.png`, `mock-street.png`, `mock-docks.png`, `mock-tower.png` and `mock-chapter-1.png` in
+`public/images/city/` (kept locally). Each is a real game frame with a city painted into the grey by a script.
+
+## The problem
+
+The game is called The Clockwork Metropolis, and there is no metropolis. Past the walls and the kerbs,
+nothing is drawn, so the player sees Godot's default grey. The share of the view that is grey, worked out
+from the world's layout at 16:9:
+
+| Standing in | Near | Normal (the default) | Wide |
+|---|---|---|---|
+| The workshop's middle | 0% | 30% | 50% |
+| The workshop's corner | 43% | 58% | 70% |
+| The street, 24 cells east | 27% | 54% | 61% |
+| The town square | 14% | 49% | 59% |
+| The quay, with the Docks open | 34% | 54% | 67% |
+
+The grey is also lighter than the ground the player works on: OKLab lightness 0.42, against 0.30 for the
+street and the workshop floor. The emptiest part of the screen draws the eye first.
+
+## The idea in one paragraph
+
+Rooftops fill the grey: rows of slate and tile with chimneys, skylights and lit windows, and the harbour
+beyond the quay. They are darker than the floor, so the factory stands out from them. At the start of a game
+most windows are dark. Each contract the player fills lights some of them, and each stage of the Clock
+Tower lights more. By the time the tower chimes, the player can see the city they were working for.
+
+## 0. Invariants
+
+1. **Looks only.** The city isn't in the grid. It can't be walked on, built on, hovered or clicked, and no
+   rule reads it.
+2. **Never mistaken for the factory.** No city piece looks like a golem, a crate, a belt or a cart, and
+   none has a ring, a prompt or a badge.
+3. **Darker than the floor.** The city's mean lightness stays at or under 0.28. The mockup's is 0.27.
+4. **Colours keep their meanings.** No saturated red, no steel blue. Windows are the sconces' amber.
+5. **Nothing is ever knocked down.** Ground the player can buy later is empty from the start (§2), so no
+   house vanishes for a floor row.
+6. **It tells the truth.** The windows follow what the player has done. The city never lights up on a timer
+   and never goes dark as a punishment.
+7. **No save field.** The layout comes from a fixed seed, and the lights from progress that saves
+   already keep. An older save loads with the right windows lit.
+8. **It moves on the factory's clock**, stops when the game pauses, and holds still under Reduced motion.
+9. **The frame budget holds** at 112 golems: p95 at most 16.6 ms, maximum at most 33.3 ms.
+10. **No grey, wherever the camera goes**, at every zoom, on 16:10, 16:9 and 21:9 screens. Past the last
+    house, the clear colour is the city's own dark, for anything wider.
+
+## 1. What is drawn
+
+| Piece | How many | Notes |
+|---|---|---|
+| House | about 8 shapes, 3 to 6 cells wide, in 6 roof colours | Seen as everything here is: the roof from above, and a low south wall with windows and a door. |
+| Shop front | 3 shapes | Along the street's north side, beside the workshop. Taller, with an awning and a lit window. |
+| Landmark | 4 | A gasworks, a church with a spire, a water tower and a tram shed. One of each, so that places are recognisable. |
+| Ground | 1 tile | The street's cobble, darkened, for the lanes between rows. |
+| Harbour | the Docks' water, darker with distance | With two or three moored barges. |
+
+All of it comes from a script (`Tools/Art/generate_city_art.py`, colours from `palette.json`), as the plots'
+pieces did. Redrawing any of it is the user's call.
+
+## 2. Where it goes
+
+- **Extent:** x −70 to 100, y −45 to 39. That is as far as a 21:9 screen shows at the widest zoom, from any
+  place the player can stand.
+- **Rows:** houses stand in terraces that run east to west, with lanes between them, in the same grid as the
+  street.
+- **The workshop's yard** (x −12 to 12, y 13 to 26) is kept for Floor Expansion. Until the rows are bought it
+  is a bare yard with a fence.
+- **The wharf** (x 40 to 64, y −20 to 8) is kept for the Docks. Until they open it is an empty wharf, with the
+  harbour already beyond it.
+- **The kerbs and walls stay** as they are, so the edge of the playable ground is as clear as today.
+
+## 3. How it wakes
+
+| When | Windows lit |
+|---|---|
+| A new game | 12% |
+| Each of the 18 contracts filled (from chapter 5) | 2% more |
+| Each of the Clock Tower's 4 stages | 3.5% more |
+| The tower finished and every contract filled | 62% |
+
+- Both events happen in the player's view already: the notice pays, or the camera glides to the tower.
+  The new windows come on a few at a time over about two seconds.
+- A contract's windows are in one part of the city, and each of the five bodies that post contracts has its own
+  part. The Lamplighters' Guild asks for copper for the mains "under Brass Row", so that is where the lights
+  come on.
+- Creative Mode has no contracts and no tower, so its city is fully lit.
+- Chapters 1 to 4 don't change the windows. Their rewards are the first golems.
+- The percentages are first guesses, for play to judge.
+
+## 4. How it moves
+
+Chimney smoke drifts from about one chimney in three, drawn by one shader on the factory's clock. Nothing else
+moves at first. Three things can follow, one at a time, each only if it looks right:
+
+- A tram on the street south of the market street, after the player builds the Tramway.
+- The Observatory's dome and the Great Bell's belfry among the roofs, after the player builds those.
+- A barge that crosses the harbour.
+
+The first two show the civic works outside the square.
+
+## 5. In code
+
+- **Core:** `Core/World/CityBackdrop` lays out every house from a fixed seed (shape, colour, cell, which
+  windows, which body's part of the city) and says which windows are lit for a given progress. It is on
+  `SandboxWorld`, with no engine type.
+- **Nodes:** `CityLayer` draws it, under the floor: at the floor's own z (−10), earlier in the tree, because no
+  layer goes below −10. The houses are drawn from one texture in chunks of 16 x 16 cells. A chunk is redrawn only
+  when its windows change, and Godot skips the ones off screen.
+- **Light:** the city takes the room's tint but no lamp's light, so it adds nothing to what each lamp costs.
+- **Smoke:** one `TileBatch`, as the belts and hot pipes are.
+
+## 6. Tests and the scenario
+
+- **Core:** no house on ground the player has or can buy; no gap in the extent of §2; the same city on every
+  run; the windows lit match §3 at every step and only ever grow; every part of the city has windows to light.
+- **`city` scenario, with real input:** walk to the workshop's corner, the street's two ends, the square and the
+  quay, and zoom out at each. No pixel of the old grey is left in a frame. Click and hover on a house and nothing
+  happens. Fill a contract and finish a tower stage, and more windows are lit. Buy a floor row and open the
+  Docks, and nothing overlaps. Save and load. Pause, and the smoke stops.
+- **Frames looked at:** each of those places at Normal and Wide, with the tool rack and the city's column up.
+- **`perf`:** before and after each step. The margin isn't wide: the busiest phase's p95 was 15.3 ms on
+  2026-12-15, with nothing drawn where the city will be.
+
+## 7. Build order
+
+Each step ends with the Core tests, every scenario and `perf`, and can be kept without the next.
+
+1. **The city stands.** The layout, the art for the houses, ground and harbour, the yard and the wharf, the
+   `city` scenario. The grey is gone.
+2. **It wakes.** The windows follow the contracts and the tower.
+3. **It breathes.** Chimney smoke, with Reduced motion and pause.
+4. **It is a place.** The shop fronts and the four landmarks. Then the tram, dome, belfry and barge of §4, one at
+   a time.
+
+If step 1 costs too much time a frame, the first cut is detail in the houses far from the street, then their number.
+
+## 8. Decisions (the user, 2026-12-16: all four as recommended)
+
+1. **The look: rooftops seen from above, as in the mockups?** Recommendation: yes. The alternative is a plain
+   dark ground with fog, which hides the grey for much less work but leaves the city out of the game.
+2. **Should the windows light up as contracts are filled and the tower rises (§3)?** Recommendation: yes. The
+   other choice is a city that is fully lit from the start: simpler, and the first hour looks warmer, but the
+   player's work changes nothing outside the walls.
+3. **The ground kept for Floor Expansion and the Docks: an empty yard and wharf, or houses that go when the rows
+   are bought?** Recommendation: the yard and wharf. Nobody's house is knocked down, and the empty ground hints
+   that there is more to buy.
+4. **The art: a script's placeholders first?** Recommendation: yes, as with the plots. Judge the city in the game,
+   then decide whether any piece is worth redrawing.
