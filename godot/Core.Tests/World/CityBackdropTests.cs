@@ -53,7 +53,7 @@ namespace GolemFactory.Tests.World
             var taken = new HashSet<Vector2Int>();
             foreach (CityHouse house in CityBackdrop.Houses)
             {
-                Assert.That(house.Depth, Is.InRange(2, 4), "the sheet's front slope is long enough for four");
+                Assert.That(house.Depth, Is.InRange(2, 6));
                 Assert.That(house.Roof, Is.InRange(0, CityBackdrop.RoofColours - 1));
                 Assert.That(house.Wall, Is.InRange(0, CityBackdrop.WallColours - 1));
                 foreach (Vector2Int cell in CellsOf(house))
@@ -129,6 +129,22 @@ namespace GolemFactory.Tests.World
         }
 
         [Test]
+        public void Windows_AreOnTheStoreysAHouseHas_AndNeverOverItsDoor()
+        {
+            foreach (CityHouse house in CityBackdrop.Houses)
+            {
+                Assert.That(house.Storeys, Is.InRange(1, CityHouse.MostStoreys));
+                Assert.That(house.Storeys, Is.LessThan(house.Depth), "a floor for every cell would leave no roof");
+                List<CityWindow> windows = CityBackdrop.WindowsOf(house).ToList();
+                Assert.That(windows.Select(w => (w.Column, w.Slot)).Distinct().Count(), Is.EqualTo(windows.Count));
+                Assert.That(windows.Any(w => w.Column == house.DoorColumn && w.Slot == CityWindow.Lower), Is.False, "a window where the door is");
+                Assert.AreEqual(house.Width - 1, windows.Count(w => w.Slot == CityWindow.Lower), "one in every other column");
+                Assert.AreEqual(house.Storeys > 1, windows.Any(w => w.Slot == CityWindow.Upper), "upstairs only with a floor there");
+                Assert.AreEqual(house.Storeys > 2 ? windows.Count(w => w.Slot == CityWindow.Upper) : 0, windows.Count(w => w.Slot == CityWindow.Top));
+            }
+        }
+
+        [Test]
         public void Neighbours_NeverShareARoof()
         {
             List<CityHouse> houses = CityBackdrop.Houses.ToList();
@@ -154,7 +170,7 @@ namespace GolemFactory.Tests.World
             {
                 sum = unchecked(sum * 31 + CityBackdrop.Hash(h.X * 1000 + h.Width, h.Y * 1000 + h.Depth, h.Roof * 10 + h.Wall));
             }
-            Assert.That((CityBackdrop.Houses.Count, sum), Is.EqualTo((437, 276954234)));
+            Assert.That((CityBackdrop.Houses.Count, sum), Is.EqualTo((238, -322541253)));
         }
     }
 }

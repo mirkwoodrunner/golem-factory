@@ -4,11 +4,11 @@
     city_yard.png     a 64x64 tile of beaten earth, the ground kept for Floor Expansion
 
 A house is a run of 64 px columns: a back slope, the bottom of a front slope (as much of it as the
-house is deep) and a wall, with a cap over each end. One sheet, so a screenful of city is a few draw
+house is deep) and a wall of one storey or two, with a cap over each end. One sheet, so a screenful of city is a few draw
 calls. SHEET below is where each piece sits; Scripts/World/CityArt.cs reads the same numbers, and
 the `city` scenario compares the two sizes.
 
-Seen as everything in the game is: the roof from above and a low wall facing south, lit from the
+Seen as everything in the game is: the roof from above and a wall facing south, lit from the
 upper left. Every colour is from Tools/Art/palette.json's ramps. CityLayer darkens the sheet when it
 draws it (LightingRules.City), so these are the colours of a house by day. The windows are drawn
 dark; a lit one is a piece of its own, laid over.
@@ -27,15 +27,17 @@ OUT_DIR = art_dir()
 
 CELL = 64
 BACK = 40          # a back slope, ridge included
-FRONT = 208        # the longest front slope; a shallower house takes the bottom of it
-WALL = 72
+FRONT = 96         # the longest front slope; a shallower house takes the bottom of it
+GROUND = 112       # the ground floor's height: a door the player could walk through (they stand 88 px)
+STOREY = 80        # each floor over it
+WALL = GROUND + 2 * STOREY  # three storeys; a house of fewer takes the bottom of it
 CAP = 8            # an end cap: 5 px hang past the house, 3 lie over it
 COURSE = 8         # one row of slates; CELL is a whole number of them, so any depth starts on a row
 COLOUR_PITCH = 2 * CELL + 2 * CAP
 WALL_PITCH = 3 * CELL
 WALL_TOP = BACK + FRONT + 8
 SMALL_TOP = WALL_TOP + WALL + 8
-SHEET = (6 * COLOUR_PITCH, SMALL_TOP + 144)
+SHEET = (6 * COLOUR_PITCH, SMALL_TOP + 154)
 
 
 def _hex(text):
@@ -70,28 +72,29 @@ EARTH = _ramp("#231710", "#36251c", "#413027", "#574430")
 CLOTH = _ramp("#3e4236", "#505548", "#7a8264")
 CLAY = _ramp("#553c30", "#874f33", "#b87d5f")
 
+# The windows' and the door's sizes, and the windows' top left corners in a column: one on each storey.
+# CityArt.cs repeats the corners to light them.
+WINDOW_W, WINDOW_H = 28, 42
+WINDOW_X = (CELL - WINDOW_W) // 2
+WINDOW_YS = (18, STOREY + 18, 2 * STOREY + 26)
+DOOR_W, DOOR_H = 42, 100
+
 # Where the small pieces sit: x, y, width, height. CityArt.cs has the same table.
 SMALL = {
-    "window_lit": (0, 0, 14, 20),
-    "skylight": (16, 0, 28, 20),
-    "skylight_lit": (46, 0, 28, 20),
-    "ink": (76, 0, 4, 4),
-    "chimney_brick": (96, 0, 24, 44),
-    "chimney_stone": (122, 0, 24, 44),
+    "window_lit": (0, 0, WINDOW_W, WINDOW_H),
+    "skylight": (36, 0, 36, 26),
+    "skylight_lit": (36, 30, 36, 26),
+    "ink": (74, 0, 4, 4),
+    "chimney_brick": (80, 0, 34, 64),
+    "chimney_stone": (116, 0, 34, 64),
     "fence": (152, 0, 64, 36),
     "fence_side": (220, 0, 10, 64),
     "bank": (236, 0, 64, 14),
     "bank_side": (304, 0, 12, 64),
     "timber": (320, 0, 120, 56),
     "heap": (444, 0, 100, 60),
-    "barge": (0, 68, 300, 76),
+    "barge": (0, 78, 300, 76),
 }
-
-# The wall windows' top left corners in a column, which CityArt.cs repeats to light them.
-WINDOW_X = (9, 41)
-WINDOW_Y = 24
-DOOR_X = 8
-
 
 def _hash(*parts):
     """A small integer hash, the same on every machine."""
@@ -145,49 +148,73 @@ def _roof(sheet, d, colour, ramp):
 
 
 def _window(d, x, y):
-    d.rectangle((x - 2, y - 2, x + 15, y + 21), fill=INK)
-    d.rectangle((x, y, x + 13, y + 19), fill=DARK_PANE)
-    d.line([(x + 1, y + 6), (x + 5, y + 1)], fill=PANE_GLINT)
+    right, foot = x + WINDOW_W - 1, y + WINDOW_H - 1
+    d.rectangle((x - 2, y - 2, right + 2, foot + 2), fill=INK)
+    d.rectangle((x, y, right, foot), fill=DARK_PANE)
+    for k in range(2):
+        d.line([(x + 2 + k, y + 11), (x + 9 + k, y + 3)], fill=PANE_GLINT)
     _bars(d, x, y)
-    d.rectangle((x - 3, y + 22, x + 16, y + 23), fill=IRON[2])
+    d.rectangle((x - 4, foot + 2, right + 4, foot + 4), fill=IRON[2])
+    d.line([(x - 4, foot + 5), (right + 4, foot + 5)], fill=INK)
 
 
 def _bars(d, x, y):
-    d.line([(x + 6, y), (x + 6, y + 19)], fill=INK)
-    d.line([(x, y + 9), (x + 13, y + 9)], fill=INK)
+    """The frame's two uprights and its crossbar, over a dark window and a lit one alike."""
+    middle, rail = x + WINDOW_W // 2, y + WINDOW_H * 2 // 5
+    d.rectangle((middle - 1, y, middle, y + WINDOW_H - 1), fill=INK)
+    d.rectangle((x, rail, x + WINDOW_W - 1, rail + 1), fill=INK)
+
+
+def _door(d, x, y):
+    """A street door, its foot on the wall's, with a stone lintel and a step."""
+    foot = y + DOOR_H - 1
+    d.rectangle((x - 4, y - 5, x + DOOR_W + 3, y - 1), fill=IRON[2])
+    d.line([(x - 4, y - 5), (x + DOOR_W + 3, y - 5)], fill=IRON[3])
+    d.rectangle((x - 2, y, x + DOOR_W + 1, foot), fill=INK)
+    d.rectangle((x, y + 2, x + DOOR_W - 1, foot - 3), fill=WOOD[1])
+    d.line([(x, y + 2), (x, foot - 3)], fill=WOOD[2])
+    half = (DOOR_H - 8) // 2
+    for top in (y + 7, y + 7 + half):  # two panels, one over the other
+        d.rectangle((x + 5, top, x + DOOR_W - 6, top + half - 8), fill=WOOD[0], outline=INK_SOFT)
+    d.rectangle((x + DOOR_W - 4, y + DOOR_H // 2, x + DOOR_W - 3, y + DOOR_H // 2 + 2), fill=GLOW_LOW)
+    d.rectangle((x - 4, foot - 2, x + DOOR_W + 3, foot), fill=IRON[1])
 
 
 def _wall(d, colour, ramp):
-    """Three columns of one wall: two windows, a door and a window, and one window."""
+    """Three columns of one wall, two storeys tall: a window on each, a door with a window over it, and
+    one window on the ground floor. A one-storey house takes the bottom of it."""
     line, shade, base, light = ramp
     for variant in range(3):
         x, y = colour * WALL_PITCH + variant * CELL, WALL_TOP
-        d.rectangle((x, y, x + CELL - 1, y + WALL - 1), fill=base)
-        if colour in (1, 3):  # stone and brick: courses
-            high = 8 if colour == 1 else 6
-            for row, yy in enumerate(range(y, y + WALL, high)):
-                d.line([(x, yy + high - 1), (x + CELL - 1, min(yy + high - 1, y + WALL - 1))], fill=shade)
+        foot = y + WALL - 1
+        d.rectangle((x, y, x + CELL - 1, foot), fill=base)
+        if colour in (1, 3):  # stone and brick: courses, counted from the foot
+            high = 10 if colour == 1 else 6
+            for row, yy in enumerate(range(foot, y, -high)):
+                top = max(yy - high + 1, y)
+                d.line([(x, yy), (x + CELL - 1, yy)], fill=shade)
                 for joint in range(x + (8 if row % 2 else 0), x + CELL, 16):
-                    d.line([(joint, yy), (joint, min(yy + high - 1, y + WALL - 1))], fill=shade)
+                    d.line([(joint, top), (joint, yy)], fill=shade)
         elif colour == 0:  # timber: boards
             for xx in range(x, x + CELL, 8):
-                d.line([(xx, y), (xx, y + WALL - 1)], fill=shade)
+                d.line([(xx, y), (xx, foot)], fill=shade)
         else:  # plaster between beams
-            d.rectangle((x, y, x + 3, y + WALL - 1), fill=shade)
-            d.rectangle((x, y + 52, x + CELL - 1, y + 55), fill=shade)
-        d.rectangle((x, y, x + CELL - 1, y + 9), fill=line)  # the eave's shadow
-        d.rectangle((x, y + WALL - 5, x + CELL - 1, y + WALL - 2), fill=shade)
-        d.line([(x, y + WALL - 1), (x + CELL - 1, y + WALL - 1)], fill=INK)
+            d.rectangle((x, y, x + 4, foot), fill=shade)
+            d.line([(x + 4, y), (x + 4, foot)], fill=line)
+        # The floor between the storeys: a ledge with its shadow under it.
+        for band in (foot + 1 - GROUND, foot + 1 - GROUND - STOREY):
+            d.rectangle((x, band - 5, x + CELL - 1, band - 2), fill=shade)
+            d.line([(x, band - 6), (x + CELL - 1, band - 6)], fill=light)
+            d.line([(x, band - 1), (x + CELL - 1, band - 1)], fill=line)
+        d.rectangle((x, foot - 7, x + CELL - 1, foot - 1), fill=shade)
+        d.line([(x, foot), (x + CELL - 1, foot)], fill=INK)
+        if variant != 2:
+            for upper in WINDOW_YS[:2]:
+                _window(d, x + WINDOW_X, y + upper)
         if variant != 1:
-            for wx in (WINDOW_X if variant == 0 else WINDOW_X[:1]):
-                _window(d, x + wx, y + WINDOW_Y)
+            _window(d, x + WINDOW_X, y + WINDOW_YS[2])
         else:
-            _window(d, x + WINDOW_X[1], y + WINDOW_Y)
-            d.rectangle((x + DOOR_X, y + 26, x + DOOR_X + 19, y + WALL - 1), fill=INK)
-            d.rectangle((x + DOOR_X + 2, y + 28, x + DOOR_X + 17, y + WALL - 2), fill=WOOD[1])
-            d.line([(x + DOOR_X + 9, y + 28), (x + DOOR_X + 9, y + WALL - 2)], fill=WOOD[0])
-            d.line([(x + DOOR_X + 2, y + 28), (x + DOOR_X + 2, y + WALL - 2)], fill=WOOD[2])
-            d.rectangle((x + DOOR_X + 13, y + 48, x + DOOR_X + 14, y + 49), fill=GLOW_LOW)
+            _door(d, x + (CELL - DOOR_W) // 2, y + WALL - DOOR_H)
 
 
 def _at(name):
@@ -198,34 +225,35 @@ def _at(name):
 def _small(sheet, d):
     x, y, w, h = _at("window_lit")
     d.rectangle((x, y, x + w - 1, y + h - 1), fill=GLOW)
-    d.rectangle((x, y + 10, x + w - 1, y + h - 1), fill=GLOW_LOW)
-    d.rectangle((x + 1, y + 1, x + 4, y + 6), fill=GLOW_HOT)
+    d.rectangle((x, y + h * 2 // 3, x + w - 1, y + h - 1), fill=CLAY[1])  # the sill's shade, as the City Office's
+    d.rectangle((x + 2, y + 2, x + 8, y + 9), fill=GLOW_HOT)
     _bars(d, x, y)
 
     for name, lit in (("skylight", False), ("skylight_lit", True)):
         x, y, w, h = _at(name)
         d.rectangle((x, y, x + w - 1, y + h - 1), fill=INK)
-        d.rectangle((x + 2, y + 2, x + w - 3, y + h - 3), fill=GLOW if lit else DARK_PANE)
+        d.rectangle((x + 2, y + 2, x + w - 3, y + h - 4), fill=GLOW if lit else DARK_PANE)
         d.line([(x + 1, y + h - 1), (x + w - 2, y + h - 1)], fill=IRON[2])
         if not lit:
-            d.line([(x + 3, y + 9), (x + 8, y + 3)], fill=PANE_GLINT)
-        for bar in (9, 18):
-            d.line([(x + bar, y + 2), (x + bar, y + h - 3)], fill=INK)
+            d.line([(x + 3, y + 12), (x + 10, y + 4)], fill=PANE_GLINT)
+        for bar in (12, 23):
+            d.line([(x + bar, y + 2), (x + bar, y + h - 4)], fill=INK)
 
     x, y, w, h = _at("ink")
     d.rectangle((x, y, x + w - 1, y + h - 1), fill=INK)
 
     for name, ramp in (("chimney_brick", CLAY), ("chimney_stone", IRON)):
         x, y, w, h = _at(name)
-        d.rectangle((x + 3, y + 12, x + w - 4, y + h - 1), fill=ramp[1], outline=INK)
-        d.line([(x + 4, y + 13), (x + 4, y + h - 2)], fill=ramp[2])
-        d.rectangle((x + w - 7, y + 13, x + w - 5, y + h - 2), fill=ramp[0])
-        for yy in range(y + 18, y + h - 1, 6):
-            d.line([(x + 4, yy), (x + w - 5, yy)], fill=ramp[0])
-        d.rectangle((x + 1, y + 8, x + w - 2, y + 12), fill=IRON[3], outline=INK)
-        for pot in (4, 13):
-            d.rectangle((x + pot, y, x + pot + 6, y + 8), fill=CLAY[2], outline=INK)
-            d.line([(x + pot + 2, y), (x + pot + 4, y)], fill=INK)
+        d.rectangle((x + 4, y + 18, x + w - 5, y + h - 1), fill=ramp[1], outline=INK)
+        d.line([(x + 5, y + 19), (x + 5, y + h - 2)], fill=ramp[2])
+        d.rectangle((x + w - 10, y + 19, x + w - 6, y + h - 2), fill=ramp[0])
+        for yy in range(y + 26, y + h - 1, 7):
+            d.line([(x + 5, yy), (x + w - 6, yy)], fill=ramp[0])
+        d.rectangle((x + 1, y + 12, x + w - 2, y + 18), fill=IRON[3], outline=INK)
+        for pot in (5, 19):
+            d.rectangle((x + pot, y, x + pot + 9, y + 12), fill=CLAY[2], outline=INK)
+            d.line([(x + pot + 2, y + 1), (x + pot + 7, y + 1)], fill=INK)
+            d.line([(x + pot + 7, y + 3), (x + pot + 7, y + 11)], fill=CLAY[1])
 
     x, y, w, h = _at("fence")
     for yy in (10, 24):

@@ -73,6 +73,9 @@ namespace GolemFactory.World
         private const int ContractRanks = CityBackdrop.LitAtFirst + Stages * LitByStage;
         private const int DarkRanks = 800;
 
+        /// <summary>The most windows of one house that one contract lights before the next contract has a turn.</summary>
+        private const int Neighbours = 4;
+
         /// <summary>How long one event's windows take to come on, a few at a time.</summary>
         public const float WakeSeconds = 2f;
 
@@ -294,16 +297,17 @@ namespace GolemFactory.World
                     return byPlace != 0 ? byPlace : a.CompareTo(b);
                 });
 
-                // House by house from the nearest, each to the contract with the fewest windows so far: every
-                // contract lights whole houses, and has some close by.
+                // A few windows of a house at a time, from the nearest house, each few to the contract with the
+                // fewest so far: every contract lights neighbours, and has some close by.
                 var dealt = new int[ContractsOf((CityWard)ward)];
-                int contract = 0, house = -1;
+                int contract = 0, house = -1, run = 0;
                 foreach (int index in line)
                 {
                     CityLight light = windows[index];
-                    if (light.House != house || dealt[contract] == each)
+                    if (light.House != house || run == Neighbours || dealt[contract] == each)
                     {
                         house = light.House;
+                        run = 0;
                         contract = Array.IndexOf(dealt, dealt.Min());
                         if (dealt[contract] == each)
                         {
@@ -311,6 +315,7 @@ namespace GolemFactory.World
                         }
                     }
                     windows[index] = new CityLight(light.House, light.Window, light.Ward, contract * each + dealt[contract]++);
+                    run++;
                 }
             }
             return windows;

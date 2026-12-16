@@ -3,7 +3,7 @@ using GolemFactory.Compat;
 
 namespace GolemFactory.World
 {
-    /// <summary>One house of the city: a run of columns, its roof seen from above and its low wall facing south.</summary>
+    /// <summary>One house of the city: a run of columns, its roof seen from above and its wall facing south.</summary>
     public readonly struct CityHouse
     {
         /// <summary>The house's west column and south row, in cells. The wall's foot is the south row's south edge.</summary>
@@ -29,10 +29,15 @@ namespace GolemFactory.World
             Wall = wall;
         }
 
-        /// <summary>The column with the street door: always one, and it has one window, not two.</summary>
+        /// <summary>One to <see cref="MostStoreys"/>. A wall takes its height from the roof, so a shallow house has fewer.</summary>
+        public const int MostStoreys = 3;
+
+        public int Storeys => Depth >= 6 ? 3 : Depth == 5 ? 2 + CityBackdrop.Hash(X, Y, 14) % 2 : Depth == 4 ? 2 : 1;
+
+        /// <summary>The column with the street door: always one, with a window over it if there's a floor over it.</summary>
         public int DoorColumn => CityBackdrop.Hash(X, Y, 3) % Width;
 
-        /// <summary>What a column of the wall holds: two windows, the door and a window, or one window.</summary>
+        /// <summary>What a column of the wall holds, each floor over the ground floor like the next.</summary>
         public CityWall WallAt(int column) =>
             column == DoorColumn ? CityWall.DoorAndWindow
             : CityBackdrop.Hash(X + column, Y, 4) % 4 == 0 ? CityWall.OneWindow : CityWall.TwoWindows;
@@ -41,7 +46,7 @@ namespace GolemFactory.World
         public int SlatesAt(int column) => CityBackdrop.Hash(X + column, Y, 5) % 2;
 
         /// <summary>The column whose roof has a skylight, or -1. Only a deep roof has room for one.</summary>
-        public int SkylightColumn => Depth >= 4 && CityBackdrop.Hash(X, Y, 6) % 5 < 2 ? CityBackdrop.Hash(X, Y, 7) % Width : -1;
+        public int SkylightColumn => Depth == 5 && Storeys == 2 && CityBackdrop.Hash(X, Y, 6) % 5 < 2 ? CityBackdrop.Hash(X, Y, 7) % Width : -1;
 
         /// <summary>The column whose ridge has a chimney, or -1: three houses in four.</summary>
         public int ChimneyColumn => CityBackdrop.Hash(X, Y, 8) % 4 == 0 ? -1 : CityBackdrop.Hash(X, Y, 9) % Width;
@@ -52,16 +57,24 @@ namespace GolemFactory.World
     /// <summary>A column of a house's wall, in the order the art's sheet has them.</summary>
     public enum CityWall
     {
+        /// <summary>One on every floor.</summary>
         TwoWindows,
+
+        /// <summary>The street door, and a window on every floor over it.</summary>
         DoorAndWindow,
+
+        /// <summary>On the ground floor, under a blank wall.</summary>
         OneWindow,
     }
 
     /// <summary>A window of a house: lit while its rank is under the city's lit share.</summary>
     public readonly struct CityWindow
     {
-        /// <summary>The slot that means the roof's skylight; 0 and 1 are the wall column's west and east windows.</summary>
+        /// <summary>Where in its column a window is: the ground floor, the floor over it, the roof, or the third floor.</summary>
+        public const int Lower = 0;
+        public const int Upper = 1;
         public const int Skylight = 2;
+        public const int Top = 3;
 
         public readonly int Column;
         public readonly int Slot;
@@ -208,11 +221,15 @@ namespace GolemFactory.World
                 CityWall wall = house.WallAt(column);
                 if (wall != CityWall.DoorAndWindow)
                 {
-                    yield return new CityWindow(column, 0, RankOf(house, column, 0));
+                    yield return new CityWindow(column, CityWindow.Lower, RankOf(house, column, CityWindow.Lower));
                 }
-                if (wall != CityWall.OneWindow)
+                if (wall != CityWall.OneWindow && house.Storeys > 1)
                 {
-                    yield return new CityWindow(column, 1, RankOf(house, column, 1));
+                    yield return new CityWindow(column, CityWindow.Upper, RankOf(house, column, CityWindow.Upper));
+                    if (house.Storeys > 2)
+                    {
+                        yield return new CityWindow(column, CityWindow.Top, RankOf(house, column, CityWindow.Top));
+                    }
                 }
             }
             int skylight = house.SkylightColumn;
@@ -298,12 +315,12 @@ namespace GolemFactory.World
             {
                 for (int x = west; x <= east; x++)
                 {
-                    int width = 4 + Hash(x, y, 12) % 3;
-                    while (width >= 3 && (x + width - 1 > east || !Fits(x, y, width, depth)))
+                    int width = 6 + Hash(x, y, 12) % 4;
+                    while (width >= 4 && (x + width - 1 > east || !Fits(x, y, width, depth)))
                     {
                         width--;
                     }
-                    if (width < 3)
+                    if (width < 4)
                     {
                         continue;
                     }
@@ -314,14 +331,14 @@ namespace GolemFactory.World
 
             // South of the street, downward from its pavement, so the houses nearest the player stand close
             // behind it; a shallower house where the square's end leaves less room.
-            for (int top = FloorLayout.WorldMinY - 2, depth = 4; top - depth > South; top -= depth + 1, depth = 7 - depth)
+            for (int top = FloorLayout.WorldMinY - 2, depth = 6; top - depth > South; top -= depth + 1, depth = 11 - depth)
             {
                 Terrace(top - depth + 1, depth, West, Docks.West - 1);
                 Terrace(top - depth + 1, depth - 1, West, Docks.West - 1);
             }
             for (int y = FloorLayout.WorldMinY - 1; y <= North; y++)
             {
-                Terrace(y, 3 + Hash(0, y, 11) % 2, West, East);
+                Terrace(y, 5 + Hash(0, y, 11) % 2, West, East);
             }
 
             // Then the gaps the terraces left, with whatever fits.
@@ -330,9 +347,9 @@ namespace GolemFactory.World
                 for (int x = West; x <= East; x++)
                 {
                     bool placed = false;
-                    for (int depth = 3; depth >= 2 && !placed; depth--)
+                    for (int depth = 5; depth >= 2 && !placed; depth--)
                     {
-                        for (int width = 5; width >= 2 && !placed; width--)
+                        for (int width = 7; width >= 2 && !placed; width--)
                         {
                             if (Fits(x, y, width, depth))
                             {

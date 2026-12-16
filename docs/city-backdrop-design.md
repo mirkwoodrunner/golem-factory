@@ -36,7 +36,7 @@ Tower lights more. By the time the tower chimes, the player can see the city the
 2. **Never mistaken for the factory.** No city piece looks like a golem, a crate, a belt or a cart, and
    none has a ring, a prompt or a badge.
 3. **Darker than the floor.** The houses' and lanes' mean lightness stays at or under 0.28. The mockup's is 0.27,
-   and step 1's is 0.25 to 0.27. The harbour is brighter near the quay, where it meets the Docks' own water.
+   and the built city's is 0.25 to 0.28, with the most windows lit. The harbour is brighter near the quay, where it meets the Docks' own water.
 4. **Colours keep their meanings.** No saturated red, no steel blue. Windows are the sconces' amber.
 5. **Nothing is ever knocked down.** Ground the player can buy later is empty from the start (§2), so no
    house vanishes for a floor row.
@@ -53,14 +53,20 @@ Tower lights more. By the time the tower chimes, the player can see the city the
 
 | Piece | How many | Notes |
 |---|---|---|
-| House | 437, from 2 to 6 cells wide and 2 to 4 deep, in 6 roof colours and 4 walls | Seen as everything here is: the roof from above, and a low south wall with windows and a door. |
+| House | 238, from 2 to 9 cells wide and 2 to 6 deep, in 6 roof colours and 4 walls | Seen as everything here is: the roof from above, and a south wall of one to three storeys with windows and a door. |
 | Shop front | 3 shapes | Along the street's north side, beside the workshop. Taller, with an awning and a lit window. |
 | Landmark | 4 | A gasworks, a church with a spire, a water tower and a tram shed. One of each, so that places are recognisable. |
 | Ground | 2 tiles | The street's cobble, darkened, for the lanes between rows, and beaten earth for the yard. |
 | Harbour | the Docks' water, darker every second row | With five moored barges and a stone bank. |
 
 **As built,** a house isn't one picture. `city_pieces.png` is a sheet of roof strips, wall strips, windows and
-chimneys, and each house is put together from them, so few of the 437 look alike.
+chimneys, and each house is put together from them, so few of the 238 look alike.
+
+**The houses are sized to the player**, who stands 88 px: a door is 100 px, a ground floor 112, and each floor over
+it 80. Step 1 drew a whole front at 72 px with 46 px doors, and the houses looked like a model village beside
+the player and toys beside the workshop's 25 cells. The user asked for them bigger, twice, on 2026-12-16. A wall
+takes its height from the roof, so a house needs to be 4 cells deep for a second floor and 6 for a sure third. The
+`city` scenario fails if a ground floor is no taller than the player, or if a house has no room for its roof.
 
 All of it comes from a script (`Tools/Art/generate_city_art.py`, colours from `palette.json`), as the plots'
 pieces did. Redrawing any of it is the user's call.
@@ -102,7 +108,8 @@ pieces did. Redrawing any of it is the user's call.
   | Lamplighters' Guild | 3 | North and east of the workshop |
   | Bellfounders | 3 | Between the workshop and the Docks, and on past the Docks |
 
-- A part's houses are dealt out between its body's contracts, nearest first, so each contract lights some houses
+- A part's windows are dealt out between its body's contracts, up to four of a house at a time and the nearest houses
+  first, so each contract lights some windows
   in view of the workshop, the street or the square. Lit evenly over the whole part, only one or two would be.
 - What lights a window is fixed with the city, so the order of contracts and stages makes no difference, and no
   window goes out in play. About a fifth stay dark near the player, and more farther off.

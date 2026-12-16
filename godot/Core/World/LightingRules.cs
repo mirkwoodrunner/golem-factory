@@ -26,9 +26,9 @@ namespace GolemFactory.World
         /// What the city's houses, its ground and its lit windows are darkened by, before
         /// <see cref="Ambient"/>: the houses sit behind the floor in lightness, and the windows don't.
         /// </summary>
-        public static readonly Color City = new Color(0.74f, 0.69f, 0.67f);
-        public static readonly Color CityGround = new Color(0.72f, 0.68f, 0.68f);
-        public static readonly Color CityWindow = new Color(0.92f, 0.86f, 0.80f);
+        public static readonly Color City = new Color(0.60f, 0.55f, 0.535f);
+        public static readonly Color CityGround = new Color(0.69f, 0.65f, 0.65f);
+        public static readonly Color CityWindow = new Color(0.86f, 0.79f, 0.72f);
 
         /// <summary>The most the city's mean lightness (OKLab) may be on screen. The street's is 0.30.</summary>
         public const float CityMaxLightness = 0.28f;

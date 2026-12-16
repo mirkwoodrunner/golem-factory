@@ -84,7 +84,7 @@ namespace GolemFactory.Tests.World
                         best = !floor ? best : Math.Max(best, houses.Count(h => h.X >= x - 17 && h.X + h.Width - 1 <= x + 17 && Math.Abs(h.Y - y) <= 9));
                     }
                 }
-                Assert.That(best, Is.GreaterThanOrEqualTo(10), $"{contract.Key}: windows in one Normal view, from the workshop, street or square");
+                Assert.That(best, Is.GreaterThanOrEqualTo(8), $"{contract.Key}: windows in one Normal view, from the workshop, street or square");
             }
         }
 

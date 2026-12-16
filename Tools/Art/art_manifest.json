@@ -7429,7 +7429,7 @@
     "kind": "tile",
     "size": [
       864,
-      480
+      578
     ],
     "owner": "generated:generate_city_art.py",
     "palette": "bible",

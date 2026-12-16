@@ -189,11 +189,12 @@ namespace GolemFactory.Nodes
         {
             float left = (house.X - 0.5f) * Cell;
             float foot = (-house.Y + 0.5f) * Cell;
-            float wallTop = foot - CityArt.Wall;
+            int wall = CityArt.WallOf(house), back = CityArt.BackOf(house);
+            float wallTop = foot - wall;
             float top = foot - house.Depth * Cell;
-            float ridge = top + CityArt.Back;
-            int front = (int)(wallTop - ridge) + 8; // the eave hangs over the wall's top
-            int slope = CityArt.Back + front;
+            float ridge = top + back;
+            int front = (int)(wallTop - ridge) + CityArt.Eave;
+            int slope = back + front;
             float right = left + house.Width * Cell;
             var shadow = new Color(1f, 1f, 1f, 0.45f);
 
@@ -205,11 +206,12 @@ namespace GolemFactory.Nodes
             {
                 float x = left + column * Cell;
                 int slates = house.SlatesAt(column);
-                on.DrawTextureRectRegion(_sheet, new Rect2(x, wallTop, Cell, CityArt.Wall),
-                    CityArt.WallColumn(house.Wall, house.WallAt(column)), tint);
-                on.DrawTextureRectRegion(_sheet, new Rect2(x, top, Cell, CityArt.Back), CityArt.RoofBack(house.Roof, slates), tint);
+                on.DrawTextureRectRegion(_sheet, new Rect2(x, wallTop, Cell, wall),
+                    CityArt.WallColumn(house.Wall, house.WallAt(column), wall), tint);
+                on.DrawTextureRectRegion(_sheet, new Rect2(x, top, Cell, back), CityArt.RoofBack(house.Roof, slates, back), tint);
                 on.DrawTextureRectRegion(_sheet, new Rect2(x, ridge, Cell, front), CityArt.RoofFront(house.Roof, slates, front), tint);
             }
+            Piece(on, "ink", new Rect2(left, wallTop + CityArt.Eave, house.Width * Cell, 4), shadow); // the eave's
             on.DrawTextureRectRegion(_sheet, new Rect2(left - CityArt.CapOverhang, top, CityArt.Cap, slope),
                 CityArt.RoofCap(house.Roof, false, slope), tint);
             on.DrawTextureRectRegion(_sheet, new Rect2(right - CityArt.Cap + CityArt.CapOverhang, top, CityArt.Cap, slope),
@@ -218,7 +220,7 @@ namespace GolemFactory.Nodes
             if (house.ChimneyColumn >= 0)
             {
                 Rect2 region = CityArt.Piece(house.StoneChimney ? "chimney_stone" : "chimney_brick");
-                var at = new Vector2(left + house.ChimneyColumn * Cell + 20, ridge + 6 - region.Size.Y);
+                var at = new Vector2(left + house.ChimneyColumn * Cell + 15, ridge + 6 - region.Size.Y);
                 on.DrawTextureRectRegion(_sheet, new Rect2(at, region.Size), region, tint);
             }
 
@@ -231,10 +233,9 @@ namespace GolemFactory.Nodes
         /// <summary>A window's top left corner, in world pixels.</summary>
         private static Vector2 WindowAt(CityHouse house, CityWindow window)
         {
-            Vector2 corner = CellCorner(house.X + window.Column, house.Y + house.Depth - 1); // the roof's back edge
-            return corner + (window.Slot == CityWindow.Skylight
-                ? new Vector2(18, CityArt.Back + 28)
-                : new Vector2(0, house.Depth * Cell - CityArt.Wall) + CityArt.WindowAt(window.Slot));
+            return window.Slot == CityWindow.Skylight
+                ? CellCorner(house.X + window.Column, house.Y + house.Depth - 1) + new Vector2(14, CityArt.BackOf(house) + 18)
+                : CellCorner(house.X + window.Column, house.Y - 1) + CityArt.WindowAt(window.Slot);
         }
 
         private void DrawLit(Chunk chunk)

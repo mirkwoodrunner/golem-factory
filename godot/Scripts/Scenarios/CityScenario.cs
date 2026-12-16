@@ -61,6 +61,20 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return $"the sheet is {City.SheetSize}, and CityArt expects {CityArt.SheetSize}";
                 }
+                int player = GD.Load<Texture2D>("res://art/artificer_stand_down.png").GetImage().GetUsedRect().Size.Y;
+                if (CityArt.Ground <= player)
+                {
+                    return $"a house's ground floor is {CityArt.Ground} px, and the player stands {player}";
+                }
+                foreach (CityHouse house in CityBackdrop.Houses)
+                {
+                    int back = CityArt.BackOf(house);
+                    int front = house.Depth * GridConversions.CellPixels - CityArt.WallOf(house) - back + CityArt.Eave;
+                    if (back < CityArt.RidgeHeight || front > CityArt.Front)
+                    {
+                        return $"the house at {house.X}, {house.Y} has a roof of {back} and {front} px, and the sheet's front slope is {CityArt.Front}";
+                    }
+                }
                 string strange = CityBackdrop.Pieces.Select(p => p.Name).FirstOrDefault(n => !CityArt.Has(n));
                 if (strange != null)
                 {
