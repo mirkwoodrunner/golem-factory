@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using GolemFactory.Compat;
+using GolemFactory.Golems;
 using GolemFactory.UI;
 
 namespace GolemFactory.Tests.EditMode
@@ -22,6 +23,7 @@ namespace GolemFactory.Tests.EditMode
             nameof(HudColours.Plate), nameof(HudColours.ButtonFace), nameof(HudColours.Button),
             nameof(HudColours.ButtonHover), nameof(HudColours.ButtonDim), nameof(HudColours.ButtonActive), nameof(HudColours.ButtonActiveText),
             nameof(HudColours.Bar), nameof(HudColours.BarTrack),
+            nameof(HudColours.StoppedPlate), nameof(HudColours.NoSteamPlate),
         };
 
         private static IEnumerable<(string name, Color colour)> Inks() =>
@@ -43,6 +45,26 @@ namespace GolemFactory.Tests.EditMode
             {
                 Assert.That(Contrast.Ratio(ink, plate), Is.GreaterThanOrEqualTo(Readable), name);
             }
+        }
+
+        [Test]
+        public void TheQuietLine_ReadsOnItsWash_WhateverIsBehindIt()
+        {
+            Assert.That(Contrast.Ratio(HudColours.Quiet, Contrast.Over(HudColours.Plate, Color.white, HudColours.WashAlpha)), Is.GreaterThanOrEqualTo(Readable));
+        }
+
+        [Test]
+        public void AnAlert_ReadsOnItsPlate_AndThePlatesAreTheBadgesColours()
+        {
+            foreach (Color face in new[] { HudColours.StoppedPlate, HudColours.NoSteamPlate })
+            {
+                Assert.That(Contrast.Ratio(HudColours.Text, Contrast.Over(face, Color.white, HudColours.PlateAlpha)), Is.GreaterThanOrEqualTo(Readable));
+            }
+            (float hue, _, float lightness) = Hsl(HudColours.NoSteamPlate);
+            (float badgeHue, _, float badgeLightness) = Hsl(GolemMoodPalette.Badge(GolemMood.Starved));
+            Assert.AreEqual(badgeHue, hue, 1f, "blue as the golems' own badges");
+            Assert.AreEqual(badgeLightness, lightness, 0.01f);
+            Assert.AreEqual(Hsl(GolemMoodPalette.Badge(GolemMood.Stalled)).hue, Hsl(HudColours.StoppedPlate).hue, 1f, "red as theirs");
         }
 
         [Test]
@@ -72,7 +94,7 @@ namespace GolemFactory.Tests.EditMode
         }
 
         [Test]
-        public void OnlyAlarm_IsRed_AndNothingIsSteelBlue()
+        public void OnlyAlarm_IsRed_AndOnlyTheNoSteamPlateIsSteelBlue()
         {
             // palette.json's reserved ranges (docs/art-style-bible.md §5.3).
             foreach (FieldInfo f in typeof(HudColours).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.FieldType == typeof(Color)))
@@ -80,7 +102,7 @@ namespace GolemFactory.Tests.EditMode
                 (float hue, float saturation, float lightness) = Hsl((Color)f.GetValue(null));
                 bool red = (hue >= 345f || hue <= 15f) && saturation > 0.55f && lightness > 0.35f;
                 Assert.That(red, Is.EqualTo(f.Name == nameof(HudColours.Alarm)), f.Name + " is red");
-                Assert.That(hue >= 200f && hue <= 230f && saturation > 0.3f, Is.False, f.Name + " is steel blue");
+                Assert.That(hue >= 200f && hue <= 230f && saturation > 0.3f, Is.EqualTo(f.Name == nameof(HudColours.NoSteamPlate)), f.Name + " is steel blue");
             }
         }
 

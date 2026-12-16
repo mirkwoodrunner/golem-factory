@@ -131,7 +131,7 @@ namespace GolemFactory.Nodes.Scenarios
             {
                 Rect2 strip = _hud.AlertsStrip.GetGlobalRect();
                 Click(strip.GetCenter());
-                return _hud.AlertFits(_hud.AlertsText) ? null : $"the strip cuts off '{_hud.AlertsText}'";
+                return _hud.Alerts.Fits(_hud.AlertsText) ? null : $"the strip cuts off '{_hud.AlertsText}'";
             }, 2.5f);
             Do("the camera is on the golem", () =>
             {

@@ -138,7 +138,7 @@ namespace GolemFactory.Tests.EditMode
             golem.Tick(0);
             Assert.AreEqual(StallReason.NodeEmpty, golem.StallReason);
             strip.Reconcile();
-            Assert.AreEqual("[!] Scavenger #4 stalled: Scrap cart is depleted", strip.Text);
+            Assert.AreEqual("Scavenger #4 stalled: Scrap cart is depleted", strip.Text);
             Assert.IsNull(PlayerText.RawIdIn(strip.Text), strip.Text);
 
             var bare = new AlertsStrip(() => golems);

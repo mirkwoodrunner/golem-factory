@@ -244,12 +244,18 @@ namespace GolemFactory.Nodes.Scenarios
             X.SetPlacement(new CoreVector2Int(9, 6), Facing.East);
         }
 
+        /// <summary>X stands off the steam grid.</summary>
+        protected void ProgramTheStarved() => Program(X, 9, 6, ("HaulScrap", 1), ("PushOutput", 0));
+
         /// <summary>N faces bare floor, F pushes into a full crate, X stands off the steam grid.</summary>
         protected void ProgramTheStuck()
         {
             Program(N, -3, -1, ("HaulScrap", 1), ("PushOutput", 0));
             Program(F, 1, -1, ("HaulScrap", 1), ("PushOutput", 0));
-            Program(X, 9, 6, ("HaulScrap", 1), ("PushOutput", 0));           // no steam here
+            if (X.Program.appendages.Count == 0)
+            {
+                ProgramTheStarved();
+            }
         }
 
         protected void Program(GolemEntity golem, int x, int y, params (string card, int quantity)[] steps)

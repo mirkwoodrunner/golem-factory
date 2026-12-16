@@ -6,6 +6,22 @@ using GolemFactory.Overview;
 
 namespace GolemFactory.UI
 {
+    /// <summary>How loud the strip is (docs/hud-design.md §2.3).</summary>
+    public enum AlertTone
+    {
+        /// <summary>No golem stands yet, so there's nothing to say about them.</summary>
+        None,
+
+        /// <summary>Nothing needs the player.</summary>
+        Quiet,
+
+        /// <summary>The stop it names is only steam: blue.</summary>
+        NoSteam,
+
+        /// <summary>The stop it names is the player's to clear: red.</summary>
+        Stopped,
+    }
+
     /// <summary>
     /// The one-line alerts strip at the top of the HUD -- "All golems running." or the worst
     /// stall and how many more -- Unity's AlertsPanel with its MonoBehaviour taken out (G8).
@@ -157,6 +173,12 @@ namespace GolemFactory.UI
             }
             return null;
         }
+
+        /// <summary>The colour of what <see cref="Text"/> says: of the one stop it names.</summary>
+        public AlertTone Tone =>
+            _tracker.TryGetPrimaryStall(out StallSnapshot primary)
+                ? primary.Reason == Events.StallReason.NoSteam ? AlertTone.NoSteam : AlertTone.Stopped
+                : Roster().Count > 0 ? AlertTone.Quiet : AlertTone.None;
 
         /// <summary>What the strip says now.</summary>
         public string Text

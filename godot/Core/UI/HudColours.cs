@@ -10,7 +10,7 @@ namespace GolemFactory.UI
     /// <para>
     /// The reserved colours keep their meanings: <see cref="Alarm"/> is the only red, for what the
     /// player must act on, and no plate, title or button uses red or steel blue as decoration
-    /// (docs/art-style-bible.md §5.3).
+    /// (docs/art-style-bible.md §5.3). The alerts strip's two plates carry those meanings.
     /// </para>
     /// </summary>
     public static class HudColours
@@ -24,6 +24,18 @@ namespace GolemFactory.UI
 
         /// <summary>How solid a plate is drawn: a bright floor must not show through behind text.</summary>
         public const float PlateAlpha = 0.97f;
+
+        /// <summary>
+        /// How solid the wash behind the alerts strip's quiet line is: <see cref="Plate"/> with no edge,
+        /// so it reads on the lamp-lit floor and still isn't a plate.
+        /// </summary>
+        public const float WashAlpha = 0.88f;
+
+        /// <summary>The alerts strip's plate while the stop it names is the player's to clear: the stall badge's red, deep enough for text.</summary>
+        public static readonly Color StoppedPlate = Rgb(148, 33, 22);
+
+        /// <summary>The same plate while the stop is only steam: the no-steam badge's steel blue.</summary>
+        public static readonly Color NoSteamPlate = Rgb(51, 92, 148);
 
         /// <summary>Titles, times and counts: the palette's lightest brass.</summary>
         public static readonly Color Title = Rgb(226, 194, 122);

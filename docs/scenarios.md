@@ -42,7 +42,7 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   when it is put back; the tape and the header's gear are drawn by their shaders at their
   controls' sizes. Captures `critique-workbench`, `critique-workbench-head`.
 - `management` (Sandbox): the HUD (alerts strip, pause and play; every sentence the strip can write for
-  a stopped golem shows whole, and the clock bar holds all its buttons), and Tab opening Management
+  a stopped golem shows whole, and the clock's plate holds all its buttons), and Tab opening Management
   with the HUD and build menu hidden. Covers the Inventory icons, the tab exclusivity, an
   Workshop tab (the Assembly Line tab until 2026-11-21) with no Claim and a line counting the
   Ledger's cards, its `Pack:  ·  Post:` header, the Pack row's Upgrade (the Pack screen's cap line
@@ -112,7 +112,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   golem's [E] prompt names its problem; an extractor at a new, empty Coal cart waits grey, because
   the cart refills itself.
   Every badge, the strip and the prompt read in player names (`UI/PlayerText.RawIdIn`), and
-  no two badges overlap.
+  no two badges overlap. The strip is quiet, then blue with only the starved golem stopped, then red, each on its
+  own plate with the HUD whole (`HudCheck`), and takes no clicks while quiet. Captures `hud-quiet`,
+  `hud-no-steam` (beside the tower's blueprint) and `hud-stopped`.
 - `hover` (Sandbox, the same street): the real pointer on a golem's cell, or the cell above its
   feet, lights its source and target tiles with arrows at z −1 and shows its facing arrow, which
   no unhovered golem draws; its card is Core's text, a stuck
@@ -126,11 +128,12 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
 - `hud` (Sandbox): the HUD as one picture (`docs/hud-design.md` §6), with the real mouse and keys. In
   each state no plate of the HUD, the guide, the tool rack or the bench is over another or off the screen, every
   text shows whole, no text in the column or the guide is over another, and text is in the HUD's fonts
-  at their sizes (`HudCheck`). The states: a new game, where the tower is one line with the guide close
-  under it, a clock button lifts when pointed at and lights when picked, and every tile's card shows;
+  at their sizes (`HudCheck`). The states: a new game, with no steam dial and no alerts strip, where the tower is one line with the guide close
+  under it, the clock says its tick when pointed at and "Paused" when it is, a clock button lifts when pointed at and lights when picked, and every tile's card shows;
   the tool rack, its tiles dim until the pack or the Post can pay, a dim one still picked up by its key, and
   every tool's plate with its price, under the bench's panel and clear of the guide's arrow;
-  the guide's red note; the column at its fullest, under which every step of the guide is shown, and how
+  the guide's red note; the first boiler, which brings the dial, its needle swinging to 80 Coke and set straight with
+  Reduced motion, and its words idle, low and out of Coke; the column at its fullest, under which every step of the guide is shown, and how
   far down the tallest reaches is in the verdict; a stage of the tower that moves (its bar, its speed, and the
   good that holds it back in orange); each stage of the tower and the civic works starved, every good in
   red and the blueprint taller than the last stage's; the finished tower; the last stage's banner; UI
@@ -364,8 +367,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   brackets close (`GridOverlayRules`); over a belt it turns the blocked red. R and clicks lay five
   belts with a corner, 4 a splitter, 5 a boiler, 6 five pipes: each belt is an instance of the
   belt batch, the splitter of the gear batch, and a pipe of the pipe batch exactly while a
-  fuelled boiler feeds it. Space pauses and nothing is sent to the shaders for half a second;
-  Space plays; a click on 4x runs their phase four times as fast. Reduced motion, clicked in the
+  fuelled boiler feeds it. Space pauses and nothing is sent to the shaders for half a second,
+  the HUD clock's hands where the factory's time is;
+  Space plays and the long hand steps on; a click on 4x runs their phase four times as fast. Reduced motion, clicked in the
   Settings tab, sets `sim_motion` to 0, and back. Then the stress: the whole room bought and
   every free cell planked with belt (over 1,000 tiles, `StressTiles`), 300 frames in which the
   layer allocates nothing and sends no instance again, 120 in which the grid allocates nothing

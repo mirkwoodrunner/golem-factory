@@ -14,6 +14,13 @@ project font at `HudStyle.SentenceSize` (13 px) or more. A new plate joins `HudO
 than its last text.** Size one with `HudStyle.HeightAt(label, width)`, which does both in the right
 order. `HudStyle.WidthOf` measures a line.
 
+# The instruments (top left and centre)
+
+`HudSteamDial`, `HudClock` and `HudAlerts` draw what Core's `SteamGaugeUtility`, `ClockReadout` and
+`AlertsStrip` say. Their hands are `ShaderRect.Hands`: a node sets a turn, and only when it changes. **What
+hangs under the clock asks `HudAlerts.Bottom`:** the tick's plate, the Docks' name plate and the top of the guide
+arrow's field.
+
 # The city's column (top right)
 
 `HudColumn` stacks the tower's card, the contract and the golem order, each an `IHudPiece`: a plate

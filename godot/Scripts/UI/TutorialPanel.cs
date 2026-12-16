@@ -438,8 +438,8 @@ namespace GolemFactory.Nodes
         }
 
         private const float EdgeMargin = 40f;
-        private const float TopMargin = 60f;
         private const float FootMargin = 34f; // the arrow's half, and its bob
+        private const float TopMargin = HudAlerts.Bottom + FootMargin;
 
         /// <summary>Whether the arrow is pinned to the screen edge (target off screen). For scenarios.</summary>
         public bool OffScreen { get; private set; }

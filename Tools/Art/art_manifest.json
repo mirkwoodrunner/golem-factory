@@ -7011,6 +7011,106 @@
       "HudTowerCard"
     ]
   },
+  "UI/Hud/hud_dial_steam.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      74,
+      74
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudSteamDial"
+    ]
+  },
+  "UI/Hud/hud_dial_clock.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      48,
+      48
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudClock"
+    ]
+  },
+  "UI/Hud/hud_icon_pause.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      10,
+      12
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudClock"
+    ]
+  },
+  "UI/Hud/hud_icon_play.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      10,
+      12
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudClock"
+    ]
+  },
+  "UI/Hud/hud_panel_stopped.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      24,
+      24
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#942116",
+      "#b23222"
+    ],
+    "readers": [
+      "HudStyle"
+    ],
+    "nineSlice": 5
+  },
+  "UI/Hud/hud_panel_no_steam.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      24,
+      24
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#335c94",
+      "#4672ac"
+    ],
+    "readers": [
+      "HudStyle"
+    ],
+    "nineSlice": 5
+  },
   "UI/Hud/hud_tool_belt_splitter.png": {
     "set": "S6",
     "kind": "ui",

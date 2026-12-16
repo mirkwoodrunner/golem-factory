@@ -20,7 +20,7 @@ namespace GolemFactory.Nodes.Scenarios
     ///
     /// <list type="number">
     ///   <item>The HUD: the alerts strip says all golems are running, and every sentence it can
-    ///   write for a stopped golem would show whole; the clock bar holds all its buttons; PAUSE
+    ///   write for a stopped golem would show whole; the clock's plate holds all its buttons; PAUSE
     ///   stops the clock and PLAY restarts it.</item>
     ///   <item>Tab opens Management; the world HUD and the build menu hide while it is up
     ///   (HudScreenExclusivityTests' build-menu case).</item>
@@ -111,7 +111,7 @@ namespace GolemFactory.Nodes.Scenarios
                 _hud.AlertsText.Contains("running") ? null : $"strip reads '{_hud.AlertsText}'");
             Do("every sentence the strip can write shows whole", () =>
             {
-                string cut = LongestAlerts().FirstOrDefault(s => !_hud.AlertFits(s));
+                string cut = LongestAlerts().FirstOrDefault(s => !_hud.Alerts.Fits(s));
                 return cut == null ? null : $"cut off on the strip: '{cut}'";
             });
             Do("the clock bar holds all its buttons", () =>
@@ -131,7 +131,7 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "PLAY did not restart the clock";
                 }
-                _log.Add($"HUD: strip '{_hud.AlertsText}', PAUSE/PLAY drive the clock, tape '{_hud.TickText}'");
+                _log.Add($"HUD: strip '{_hud.AlertsText}', PAUSE/PLAY drive the clock, time '{_hud.Clock.TimeText}'");
                 return null;
             });
         }

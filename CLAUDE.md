@@ -29,7 +29,7 @@ Read the docs before making design calls, not just the code:
 - `docs/art-pipeline-design.md` -- Phase 4's how: ComfyUI workflow, sprites, user decisions (§9).
 - `docs/audio-design.md` -- Phase 5: sound slots, mix rules, placeholder sources, decisions (§9).
 - `docs/game-feel-design.md` -- Phase 6: effects, camera levels and alert pan, the tower's event (§7).
-- `docs/hud-design.md` -- the HUD as instruments: dial, clock, tower card, tool rack, pack glance (steps 1–3 built, step 4 next). §0, §7.
+- `docs/hud-design.md` -- the HUD as instruments: dial, clock, tower card, tool rack, pack glance (steps 1–4 built, step 5 next). §0, §7.
 - `docs/menus-design.md` -- Phase 7: settings, accessibility, title and saves, overview, Creative. §0, §4.
 - `docs/supply-design.md` -- Phase 8: supply carts on the market street. §0: invariants.
 - `docs/contracts-design.md` -- Phase 8: city contracts (built, §12), and the tower's any-source rule (§11).

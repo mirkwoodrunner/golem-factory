@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using GolemFactory.Simulation;
-using GolemFactory.Steam;
 using GolemFactory.UI;
 
 namespace GolemFactory.Nodes
@@ -11,10 +9,9 @@ namespace GolemFactory.Nodes
     /// The Sandbox's world HUD, as WorkbenchCanvas.prefab and SimulationControlBar laid it out
     /// (G8), replacing the spike's debug readout:
     /// <list type="bullet">
-    ///   <item>top-left, the steam gauge (Coke left and how long it lasts at the current draw);</item>
-    ///   <item>top-centre, the simulation control bar (tick, state, play/pause, speeds);</item>
-    ///   <item>under it, the alerts strip ("All golems running." or the worst stall), as wide as
-    ///   its sentence needs;</item>
+    ///   <item>top-left, the steam dial (<see cref="HudSteamDial"/>), from the first boiler;</item>
+    ///   <item>top-centre, the clock (<see cref="HudClock"/>): the time, pause and the speeds;</item>
+    ///   <item>under it, the alerts strip (<see cref="HudAlerts"/>): the worst stall, or a quiet line;</item>
     ///   <item>top-right, the city's column (<see cref="HudColumn"/>): the Clock Tower, the
     ///   contract and the golem order.</item>
     /// </list>
@@ -26,69 +23,23 @@ namespace GolemFactory.Nodes
     {
         private static readonly Color TitleInk = Ugui.ToGodot(HudColours.Title);
         private static readonly Color TextInk = Ugui.ToGodot(HudColours.Text);
-        private static readonly Color QuietInk = Ugui.ToGodot(HudColours.Quiet);
-        private static readonly Color AlarmInk = Ugui.ToGodot(HudColours.Alarm);
-        private static readonly Color PausedInk = Ugui.ToGodot(HudColours.Paused);
-        private static readonly Color LitInk = Ugui.ToGodot(HudColours.ButtonActiveText);
-
-        // SimulationControlBar was authored against a 1920x1080 reference; at the 1280x720
-        // window everything in it is two thirds of its authored size.
-        private const float BarScale = 1280f / 1920f;
-        private const float BarTop = 6f;
-        private const float BarHeight = 52f * BarScale;
-        private const float BarGearRoom = 18f; // the gear's half inside the bar's left end
-        private const float BarPadding = 8f;
-
         private WorldNode _world;
         private Control _root;
-        private Label _alerts;
-        private Label _gauge;
-        private Label _tick;
-        private Label _state;
-        private Button _playPause;
-        private Label _playPauseText;
-        private ColorRect _clockGear;
-        private const float ClockGearSize = 26f;
-
-        // Stopped and dimmed while the factory is paused.
-        private static readonly Color ClockGearPaused = new Color(0.62f, 0.60f, 0.58f);
-
-        // The palette's brass (docs/art-style-bible.md §1).
-        private static readonly Color ClockGearBody = new Color(0.769f, 0.584f, 0.267f);  // #c49544
-        private static readonly Color ClockGearLight = new Color(0.886f, 0.761f, 0.478f); // #e2c27a
-        private static readonly Color ClockGearShade = new Color(0.588f, 0.471f, 0.314f); // #967850
-
-        /// <summary>The clock bar's gear, drawn by a shader on the factory's clock: for a scenario.</summary>
-        public ColorRect ClockGear => _clockGear;
-        private readonly Button[] _speeds = new Button[ClockReadout.SpeedPresets.Length];
         private float _untilRefresh;
 
-        public string AlertsText => _alerts.Text;
+        /// <summary>The steam dial, top left.</summary>
+        public HudSteamDial Steam { get; private set; }
 
-        // The strip is as wide as its sentence, between these. The widest stops short of the tower
-        // panel, and holds every sentence StallDiagnostics writes ("management" measures them).
-        private const float AlertsMinWidth = 340f;
-        private const float AlertsMaxWidth = 600f;
+        /// <summary>The clock, top centre.</summary>
+        public HudClock Clock { get; private set; }
 
-        /// <summary>Whether <paramref name="sentence"/> shows whole on the strip at its widest; for a scenario.</summary>
-        public bool AlertFits(string sentence) => AlertsWidthFor(sentence) <= AlertsMaxWidth;
+        /// <summary>The alerts strip, under the clock.</summary>
+        public HudAlerts Alerts { get; private set; }
 
-        private float AlertsWidthFor(string sentence) => HudStyle.WidthOf(_alerts, sentence) + 2f * HudStyle.Inset;
-
-        private void ShowAlert(string sentence)
-        {
-            if (_alerts.Text == sentence)
-            {
-                return;
-            }
-            _alerts.Text = sentence;
-            float half = Mathf.Ceil(Mathf.Clamp(AlertsWidthFor(sentence), AlertsMinWidth, AlertsMaxWidth) / 2f);
-            AlertsStrip.OffsetLeft = -half;
-            AlertsStrip.OffsetRight = half;
-        }
+        public string AlertsText => Alerts.Text;
 
         /// <summary>The alert strip: a click on it looks at the next stopped golem.</summary>
-        public Control AlertsStrip { get; private set; }
+        public Control AlertsStrip => Alerts.Plate;
 
         private Control _banner;
         private Label _bannerText;
@@ -100,13 +51,11 @@ namespace GolemFactory.Nodes
         public string BannerNext => _banner.Visible && _bannerSub.Visible ? _bannerSub.Text : "";
 
         private Label _bannerSub;
-        public string GaugeText => _gauge.Text;
-        public string TickText => _tick.Text;
-        public Button PlayPauseButton => _playPause;
-        public Button SpeedButton(int i) => _speeds[i];
+        public Button PlayPauseButton => Clock.PlayPause;
+        public Button SpeedButton(int i) => Clock.Speed(i);
 
-        /// <summary>The clock bar's plate, which holds every one of its buttons; for a scenario.</summary>
-        public Control ControlBar { get; private set; }
+        /// <summary>The clock's plate, which holds every one of its buttons; for a scenario.</summary>
+        public Control ControlBar => Clock.Bar;
         public bool Showing => _root.Visible;
 
         private Control _region;
@@ -121,7 +70,7 @@ namespace GolemFactory.Nodes
 
         /// <summary>Every plate of the HUD, shown or not: a scenario checks none is over another.</summary>
         public IEnumerable<Control> Pieces =>
-            new[] { _gauge.GetParent<Control>(), ControlBar, AlertsStrip, _region, _banner }.Concat(City.Plates);
+            new[] { Steam.Body, Clock.Body, Clock.Hint, AlertsStrip, _region, _banner }.Concat(City.Plates);
 
         /// <summary>The HUD's region plate as drawn, empty outside the Docks; for scenarios.</summary>
         public string RegionLine => _region != null && _region.Visible ? _regionText.Text : "";
@@ -133,23 +82,9 @@ namespace GolemFactory.Nodes
             _root = Ugui.Fill(new Control { Name = "Hud", MouseFilter = Control.MouseFilterEnum.Ignore });
             AddChild(_root);
 
-            // Alerts strip, under the clock bar, where there is room on both sides for a long
-            // sentence: beside the steam gauge it was cut off before the cause.
-            Panel strip = Ugui.Place(HudStyle.SlimPlate("AlertsStrip"), 0.5f, 1f, 0.5f, 1f, 0f, -46f, AlertsMinWidth, 26f, 0.5f, 1f);
-            _root.AddChild(strip);
-            _alerts = Ugui.Fill(Ugui.Text("Text", "All golems running.", HudStyle.SentenceSize, TextInk, align: 2));
-            strip.AddChild(_alerts);
-            // A click glides the camera to the next stopped golem (docs/game-feel-design.md §2).
-            strip.MouseFilter = Control.MouseFilterEnum.Stop;
-            strip.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
-            strip.GuiInput += e =>
-            {
-                if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true })
-                {
-                    _world.Sandbox.FocusNextAlert();
-                }
-            };
-            AlertsStrip = strip;
+            Steam = new HudSteamDial(_root);
+            Clock = new HudClock(_root, _world.Clock);
+            Alerts = new HudAlerts(_root, () => _world.Sandbox.FocusNextAlert());
 
             // The Clock Tower's stage banner, while its event plays (§3).
             _banner = Ugui.Place(HudStyle.Plate("TowerBanner"), 0.5f, 0.5f, 0.5f, 0.5f, 0f, 200f, 520f, 64f, 0.5f, 0.5f);
@@ -165,21 +100,26 @@ namespace GolemFactory.Nodes
             _banner.Visible = false;
             _root.AddChild(_banner);
 
-            // Steam gauge.
-            Panel gauge = Ugui.Place(HudStyle.SlimPlate("SteamGauge"), 0f, 1f, 0f, 1f, 12f, -10f, 400f, 34f, 0f, 1f);
-            _root.AddChild(gauge);
-            _gauge = OnSlimPlate(gauge, HudStyle.Title("GaugeText", "", TitleInk));
-
             City = new HudColumn(_root);
 
             // The region's name while the player stands in the Docks (docs/region-design.md §5),
             // top centre under the alerts strip, clear of the right-hand panels.
-            _region = Ugui.Place(HudStyle.SlimPlate("RegionPlate"), 0.5f, 1f, 0.5f, 1f, 0f, -80f, 380f, 28f, 0.5f, 1f);
+            _region = HudStyle.SlimPlate("RegionPlate");
+            PlaceRegion(HudAlerts.Bottom + 4f);
             _root.AddChild(_region);
             _regionText = OnSlimPlate(_region, HudStyle.Title("RegionText", "", TitleInk, align: 2));
             _region.Visible = false;
+        }
 
-            BuildControlBar();
+        private float _regionTop;
+
+        private void PlaceRegion(float top)
+        {
+            if (top != _regionTop)
+            {
+                _regionTop = top;
+                Ugui.Place(_region, 0.5f, 1f, 0.5f, 1f, 0f, -top, 380f, 28f, 0.5f, 1f);
+            }
         }
 
         private static Label OnSlimPlate(Control plate, Label label)
@@ -189,89 +129,6 @@ namespace GolemFactory.Nodes
             label.OffsetRight = -HudStyle.Inset;
             plate.AddChild(label);
             return label;
-        }
-
-        private void BuildControlBar()
-        {
-            Panel bar = Ugui.Place(HudStyle.SlimPlate("SimControlBar"),
-                // Top centre (G10): the bottom edge belongs to the build bar since it went
-                // horizontal. Its width is set below, from what it holds.
-                0.5f, 1f, 0.5f, 1f, 0f, -BarTop, 0f, BarHeight, 0.5f, 1f);
-            bar.MouseFilter = Control.MouseFilterEnum.Stop;
-            _root.AddChild(bar);
-            ControlBar = bar;
-
-            // The clock's gear, geared into the bar's left end (clockwork_gear.gdshader): it turns
-            // a notch a tick, faster at 2x and 4x, and stands still while the factory is paused.
-            _clockGear = ShaderRect.Gear("ClockGear", ClockGearSize, 8, ClockGearBody, ClockGearLight, ClockGearShade);
-            _root.AddChild(_clockGear);
-            var row = Ugui.Fill(new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Pass });
-            row.AddThemeConstantOverride("separation", (int)(8 * BarScale));
-            bar.AddChild(row);
-
-            _tick = BarLabel("TickLabel", 150f); // room for "TICK 1,234,567"
-            _state = BarLabel("StateLabel", 106f);
-            row.AddChild(_tick);
-            row.AddChild(_state);
-            _playPause = BarButton("PlayPause", 96f, "PAUSE");
-            _playPauseText = _playPause.GetNode<Label>("Label");
-            _playPause.Pressed += TogglePlayPause;
-            row.AddChild(_playPause);
-            for (int i = 0; i < _speeds.Length; i++)
-            {
-                Button speed = BarButton("Speed" + i, 54f, ClockReadout.FormatSpeed(ClockReadout.SpeedPresets[i]));
-                int captured = i;
-                speed.Pressed += () => _world.Clock.Speed = ClockReadout.SpeedPresets[captured];
-                _speeds[i] = speed;
-                row.AddChild(speed);
-            }
-
-            // As wide as its contents, so a button can't hang off its end: a fixed width was 22 px
-            // short of them.
-            float content = row.GetCombinedMinimumSize().X;
-            row.OffsetLeft = BarGearRoom;
-            row.OffsetRight = -BarPadding;
-            float half = Mathf.Ceil((content + BarGearRoom + BarPadding) / 2f);
-            bar.OffsetLeft = -half;
-            bar.OffsetRight = half;
-            Ugui.Place(_clockGear, 0.5f, 1f, 0.5f, 1f, -half + 4f, -BarTop - BarHeight / 2f, ClockGearSize, ClockGearSize, 0.5f, 0.5f);
-        }
-
-        private static Label BarLabel(string name, float width)
-        {
-            Label label = HudStyle.Title(name, "", TitleInk, align: 2);
-            label.CustomMinimumSize = new Vector2(width * BarScale, 32f * BarScale);
-            label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-            return label;
-        }
-
-        private static Button BarButton(string name, float width, string text)
-        {
-            var button = new Button
-            {
-                Name = name,
-                CustomMinimumSize = new Vector2(width * BarScale, 34f * BarScale),
-                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-                FocusMode = Control.FocusModeEnum.None,
-            };
-            HudStyle.Face(button, lit: false, pointedAt: false);
-            button.AddChild(Ugui.Fill(HudStyle.Title("Label", text, TextInk, align: 2)));
-            return button;
-        }
-
-        // How each of the bar's buttons was last drawn, to restyle one only when that changes.
-        private readonly Dictionary<Button, (bool lit, bool pointedAt)> _drawnAs = new Dictionary<Button, (bool, bool)>();
-
-        private void ShowButton(Button button, bool lit, Control pointedAt)
-        {
-            (bool, bool) look = (lit, button == pointedAt);
-            if (_drawnAs.TryGetValue(button, out (bool, bool) drawn) && drawn == look)
-            {
-                return;
-            }
-            _drawnAs[button] = look;
-            HudStyle.Face(button, lit, button == pointedAt);
-            button.GetNode<Label>("Label").AddThemeColorOverride("font_color", lit ? LitInk : TextInk);
         }
 
         /// <summary>
@@ -286,25 +143,13 @@ namespace GolemFactory.Nodes
             }
             if (e.IsActionPressed(PadBindings.Pause))
             {
-                TogglePlayPause();
+                Clock.Toggle();
                 GetViewport().SetInputAsHandled();
             }
             else if (e.IsActionPressed(PadBindings.AlertNext))
             {
                 _world.Sandbox.FocusNextAlert();
                 GetViewport().SetInputAsHandled();
-            }
-        }
-
-        private void TogglePlayPause()
-        {
-            if (_world.Clock.State == ClockState.Paused)
-            {
-                _world.Clock.Play();
-            }
-            else
-            {
-                _world.Clock.Pause();
             }
         }
 
@@ -317,23 +162,13 @@ namespace GolemFactory.Nodes
                 return;
             }
 
-            SimulationClock clock = _world.Clock;
-            _tick.Text = "TICK " + ClockReadout.FormatTick(clock.CurrentTick);
-            bool paused = clock.State == ClockState.Paused;
-            _state.Text = ClockReadout.Describe(clock.State, clock.TicksPerSecond, clock.Speed);
-            HudStyle.SetInk(_state, paused ? PausedInk : QuietInk);
-            _playPauseText.Text = paused ? "PLAY" : "PAUSE";
+            Alerts.Show(_world.Sandbox.Alerts);
             // Asked of the viewport, as the build bar does: a headless run never sends enter and exit.
-            Control pointedAt = GetViewport().GuiGetHoveredControl();
-            ShowButton(_playPause, lit: false, pointedAt);
-            _clockGear.SelfModulate = paused ? ClockGearPaused : Colors.White;
-            int active = ClockReadout.IndexOfSpeed(clock.Speed);
-            for (int i = 0; i < _speeds.Length; i++)
-            {
-                ShowButton(_speeds[i], lit: i == active, pointedAt);
-            }
-
-            ShowAlert(_world.Sandbox.Alerts?.Text ?? "");
+            // The tick's plate and the region's share the place under the strip, one under the other.
+            float under = (AlertsStrip.Visible ? HudAlerts.Bottom : HudClock.Bottom) + 4f;
+            Clock.Show(GetViewport().GuiGetHoveredControl(), under);
+            PlaceRegion(Clock.Hint.Visible ? under + Clock.Hint.Size.Y + 4f : under);
+            Steam.Show(_world.Sandbox, (float)delta);
             Player.CameraDirector camera = _world.Sandbox.Camera;
             _banner.Visible = camera.TowerPhase != Player.TowerEventPhase.None && camera.TowerRevealed;
             if (_banner.Visible)
@@ -344,19 +179,13 @@ namespace GolemFactory.Nodes
                 _bannerText.OffsetBottom = last ? -24f : 0f;
             }
 
-            // The two readouts refresh on Unity's 0.25 s interval rather than every frame.
+            // The column and the region's name refresh on Unity's 0.25 s interval rather than every frame.
             _untilRefresh -= (float)delta;
             if (_untilRefresh > 0f)
             {
                 return;
             }
             _untilRefresh = 0.25f;
-
-            SteamNetwork steam = _world.Sandbox.Steam;
-            SteamGaugeReading reading = SteamGaugeUtility.Compute(steam.TotalCokeStock, steam.LastEvaluatedWorkingCount, steam.TotalPeakCokeStock);
-            // Labelled: "0 Coke - 0/min - idle" alone did not say it was the boilers' fuel (G10).
-            _gauge.Text = "Boiler fuel  " + SteamGaugeUtility.Format(reading);
-            HudStyle.SetInk(_gauge, reading.IsLow ? AlarmInk : reading.HasCountdown ? TitleInk : QuietInk);
 
             City.Show(_world.Sandbox);
 

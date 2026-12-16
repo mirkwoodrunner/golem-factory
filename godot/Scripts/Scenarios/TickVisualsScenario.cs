@@ -359,25 +359,32 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 return _sentWhilePaused ? "paused, and the shaders' clock was still being sent" : null;
             });
-            Do("the HUD's gear is the gear shader's, and dimmed while paused", () =>
+            Do("the HUD's clock has the hands' shader, and they stand still", () =>
             {
-                ColorRect gear = _hud.ClockGear;
-                if (gear == null || !gear.IsVisibleInTree() || (gear.Material as ShaderMaterial)?.Shader?.ResourcePath != ShaderRect.GearShader)
+                ColorRect hands = _hud.Clock.Body.GetNode<ColorRect>("ClockHands");
+                var drawn = hands.Material as ShaderMaterial;
+                if (!hands.IsVisibleInTree() || drawn?.Shader?.ResourcePath != ShaderRect.HandsShader)
                 {
-                    return "the clock bar has no gear drawn by " + ShaderRect.GearShader;
+                    return "the clock has no hands drawn by " + ShaderRect.HandsShader;
                 }
-                if (((ShaderMaterial)gear.Material).GetShaderParameter("rect_px").AsVector2() != gear.Size)
+                if (drawn.GetShaderParameter("rect_px").AsVector2() != hands.Size)
                 {
-                    return $"the gear's shader works in {((ShaderMaterial)gear.Material).GetShaderParameter("rect_px")}, the control is {gear.Size}";
+                    return $"the hands' shader works in {drawn.GetShaderParameter("rect_px")}, the control is {hands.Size}";
                 }
-                return gear.SelfModulate != Colors.White ? null : "paused, the gear is as bright as running";
+                float turn = ClockReadout.LongHandTurn(_world.Clock.CurrentTick, _world.Clock.TicksPerSecond);
+                return drawn.GetShaderParameter("long_turn").AsSingle() == turn ? null
+                    : $"the long hand is at {drawn.GetShaderParameter("long_turn")} of a turn, the factory's minute at {turn}";
             });
             Do("the paused frame", () => { ScenarioCapture.Shot(Tree.Root, "tick-paused"); return null; });
 
             Do("press Space again", () => { Tap(Key.Space); return null; });
-            Until("the factory runs, the gear bright again", 0.5, () =>
-                _world.Clock.State != ClockState.Running ? "Space did not play"
-                : _hud.ClockGear.SelfModulate == Colors.White ? null : "running, the gear is still dimmed");
+            Until("the factory runs", 0.5, () =>
+                _world.Clock.State != ClockState.Running ? "Space did not play" : null);
+            Until("the long hand steps on", 1.5, () =>
+            {
+                _handBefore ??= _hud.Clock.LongTurn;
+                return _hud.Clock.LongTurn != _handBefore ? null : "still at " + _handBefore;
+            });
             Do("click 4x", () => { Click(_hud.SpeedButton(ClockReadout.SpeedPresets.Length - 1)); return null; });
             Until("the clock is at its fastest", 0.5, () =>
                 Mathf.IsEqualApprox(_world.Clock.Speed, ClockReadout.SpeedPresets.Max()) ? null : $"speed {_world.Clock.Speed}");
@@ -402,6 +409,7 @@ namespace GolemFactory.Nodes.Scenarios
 
         private const int WatchFrames = 24;
         private bool _sentWhilePaused;
+        private float? _handBefore;
 
         /// <summary>
         /// Called once a frame by a waiting step: notes the shaders' phase on the first call, and

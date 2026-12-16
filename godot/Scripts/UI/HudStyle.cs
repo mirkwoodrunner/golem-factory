@@ -43,6 +43,28 @@ namespace GolemFactory.Nodes
         /// </summary>
         public static void SetRiveted(Panel plate, bool riveted) => plate.AddThemeStyleboxOverride("panel", riveted ? Riveted : Slim);
 
+        private static StyleBoxTexture _stopped;
+        private static StyleBoxTexture _noSteam;
+        private static StyleBoxFlat _wash;
+
+        /// <summary>
+        /// Gives the alerts strip the plate for <paramref name="tone"/>: red, steel blue, or a wash with no edge while
+        /// nothing needs the player. Call it only when that changes.
+        /// </summary>
+        public static void SetAlert(Panel plate, AlertTone tone) => plate.AddThemeStyleboxOverride("panel", tone switch
+        {
+            AlertTone.Stopped => _stopped ??= Ugui.NineSlice("res://art/UI/Hud/hud_panel_stopped.png", 5),
+            AlertTone.NoSteam => _noSteam ??= Ugui.NineSlice("res://art/UI/Hud/hud_panel_no_steam.png", 5),
+            _ => _wash ??= new StyleBoxFlat { BgColor = new Color(Ugui.ToGodot(HudColours.Plate), HudColours.WashAlpha / HudColours.PlateAlpha) }, // the plate's own tint is over it
+        });
+
+        /// <summary>A sprite at its own size, out of the pointer's way: an instrument's face.</summary>
+        public static TextureRect Picture(string name, string path)
+        {
+            var texture = GD.Load<Texture2D>(path);
+            return new TextureRect { Name = name, Texture = texture, Size = texture.GetSize(), MouseFilter = Control.MouseFilterEnum.Ignore };
+        }
+
         // --- Buttons ----------------------------------------------------------------------------
 
         private static readonly string[] ButtonStates = { "normal", "hover", "pressed", "hover_pressed", "focus" };

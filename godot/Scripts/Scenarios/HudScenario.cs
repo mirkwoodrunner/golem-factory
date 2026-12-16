@@ -61,6 +61,7 @@ namespace GolemFactory.Nodes.Scenarios
             PlanNewGame();
             PlanRack();
             PlanNote();
+            PlanDial();
             PlanLongestReadings();
             PlanDocks();
             PlanFullestColumn();
@@ -82,6 +83,7 @@ namespace GolemFactory.Nodes.Scenarios
         {
             Do("the plates and buttons are the colours the contrast test uses", () =>
                 Face("hud_panel_bolted", HudColours.Plate) ?? Face("hud_panel_slim", HudColours.Plate)
+                ?? Face("hud_panel_stopped", HudColours.StoppedPlate) ?? Face("hud_panel_no_steam", HudColours.NoSteamPlate)
                 ?? Face("hud_button", HudColours.ButtonFace) ?? Face("hud_button_active", HudColours.ButtonFace));
         }
 
@@ -103,6 +105,16 @@ namespace GolemFactory.Nodes.Scenarios
                 Shot("hud-new-game");
                 return HudCheck.Problem(Tree) ?? (Guide.Plate.IsVisibleInTree() ? null : "no guide to check");
             });
+            Do("no steam dial before there's a boiler, and no word on golems before there's one", () =>
+                Hud.Steam.Body.IsVisibleInTree() ? $"the dial says '{Hud.Steam.HeadlineText}'"
+                : Hud.AlertsStrip.IsVisibleInTree() ? $"the strip says '{Hud.AlertsText}'" : null);
+            Do("point at the clock's face", () => { PointAt(Hud.Clock.Body.GetGlobalRect().Position + new Vector2(12f, 24f)); return null; });
+            Do("it says the tick, clear of everything", () =>
+            {
+                Shot("hud-clock-hint");
+                return Hud.Clock.HintText.StartsWith("Tick ") && Hud.Clock.HintText.EndsWith(" · 10 a second")
+                    ? HudCheck.Problem(Tree) : $"the plate says '{Hud.Clock.HintText}'";
+            });
             Do("the tower is one line until it opens, and the guide is close under it", () =>
             {
                 HudTowerCard tower = Hud.City.Tower;
@@ -122,7 +134,14 @@ namespace GolemFactory.Nodes.Scenarios
                 : Drawn(Speed(2f), HudColours.ButtonActive) ?? Drawn(Speed(1f), HudColours.Button));
             Do("click PAUSE", () => { Click(Hud.PlayPauseButton); return null; });
             Do("the clock has stopped", () =>
-                Sandbox.Clock.State == ClockState.Paused && Line("StateLabel").Text == "PAUSED" ? HudCheck.Problem(Tree) : $"the bar says '{Line("StateLabel").Text}'");
+                Sandbox.Clock.State == ClockState.Paused && Hud.Clock.TimeText == "Paused" && Hud.Clock.HintText.EndsWith(" · paused")
+                    ? HudCheck.Problem(Tree) : $"the clock says '{Hud.Clock.TimeText}', '{Hud.Clock.HintText}'");
+            Do("its button is an arrow now", () =>
+            {
+                Shot("hud-paused");
+                string sign = Hud.PlayPauseButton.GetNode<TextureRect>("Sign").Texture.ResourcePath;
+                return sign.EndsWith("hud_icon_play.png") ? null : "it's " + sign;
+            });
             Do("click PLAY", () => { Click(Hud.PlayPauseButton); return null; });
             Do("click 1x", () => { Click(Speed(1f)); return null; });
             Do("the clock runs at 1x", () =>
@@ -162,7 +181,7 @@ namespace GolemFactory.Nodes.Scenarios
             Do("Escape", () => { Tap(Key.Escape); return null; });
             Do("the clock's buttons, the cards", () =>
             {
-                Log($"a new game: a clock button lifts and lights, {Menu.Rows.Count + 1} cards whole, the bar keeps its clicks");
+                Log($"a new game: no dial and no strip, the clock says its tick, a clock button lifts and lights, {Menu.Rows.Count + 1} cards whole, the bar keeps its clicks");
                 ParkPointer();
                 return null;
             });
@@ -341,6 +360,77 @@ namespace GolemFactory.Nodes.Scenarios
             });
         }
 
+        // --- The steam dial ---------------------------------------------------------------------
+
+        private void PlanDial()
+        {
+            SteamBoiler boiler = null;
+            float before = 0f;
+            string Dial(string headline, string detail, Compat.Color ink) =>
+                !Hud.Steam.Body.IsVisibleInTree() ? "no dial"
+                : Hud.Steam.HeadlineText != headline || Hud.Steam.DetailText != detail ? $"the dial says '{Hud.Steam.HeadlineText}', '{Hud.Steam.DetailText}'"
+                : Line("SteamHeadline").GetThemeColor("font_color").IsEqualApprox(Ugui.ToGodot(ink)) ? HudCheck.Problem(Tree)
+                : $"'{headline}' is in {Line("SteamHeadline").GetThemeColor("font_color")}";
+            string Needle(float share) => Mathf.IsEqualApprox(Hud.Steam.Needle, share, 0.001f) ? null : $"the needle is at {Hud.Steam.Needle:0.000}, not {share:0.000}";
+
+            Do("the first boiler", () =>
+            {
+                Buildings.PlaceableBuilding prefab = Sandbox.Placeables.Single(p => p.Key == "BoilerPrefab").Prefab;
+                foreach (RecipeIngredient good in prefab.Cost)
+                {
+                    Sandbox.Buffers.Deposit(Sandbox.StockpileBufferId, good.itemType, good.quantity);
+                }
+                Sandbox.Build.SetActivePrefab(prefab);
+                Sandbox.Build.PlaceOrRemove(BoilerCell);
+                Sandbox.Build.CancelPlacement();
+                boiler = Sandbox.Steam.BoilersInOrder.SingleOrDefault();
+                return boiler != null ? null : "no boiler placed";
+            });
+            Wait(Refresh);
+            Do("brings the dial, cold", () => Dial("Idle", "0 Coke · not burning", HudColours.Quiet) ?? Needle(0f));
+            Do("80 Coke", () => { boiler.AddCoke(SteamBoiler.CokeCapacity); before = 0f; return null; });
+            Until("the needle swings up the scale, not at once", 3.0, () =>
+            {
+                float now = Hud.Steam.Needle;
+                if (now > 0f && now < 1f)
+                {
+                    before = now;
+                }
+                return now < 1f ? "on its way" : before > 0f ? null : "it jumped";
+            });
+            Do("full", () => { Shot("hud-dial"); return Dial("Idle", "80 Coke · not burning", HudColours.Quiet) ?? Needle(1f); });
+            Do("a quarter of it left", () => { boiler.SetCoke(SteamBoiler.CokeCapacity / 4); return null; });
+            Wait(2.0);
+            Do("is low, the needle on the edge of the painted quarter", () => Dial("Idle", "20 Coke · not burning", HudColours.Alarm) ?? Needle(0.25f));
+            Do("none left", () => { boiler.SetCoke(0); return null; });
+            Wait(2.0);
+            Do("says so", () => { Shot("hud-dial-out"); return Dial("Out of Coke", "The fires are out", HudColours.Alarm) ?? Needle(0f); });
+            Do("Reduced motion, and 80 Coke again", () =>
+            {
+                GameSettingsStore.Current.ReducedMotion = true;
+                GameSettingsStore.Apply(Tree.Root);
+                boiler.SetCoke(SteamBoiler.CokeCapacity);
+                before = 0f;
+                return null;
+            });
+            Until("the needle is there without a swing", 1.0, () =>
+            {
+                float now = Hud.Steam.Needle;
+                before = now > 0f && now < 1f ? now : before;
+                return now < 1f ? "on its way" : before == 0f ? null : $"it swung through {before:0.00}";
+            });
+            Do("motion as it was", () =>
+            {
+                GameSettingsStore.Current.ReducedMotion = false;
+                GameSettingsStore.Apply(Tree.Root);
+                Log("the dial comes with the first boiler, swings to its Coke, and says when it's low and out");
+                return null;
+            });
+        }
+
+        // A free cell of the workshop's floor, away from the bench and the guide's marks.
+        private static readonly CoreVector2Int BoilerCell = new CoreVector2Int(4, 4);
+
         // --- The longest each reading gets ------------------------------------------------------
 
         private void PlanLongestReadings()
@@ -356,12 +446,18 @@ namespace GolemFactory.Nodes.Scenarios
                         cut.Add($"'{text}' is {wide:0} px wide, in {Line(label).Size.X:0}");
                     }
                 }
-                Fits("TickLabel", "TICK " + ClockReadout.FormatTick(9_999_999)); // eleven days at 10 ticks a second
-                foreach (float speed in ClockReadout.SpeedPresets)
+                Fits("ClockTime", HudClock.LongestTime);
+                Fits("ClockTime", ClockReadout.Describe(ClockState.Paused, 0, 10f));
+                foreach (SteamGaugeReading reading in new[]
                 {
-                    Fits("StateLabel", ClockReadout.Describe(ClockState.Running, Sandbox.Clock.TicksPerSecond, speed));
+                    // 160 golems, the most measured (performance-report-endless.md), on far more Coke than their boilers hold.
+                    SteamGaugeUtility.Compute(99_999, 160, 99_999), SteamGaugeUtility.Compute(99_999, 1, 99_999),
+                    SteamGaugeUtility.Compute(99_999, 0, 99_999), SteamGaugeUtility.Compute(0, 0, 99_999),
+                })
+                {
+                    Fits("SteamHeadline", SteamGaugeUtility.Headline(reading));
+                    Fits("SteamDetail", SteamGaugeUtility.Detail(reading));
                 }
-                Fits("GaugeText", "Boiler fuel  " + SteamGaugeUtility.Format(new SteamGaugeReading(99999, 160, 9999, true, 999 * 60 + 59, false)));
                 foreach (ClockTowerStageDefinition stage in Stages)
                 {
                     Fits("BannerText", Player.TowerBanner.Text(stage.stageNumber, stage.stageName));

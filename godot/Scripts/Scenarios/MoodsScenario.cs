@@ -13,6 +13,19 @@ namespace GolemFactory.Nodes.Scenarios
     /// </summary>
     public sealed class MoodsScenario : StreetFixture
     {
+        private HudOverlay Hud => Tree.Root.FindChild("Hud", true, false) as HudOverlay;
+
+        /// <summary>The strip in <paramref name="tone"/>, on the plate that goes with it, and the HUD whole.</summary>
+        private string Strip(UI.AlertTone tone, string plate)
+        {
+            string drawn = (Hud.AlertsStrip.GetThemeStylebox("panel") as StyleBoxTexture)?.Texture.ResourcePath ?? "";
+            return Hud.Alerts.Tone != tone || !Hud.AlertsStrip.IsVisibleInTree() ? $"the strip is {Hud.Alerts.Tone}, '{Hud.AlertsText}'"
+                : drawn != plate ? $"its plate is '{drawn}'" : HudCheck.Problem(Tree);
+        }
+
+        private static void Hold(Key key, bool down) =>
+            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = down });
+
         protected override void Plan()
         {
             GolemNode p = null;
@@ -51,6 +64,36 @@ namespace GolemFactory.Nodes.Scenarios
                 World.Alerts.Text == "No golem needs you · 1 waiting for goods." ? null : $"strip '{World.Alerts.Text}'");
             Do("log the strip", () => { Log.Add($"strip '{World.Alerts.Text}'"); return null; });
 
+            Do("quietly, and a click there is one on the floor", () =>
+                Hud.AlertsStrip.MouseFilter != Control.MouseFilterEnum.Ignore ? "it takes clicks" : Strip(UI.AlertTone.Quiet, ""));
+            Do("capture the quiet strip", () => { ScenarioCapture.Shot(Viewport, "hud-quiet"); return null; });
+
+            // Only steam is missing: the strip is blue, beside the blueprint's blue, the one other on
+            // the HUD (docs/hud-design.md §0.3). The frame shows the golem's own badge too.
+            Do("X without steam, and the tower's second stage under way", () =>
+            {
+                ProgramTheStarved();
+                World.TechTree.Ledger.RecordChassis(SandboxWorld.ZeppelinChassis);
+                World.ClockTower.Site.RestoreProgress(1, 1L, false);
+                return null;
+            });
+            Until("X, blue", 2.0, () => Is(NodeOf(X), GolemMood.Starved));
+            Until("the strip is blue, and whole", 1.5, () =>
+                Hud.City.Tower.Kind != UI.TowerCardKind.Stage ? $"the tower's card is a {Hud.City.Tower.Kind}"
+                : Strip(UI.AlertTone.NoSteam, "res://art/UI/Hud/hud_panel_no_steam.png"));
+            Do("look at X", () => World.FocusNextAlert() == X.GolemId ? null : "the camera went to another golem");
+            Wait(1.5);
+            Do("capture the blue strip", () => { ScenarioCapture.Shot(Viewport, "hud-no-steam"); return null; });
+            Do("walk", () => { Hold(Key.D, true); return null; });
+            Wait(0.1);
+            Do("and back", () =>
+            {
+                Hold(Key.D, false);
+                Stand(-2f, 3.5f);
+                Log.Add($"strip blue: '{Hud.AlertsText}'");
+                return World.Camera.Focus == GolemFactory.Player.CameraFocus.Player ? null : "walking didn't bring the camera back";
+            });
+
             // The collecting Haul (§13): two Scrap of a batch of five, held while it waits.
             Do("P's batch to 5, two Scrap into its crate", () =>
             {
@@ -88,6 +131,10 @@ namespace GolemFactory.Nodes.Scenarios
                 Log.Add($"strip '{World.Alerts.Text}' ({count} stopped, {World.Alerts.WaitingCount} waiting)");
                 return count == 3 && !countsP && World.Alerts.WaitingCount >= 1 ? null : $"{count} counted, P counted {countsP}";
             });
+
+            Until("the strip is red, though one of them is only dark", 1.0, () =>
+                Hud.AlertsText.EndsWith("(+2 more)") ? Strip(UI.AlertTone.Stopped, "res://art/UI/Hud/hud_panel_stopped.png") : $"'{Hud.AlertsText}'");
+            Do("capture the red strip", () => { ScenarioCapture.Shot(Viewport, "hud-stopped"); return null; });
 
             // Phase 2 critique: every badge, the strip and the prompt in player names, and no
             // badge over a neighbour's. F (red) and H (violet, unprogrammed) stand two cells

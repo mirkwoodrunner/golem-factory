@@ -16,6 +16,9 @@ art of their own yet, so theirs are drawn here.
 Step 3 added the tool rack's pictures: each building's own sprite at half size, so a redrawn building
 gives a redrawn tile on the next run, and the wrecking bar, which has no sprite to reduce.
 
+Step 4 added the instruments: the faces of the steam dial and the clock, whose hands a shader draws
+(shaders/dial_hands.gdshader), the pause button's two signs, and the alerts strip's red and blue plates.
+
 Drawn as pixel art in the Workbench's palette rather than redrawn in ComfyUI: they are small
 and 9-sliced, where a redraw goes muddy (decisions 18-20). The code tints every piece
 (SelfModulate or a stylebox modulate), so each keeps the pack's tone range: the panels a dark
@@ -55,6 +58,12 @@ BRASS_LIGHT = (226, 194, 122, 255)
 BRASS = (196, 149, 68, 255)
 BRASS_SHADE = (150, 120, 80, 255)
 BRASS_DARK = (119, 80, 57, 255)  # the mahogany ramp: brass's own dark goes grey beside wood
+# The alerts strip's plates (docs/hud-design.md section 2.3): the reserved red and steel blue, here because
+# they mean what those mean. Core's HudColours has the same two faces.
+STOPPED_FACE = (148, 33, 22, 255)
+STOPPED_LIP = (178, 50, 34, 255)
+NO_STEAM_FACE = (51, 92, 148, 255)
+NO_STEAM_LIP = (70, 114, 172, 255)
 # The buttons: the pack's tan face under a pale brass rim.
 FACE = (198, 152, 102, 255)
 FACE_LIGHT = (216, 174, 126, 255)
@@ -110,19 +119,19 @@ def bevel(d: ImageDraw.ImageDraw, box, light, dark, width=1) -> None:
         d.line([(x1 - i, y0 + i), (x1 - i, y1 - i)], fill=dark)
 
 
-def _plate(s: int, rivets: bool) -> Image.Image:
+def _plate(s: int, rivets: bool, face=PLATE_FACE, lip=PLATE_LIP) -> Image.Image:
     """A HUD plate: a two-pixel brass bead lit from the upper left, round a dark flat face. The ink
     outside it stands it off any floor; the ink inside sets the face back. Rivets sit only in the
     corners, inside the 12x10 corner slices, so a stretched edge never smears one."""
-    img = Image.new("RGBA", (s, s), PLATE_FACE)
+    img = Image.new("RGBA", (s, s), face)
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, s - 1, s - 1], outline=PLATE_INK)
     bevel(d, (1, 1, s - 2, s - 2), BRASS, BRASS_DARK)
     d.rectangle([2, 2, s - 3, s - 3], outline=BRASS_SHADE)
     d.rectangle([3, 3, s - 4, s - 4], outline=PLATE_INK)
     # The face's far edge catches a little light.
-    d.line([(4, s - 5), (s - 5, s - 5)], fill=PLATE_LIP)
-    d.line([(s - 5, 4), (s - 5, s - 5)], fill=PLATE_LIP)
+    d.line([(4, s - 5), (s - 5, s - 5)], fill=lip)
+    d.line([(s - 5, 4), (s - 5, s - 5)], fill=lip)
     if rivets:
         for cx, cy in ((8, 7), (s - 9, 7), (8, s - 8), (s - 9, s - 8)):
             d.rectangle([cx - 1, cy - 1, cx + 1, cy + 1], fill=PLATE_INK)
@@ -542,6 +551,101 @@ def make_tool_wrecking_bar() -> Image.Image:
     return img
 
 
+# --- The instruments (docs/hud-design.md sections 2.1 to 2.3) ------------------------------------
+
+PAPER = (222, 214, 204, 255)  # a lit dial: the steam ramp, its shaded half the bone ramp
+EMBER = (196, 86, 31, 255)    # the fire ramp
+
+
+def _dial(size: int, rim: int):
+    """An instrument's face: a paper disc, shaded to the lower right, in a brass rim lit from the upper
+    left. Returns the picture and, for each pixel of the disc, how far it is from the middle and
+    where round it is, in turns clockwise from the top."""
+    img = Image.new("RGBA", (size, size), TRANSPARENT)
+    px = img.load()
+    c = size / 2 - 0.5
+    disc = {}
+    for y in range(size):
+        for x in range(size):
+            dx, dy = x - c, y - c
+            r = math.hypot(dx, dy)
+            if r >= size / 2:
+                continue
+            if r >= size / 2 - 1.2:
+                px[x, y] = OUTLINE_WARM
+            elif r >= size / 2 - rim:
+                lit = -(dx + dy) / r  # 1.41 facing the light, -1.41 away from it
+                px[x, y] = BRASS_LIGHT if lit > 0.75 else BRASS if lit > -0.5 else BRASS_SHADE
+            elif r >= size / 2 - rim - 1.2:
+                px[x, y] = OUTLINE_WARM
+            else:
+                px[x, y] = PAPER if dx + dy < size * 0.12 else BONE
+                disc[x, y] = (r, (math.atan2(dx, -dy) / (2 * math.pi)) % 1)
+    return img, disc
+
+
+def _mark(img, disc, turn: float, near: float, far: float, half: float, colour) -> None:
+    """A mark on a face's scale, along the way the hand would lie and `half` wide either side of it.
+    Per pixel, so the two sides of a face match: a thick drawn line leans to one side."""
+    for at, (r, where) in disc.items():
+        off = (where - turn + 0.5) % 1 - 0.5
+        if near <= r < far and abs(off) < 0.25 and r * abs(math.sin(2 * math.pi * off)) < half:
+            img.putpixel(at, colour)
+
+
+def make_dial_steam() -> Image.Image:
+    """hud_dial_steam: 74x74, the steam dial without its needle. The scale runs clockwise through three
+    quarters of a turn from the lower left (Core's DialNeedle). Its first quarter is what the
+    fuel alert calls low, painted as embers: fire, not the reserved red."""
+    size = 74
+    img, disc = _dial(size, 5)
+    for (x, y), (r, turn) in disc.items():
+        along = ((turn + 0.375) % 1) / 0.75
+        if along <= 0.25 and 24.5 <= r < 29:
+            img.putpixel((x, y), EMBER)
+    for i in range(9):
+        _mark(img, disc, -0.375 + 0.75 * i / 8, 24 if i % 2 == 0 else 26, 29, 1.05 if i % 2 == 0 else 0.75, OUTLINE_WARM)
+    return img
+
+
+def make_dial_clock() -> Image.Image:
+    """hud_dial_clock: 48x48, the clock without its hands: a mark each five minutes, the quarters longer."""
+    size = 48
+    img, disc = _dial(size, 4)
+    for i in range(12):
+        _mark(img, disc, i / 12, 14.5 if i % 3 == 0 else 15.5, 18, 1.05 if i % 3 == 0 else 0.75, OUTLINE_WARM if i % 3 == 0 else STONE_DARK)
+    return img
+
+
+def make_icon_pause() -> Image.Image:
+    """hud_icon_pause: 10x12, two bars."""
+    img = Image.new("RGBA", (10, 12), TRANSPARENT)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 3, 11], fill=PAPER)
+    d.rectangle([6, 0, 9, 11], fill=PAPER)
+    return img
+
+
+def make_icon_play() -> Image.Image:
+    """hud_icon_play: 10x12, an arrow to the right."""
+    img = Image.new("RGBA", (10, 12), TRANSPARENT)
+    for y in range(12):
+        for x in range(10):
+            if x < 2 * min(y + 1, 12 - y):
+                img.putpixel((x, y), PAPER)
+    return img
+
+
+def make_panel_stopped() -> Image.Image:
+    """hud_panel_stopped: 24x24, 9-slice 5. The alerts strip while a golem needs the player."""
+    return _plate(24, rivets=False, face=STOPPED_FACE, lip=STOPPED_LIP)
+
+
+def make_panel_no_steam() -> Image.Image:
+    """hud_panel_no_steam: 24x24, 9-slice 5. The same strip while all that's missing is steam."""
+    return _plate(24, rivets=False, face=NO_STEAM_FACE, lip=NO_STEAM_LIP)
+
+
 def main() -> None:
     save(make_panel_bolted(), "hud_panel_bolted.png")
     save(make_panel_slim(), "hud_panel_slim.png")
@@ -561,6 +665,12 @@ def main() -> None:
     for sprite in TOOLS:
         save(make_tool(sprite), f"hud_tool_{sprite}.png")
     save(make_tool_wrecking_bar(), "hud_tool_wrecking_bar.png")
+    save(make_dial_steam(), "hud_dial_steam.png")
+    save(make_dial_clock(), "hud_dial_clock.png")
+    save(make_icon_pause(), "hud_icon_pause.png")
+    save(make_icon_play(), "hud_icon_play.png")
+    save(make_panel_stopped(), "hud_panel_stopped.png")
+    save(make_panel_no_steam(), "hud_panel_no_steam.png")
 
 
 if __name__ == "__main__":

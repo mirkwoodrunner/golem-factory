@@ -1,14 +1,14 @@
 # The HUD
 
-**Status: approved 2026-12-15.** The user took every recommendation (§8). Steps 1 to 3 of §7 are built: the font
-and the plates, the city's column, then the tool rack. Step 4 is next. The mockups are `mockup-chapter-7.png` and `mockup-tower.png` in `public/images/hud/` (kept
+**Status: approved 2026-12-15.** The user took every recommendation (§8). Steps 1 to 4 of §7 are built: the font
+and the plates, the city's column, the tool rack, then the dial, the clock and the alerts. Step 5 is next. The mockups are `mockup-chapter-7.png` and `mockup-tower.png` in `public/images/hud/` (kept
 locally, like the art pipeline's other images): a real game frame with the new HUD painted over it. The
 numbers on them are made up.
 
 ## The problem
 
 The Workbench looks like a brass machine. The view the player spends hours in has near-black boxes of
-plain text over it. Read off frames at 1280 x 720, before step 1 (step 2 replaced the first two, step 3 the build bar):
+plain text over it. Read off frames at 1280 x 720, before step 1 (step 2 replaced the first two, step 3 the build bar, step 4 the clock bar, the strip and the gauge):
 
 | Today | What's wrong |
 |---|---|
@@ -38,7 +38,7 @@ A pass that touches the HUD keeps all of these.
 3. **Colours keep their meanings** (`art-style-bible.md` §5.3). Red: the player must act. Steel blue: no
    steam. Grey: waiting, fine. No plate, dial or tile uses red or steel blue as decoration. The one blue that
    isn't an alarm is the tower's blueprint, on the Workbench's own ground. It's much darker than the no-steam
-   badge (lightness 0.17 against 0.39), and step 4 checks the two side by side in frames.
+   badge (lightness 0.17 against 0.39). The `moods` scenario draws the two side by side (`hud-no-steam`).
 4. **Nothing is told by colour or picture alone.** A dial has its number, a red alert its sentence, a
    tile its name when held or hovered.
 5. **No HUD text under 13 px** at 1280 x 720, and every ink at least 4.5:1 against its plate.
@@ -72,7 +72,9 @@ A pass that touches the HUD keeps all of these.
 - A brass pressure dial. The needle is Coke in the boilers over the most they have held
   (`TotalPeakCokeStock`, what "low" is already judged by). The bottom quarter of the scale, the same quarter
   that counts as low today, is painted fire orange.
-- Beside it, large: `8:30 left`. Under it: `153 Coke · 18 a minute`. With no golem working: `Idle`.
+- Beside it, large: `8:30 left`. Under it: `153 Coke · 18 a minute`. With no golem working: `Idle`, over
+  `153 Coke · not burning`. With none left: `Out of Coke`, over `The fires are out`. No golem works without steam, so
+  that read as idle too.
 - Low, the large line turns coral, as the text does today.
 - **Appears with the first boiler.** Before that, there's nothing to measure.
 
@@ -84,7 +86,8 @@ A pass that touches the HUD keeps all of these.
   visibly speeds up at 4x and stops on pause. It replaces the turning gear.
 - Beside it, the factory's time, `3:42:10`, then pause and the four speeds. Buttons grow from 32 x 23 to 36 x 32 px.
 - Paused, the time reads `Paused` in amber.
-- The tick count moves to the clock's hover text, for a player timing a program: "Tick 133,300 · 10 a second".
+- The tick count moves to the clock's hover text, for a player timing a program: "Tick 133,300 · 10 a second". It's on a
+  small plate under the strip, and the Docks' name plate moves down for it.
 
 ### 2.3 Alerts strip (under the clock)
 
@@ -92,11 +95,13 @@ A pass that touches the HUD keeps all of these.
 
 | State | Drawn as |
 |---|---|
-| All running, or some waiting | Quiet text with no plate: "No golem needs you · 2 waiting for goods." |
+| No golem stands yet | Nothing |
+| All running, or some waiting | Quiet text on a dark wash with no edge: "No golem needs you · 2 waiting for goods." |
 | The worst stop is red | A red plate with a "!" |
-| The worst stop is only steam | The same plate in steel blue |
+| The worst stop is only steam | The same plate in steel blue, the colour of the golems' own no-steam badge |
 
-The sentences, the order and the click that looks at the golem don't change.
+The plate takes the colour of the stop its sentence names. The sentences, the order and the click that looks at the golem
+don't change, except that "[!]" is the plate's "!" now. While nothing is stopped, a click there is one on the floor.
 
 ### 2.4 The city's column (top right)
 
@@ -190,11 +195,14 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
 - **The rack's pictures (step 3):** `hud_tool_<sprite>.png`, each building's sprite reduced to half size by averaging.
   Dropping every second pixel lost the belt's and the splitter's arrows, so those are drawn again on top. The boiler
   and the mast are a little under half, to stand inside the tile. The wrecking bar is drawn, in plain iron.
-- **Still to draw:** the dial's and the clock's faces and hands, the red and blue alert plates, and a
-  street sign.
+- **The instruments (step 4):** `hud_dial_steam.png` and `hud_dial_clock.png`, the faces without their hands;
+  `hud_icon_pause.png` and `hud_icon_play.png`; and the alerts strip's `hud_panel_stopped.png` and
+  `hud_panel_no_steam.png`, the slim plate with a red or a steel blue face.
+- **Still to draw:** a street sign.
 - **Already there:** goods icons, building sprites, the bolted panel, the buttons and the blueprint grid.
-- **Hands and needles are drawn by a shader** per art pixel, as the clockwork gear is. A rotated
-  picture would leave the pixel grid.
+- **Hands and needles are drawn by a shader** (`dial_hands.gdshader`) per art pixel, as the clockwork gear is. A rotated
+  picture would leave the pixel grid. It's told where the hands are, not the tick phase: a minute is 600 ticks, which
+  doesn't divide the phase's wrap.
 - The rest comes from `Tools/Art/generate_hud_art.py`, which draws the HUD's pieces already
   (`art-pipeline-design.md` §9, decision 22), with a review sheet for the user before it's committed.
 
@@ -207,15 +215,15 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
   - `GoodCount` (step 2): a good and "34 of 35", for the contract and the guide. A guide step's count is a
     `StepProgress`: its goods, and words for what isn't a good.
   - `HeldTool` (step 3): the tool in hand, its price good by good, and what stands for a price that is nothing.
-  - `HudPieces`: which of the later pieces show, and the alert's tone. The column's decide for themselves: one with
-    nothing to say takes no room.
   - `PackGlance`: which six goods, and where.
-  - `ClockReadout`: gains the factory's time and the hands' angles.
-  - `SteamGaugeUtility`: gains the needle's fraction.
+  - `ClockReadout` (step 4): the factory's time, the tick's line and where the hands are.
+  - `SteamGaugeUtility` (step 4): the dial's two lines and its needle's share of the scale. `DialNeedle` puts that on the
+    face and eases the needle to it.
+  - `AlertsStrip.Tone` (step 4): nothing to say, quiet, no steam or stopped.
 - **Nodes, `Scripts/UI/`:** every plate, button and title comes from `HudStyle` (step 1). Each piece is its own file.
   `HudColumn` (step 2) stacks the column's, each an `IHudPiece` that draws itself and says how tall it is:
-  `HudTowerCard`, `HudContract` and `HudGolemOrder`. The guide docks at `HudColumn.Bottom`. `BuildMenuNode` is
-  the rack and places `HudHeldTool` (step 3). It and `TutorialPanel` keep their behaviour and change their drawing.
+  `HudTowerCard`, `HudContract` and `HudGolemOrder`. The guide docks at `HudColumn.Bottom`. `HudSteamDial`, `HudClock` and `HudAlerts`
+  (step 4) are the top strip. `BuildMenuNode` is the rack and places `HudHeldTool` (step 3). It and `TutorialPanel` keep their behaviour and change their drawing.
 - **Saves:** nothing. The HUD reads the world.
 
 ## 6. Tests
@@ -227,8 +235,9 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
   It finds the longest lines by measuring what the data can say, so a longer name added later is checked too. Step 2
   added the column's: every contract and golem order, the tower as a line, a moving card and a note, and every stage
   starved, its blueprint taller than the last one's. Step 3 added the rack's: tiles dim until the pack or the Post can
-  pay, and every tool's plate. The later steps add their own: an almost empty HUD in chapter 1;
-  the dial on the first boiler; a red, a blue and a quiet strip; the pack glance following the held tool.
+  pay, and every tool's plate. Step 4 added a new game with no dial and no strip, the clock pointed at and paused, and the
+  dial from its first boiler through full, low and out. The strip's three colours are checked in `moods`, where real
+  golems stop. Step 5 adds its own: the pack glance following the held tool.
 - **Eighteen existing scenarios** read the HUD, the build menu or the guide's plate. Each step updates the ones whose
   checks it changes: `accessibility`, `build`, `contracts`, `creative`, `docks`, `endless`, `feel`, `gamepad`,
   `golem-sales`, `guide-ahead`, `hover`, `inventory`, `management`, `playtest-kit`, `settings`, `tick-visuals`, `title` and
@@ -251,7 +260,9 @@ Each step ships on its own and leaves the HUD whole.
 3. **The tool rack**, with pictures, dimming and the held tool's plate. *Built 2026-12-16.* The plate's goods have their
    names (invariant 4), and a short one its count, so red isn't the only sign. The tile in hand keeps its picture bright
    when the price is short, because a faded one is lost on the lit tile.
-4. **The steam dial, the clock and the alert tones.**
+4. **The steam dial, the clock and the alert tones.** *Built 2026-12-16.* The quiet line was to have no plate. Over the
+   lamp-lit floor it couldn't be read, outlined or not, so it has a wash. The needle takes about a second and a half of factory time to settle on
+   a new reading. Paused, it's set straight, so it never disagrees with the number beside it.
 5. **The pack glance and the signs.**
 
 **Not in this design:**

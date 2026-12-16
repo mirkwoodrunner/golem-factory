@@ -16,6 +16,8 @@ namespace GolemFactory.Nodes
         public const string TapeShader = "res://shaders/logic_tape.gdshader";
         public const string CardShader = "res://shaders/punch_card.gdshader";
 
+        public const string HandsShader = "res://shaders/dial_hands.gdshader";
+
         private static readonly StringName RectPx = "rect_px";
 
         public static ColorRect Make(string name, string shaderPath, out ShaderMaterial material)
@@ -57,6 +59,22 @@ namespace GolemFactory.Nodes
             material.SetShaderParameter("light_color", light);
             material.SetShaderParameter("shade_color", shade);
             return gear;
+        }
+
+        /// <summary>
+        /// An instrument's hands (<c>dial_hands.gdshader</c>), over a face of <paramref name="size"/>
+        /// pixels square. They point where the node last set <c>long_turn</c> and <c>short_turn</c>.
+        /// A <paramref name="shortReach"/> of 0 is a dial with one hand.
+        /// </summary>
+        public static ColorRect Hands(string name, float size, float longReach, float shortReach, float tail, float hub, out ShaderMaterial material)
+        {
+            ColorRect hands = Make(name, HandsShader, out material);
+            hands.Size = new Vector2(size, size);
+            material.SetShaderParameter("long_px", longReach);
+            material.SetShaderParameter("short_px", shortReach);
+            material.SetShaderParameter("tail_px", tail);
+            material.SetShaderParameter("hub_px", hub);
+            return hands;
         }
     }
 }
