@@ -84,16 +84,13 @@ namespace GolemFactory.Nodes
 
             GolemNode hoveredNode = null;
             bool show = hovered != null && _hoveredFor >= CardDelaySeconds;
-            foreach (Node node in GetTree().GetNodesInGroup(GolemNodeGroup.Name))
+            foreach (GolemNode golem in GolemNode.All)
             {
-                if (node is GolemNode golem)
+                golem.Hovered = hovered != null && golem.Entity == hovered;
+                golem.HoverCardUp = golem.Hovered && show;
+                if (golem.Hovered)
                 {
-                    golem.Hovered = hovered != null && golem.Entity == hovered;
-                    golem.HoverCardUp = golem.Hovered && show;
-                    if (golem.Hovered)
-                    {
-                        hoveredNode = golem;
-                    }
+                    hoveredNode = golem;
                 }
             }
 

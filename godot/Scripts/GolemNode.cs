@@ -38,7 +38,17 @@ namespace GolemFactory.Nodes
         public static GolemNode Host(GolemEntity entity) =>
             new GolemNode { Entity = entity, GolemId = entity.GolemId, Name = entity.GolemId };
 
-        public override void _EnterTree() => AddToGroup(GolemNodeGroup.Name);
+        /// <summary>
+        /// Every golem node in the tree, for what looks at them all each frame: asking the tree for the group
+        /// makes an engine object a call.
+        /// </summary>
+        public static readonly System.Collections.Generic.List<GolemNode> All = new System.Collections.Generic.List<GolemNode>();
+
+        public override void _EnterTree()
+        {
+            AddToGroup(GolemNodeGroup.Name);
+            All.Add(this);
+        }
 
         public override void _Ready()
         {
@@ -49,6 +59,7 @@ namespace GolemFactory.Nodes
 
         public override void _ExitTree()
         {
+            All.Remove(this);
             if (Entity == null)
             {
                 return;

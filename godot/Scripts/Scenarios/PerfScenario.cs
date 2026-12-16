@@ -47,7 +47,7 @@ namespace GolemFactory.Nodes.Scenarios
         private const int StarveFramesMax = 1200;
 
         private const double FrameP95Budget = 16.6, FrameMaxBudget = 33.3, CoreP95Budget = 6.0;
-        private const double GarbageBudgetKb = 40.0, EngineObjectsBudget = 25.0;
+        private const double GarbageBudgetKb = 40.0, EngineObjectsBudget = 4.0;
 
         private sealed class Phase
         {
@@ -99,6 +99,9 @@ namespace GolemFactory.Nodes.Scenarios
         /// dressed and then bare, for what the pieces and their lamps cost.
         /// </summary>
         public static bool Dressed => OS.GetCmdlineUserArgs().Contains("--perf-dressed");
+
+        /// <summary><c>--perf-gc</c>: a line for every garbage collection, with its pause and what it had to do.</summary>
+        public static bool LogCollections => OS.GetCmdlineUserArgs().Contains("--perf-gc");
 
         // A frame over the max budget is logged (at most this many a phase) with what it spent.
         private const int SpikesLogged = 4;
@@ -325,6 +328,14 @@ namespace GolemFactory.Nodes.Scenarios
                     return new ScenarioResult(false, _failure);
                 }
                 _perf.Reset();
+                if (_phase == 0)
+                {
+                    // What building the load left behind isn't the factory's running: counted, it hid what was.
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                    _sinceCollection = 0;
+                    _gcSeen[0] = GC.CollectionCount(0);
+                }
                 _allocatedAt = GC.GetAllocatedBytesForCurrentThread();
                 _othersAt = OthersCpuSeconds();
                 _measuredFrom = now;
@@ -355,6 +366,14 @@ namespace GolemFactory.Nodes.Scenarios
             _sinceCollection++;
             if (GC.CollectionCount(0) != _gcSeen[0])
             {
+                if (_logCollections)
+                {
+                    GCMemoryInfo info = GC.GetGCMemoryInfo(GCKind.Any);
+                    _collections.Add($"[perf] collection phase={phase.Name} frame={_frame - WarmupFrames} gen={info.Generation} ms={frameMs:F1} "
+                        + $"pause={(GC.GetTotalPauseDuration() - _gcPauseSeen).TotalMilliseconds:F1} after={_sinceCollection} to_finalize={info.FinalizationPendingCount} "
+                        + $"promoted_kb={info.PromotedBytes / 1024} pinned={info.PinnedObjectsCount} heap_mb={info.HeapSizeBytes / 1048576.0:F1} "
+                        + $"background={info.Concurrent} compacted={info.Compacted}");
+                }
                 if (_frame > WarmupFrames)
                 {
                     phase.EngineObjects = Math.Max(phase.EngineObjects,
@@ -396,6 +415,8 @@ namespace GolemFactory.Nodes.Scenarios
 
         private readonly int[] _gcSeen = new int[3];
         private TimeSpan _gcPauseSeen;
+        private readonly bool _logCollections = LogCollections;
+        private readonly List<string> _collections = new List<string>(); // printed when the phase ends: a print takes milliseconds
 
         private double Last(string section) => _perf.Has(section) ? _perf.Get(section).LastFrameMs : 0.0;
 
@@ -446,6 +467,8 @@ namespace GolemFactory.Nodes.Scenarios
                     phase.PerCall[s.Name] = (s.CallMs.Count, s.CallMs.P50, s.CallMs.P95, s.CallMs.Max);
                 }
             }
+            _collections.ForEach(line => GD.Print(line));
+            _collections.Clear();
             GD.Print(Line(phase));
             GD.Print("[perf]   sections p95 ms/frame: " + Sections(phase));
         }
@@ -487,7 +510,7 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 if (p.EngineObjects > EngineObjectsBudget)
                 {
-                    failures.Add(FormattableString.Invariant($"{p.Name} makes {p.EngineObjects:F0} engine objects a frame > {EngineObjectsBudget} (a string where the engine takes a StringName?)"));
+                    failures.Add(FormattableString.Invariant($"{p.Name} makes {p.EngineObjects:F0} engine objects a frame > {EngineObjectsBudget} (a node made for each effect, or a string where the engine takes a StringName?)"));
                 }
                 if (_headless)
                 {

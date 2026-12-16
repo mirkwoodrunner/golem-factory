@@ -32,7 +32,7 @@ Siblings: `docs/tuning-data-spec.md` (§10.2, the Conduit rule), `testscript/ful
 | One simulation tick, p95 | ≤ 4 ms | At 4× speed (40 ticks/s) a 60 fps frame runs at most one tick |
 | Renderer CPU, p95 | ≤ 8 ms | Y-sorted sprites, belt `_Draw`, badges |
 | Garbage a frame | ≤ 40 KB | Each collection stops the game, and more garbage brings the next one sooner (`performance-report-endless.md`, "Spikes") |
-| Engine objects a frame | ≤ 25 | What a collection has to finalize decides how long it stops the game |
+| Engine objects a frame | ≤ 4 | What a collection has to finalize decides how long it stops the game |
 
 The p95, worst and garbage rows decide pass or fail; the other rows say where to look when it
 fails. The sub-budgets are this spec's proposal, not measured; §8 records what the first run finds.

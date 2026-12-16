@@ -151,10 +151,27 @@ The names are made once, as `static readonly StringName`, and the screen check a
 every frame, from each crate building its id on every read, and from each golem building its
 picture's name.
 
-`perf` now fails when a frame makes more than 40 KB of garbage or 25 engine objects. A headless
+`perf` now fails when a frame makes more than 40 KB of garbage or 4 engine objects (25 until
+2026-12-16, when it began clearing away what building the load leaves behind before it measures). A headless
 run judges both, since neither depends on the PC. Each `[perf]` line also says how many cores other
 programs used in that phase (Windows only): `flowing-4x` read p95 22.2 ms while they held 3.6
 cores, and 13.9 ms at 2.0.
+
+**A fifth cause, found 2026-12-16: nodes made for every effect.** `perf` failed once, at `flowing-4x` (33.8 ms, 21.5 of
+it a collection). At 4x the factory starts about nine pops, sparks and puffs a frame and a sound every other frame, and
+each had a node of its own that .NET finalized later. Two per-frame calls to `GetNodesInGroup` made the rest. The
+effects' sprites (`FxLayer`) and the positional sounds' players (`AudioNode`) are now used again, and
+`GolemNode.All` lists the golems.
+
+| `flowing-4x`, windowed | Before | After |
+|---|---|---|
+| Engine objects finalized in the phase, counted by type | about 16,000 | about 30 |
+| A collection's pause | 10.0 ms | 1 to 2 ms |
+| Worst frame of a run | 28 to 34 ms (6 runs) | 18 to 24 ms (7 runs) |
+
+One of the seven runs failed, in `starved` (p95 19.1 ms) while other programs held 3.9 cores. `-- --scenario perf --perf-gc`
+prints each collection, its pause and how many objects it had to finalize, once the phase has ended: printed as it
+happened, the line itself made a frame of 27 ms or more.
 
 **The cap still stays at 112.** One windowed run at 128 after this fix had no frame over 33.3 ms
 (the worst was 33.1), but `hover`'s p95 read 17.1 ms. This section's table has 14.8 there. Other

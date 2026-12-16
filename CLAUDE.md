@@ -178,7 +178,8 @@ above −10. The workshop's roof is the top, at z 10.
 - **A name the engine takes every frame is a `static readonly StringName`**, never a `const string`: input actions,
   groups, theme items, shader parameters. A string makes an object on each call that .NET has to finalize, and those
   made garbage collections drop frames (`docs/performance-report-endless.md`, "Spikes"). `GetNodesInGroup` makes one a
-  call too. The `perf` scenario counts them.
+  call too, so what looks at every golem each frame reads `GolemNode.All`. So does a node: one that comes and goes with
+  the factory's work, an effect's sprite or a sound's player, is used again (`FxLayer`, `AudioNode`), never made each time. The `perf` scenario counts them.
 - **Shaders run on the factory's clock, never `TIME`.** `shaders/*.gdshader` read three global parameters,
   `sim_tick_phase`, `sim_belt_phase` and `sim_motion` (declared in `project.godot`'s `[shader_globals]`), which
   `Scripts/Visuals/TickVisualsNode` sets once a frame from Core's `World/TickVisuals`. A period a shader divides the

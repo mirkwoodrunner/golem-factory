@@ -52,6 +52,7 @@ broadly inside a step to get past one: return a failure string instead.
 
 - `perf` also takes `--perf-golems=N` (a load of N golems in the endgame's proportions) and
   `--perf-load=endless` (160), for measuring the golem cap (`docs/performance-report-endless.md`),
+  `--perf-gc` (a line for each garbage collection, its pause and the engine objects it finalized),
   and `--perf-dressed` (every plot in the city dressed, and the city's view dressed and bare).
 
 **A scenario that reloads the scene** implements `IReloadingScenario` (or derives from

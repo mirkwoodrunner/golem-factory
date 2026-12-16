@@ -42,9 +42,9 @@ namespace GolemFactory.Nodes
             }
 
             _golems.Clear();
-            foreach (Node node in GetTree().GetNodesInGroup(GolemNodeGroup.Name))
+            foreach (GolemNode golem in GolemNode.All)
             {
-                if (node is GolemNode golem && golem.Entity != null && !golem.Entity.IsRemoved)
+                if (golem.Entity != null && !golem.Entity.IsRemoved)
                 {
                     _golems.Add(golem);
                 }
