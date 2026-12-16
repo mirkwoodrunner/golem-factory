@@ -602,11 +602,11 @@ namespace GolemFactory.Tests.Contracts
         }
     }
 
-    /// <summary>Invariant 12: Creative Mode has no contracts.</summary>
+    /// <summary>Invariant 12: Creative Mode has no contracts. Its office only dresses the city (docs/city-dressing-design.md §9).</summary>
     public class ContractCreativeTests
     {
         [Test]
-        public void ACreativeWorld_NeverOpensTheOffice()
+        public void ACreativeWorld_HasNoContracts_AndItsOfficeOnlyDressesTheCity()
         {
             SandboxWorld world = CreativeTests.Compose(creative: true);
             try
@@ -619,7 +619,9 @@ namespace GolemFactory.Tests.Contracts
                 world.Interactor.Position = new Vector3(front.x, front.y, 0f);
                 world.Interactor.RefreshInteractables();
                 world.Interactor.RefreshAffordance();
-                Assert.AreNotEqual(InteractionKind.Office, world.Interactor.CurrentPick.Kind);
+                Assert.AreEqual(InteractionKind.Office, world.Interactor.CurrentPick.Kind);
+                StringAssert.Contains("dress the city", world.Interactor.CurrentPrompt);
+                Assert.IsFalse(world.Interactor.OfficeWouldSell);
             }
             finally
             {

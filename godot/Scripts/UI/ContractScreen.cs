@@ -167,6 +167,11 @@ namespace GolemFactory.Nodes
 
         private void Pressed(ContractRow row)
         {
+            if (row.Action == ContractAction.DressCity)
+            {
+                DressingScreen.Find(this)?.Open(); // the coordinator closes this one
+                return;
+            }
             _status.Text = _world.ContractPanel.Press(row);
             _signature = null;
             Refresh();
@@ -194,7 +199,7 @@ namespace GolemFactory.Nodes
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
-                Texture = ItemIcons.Load(row.ItemType),
+                Texture = row.Action == ContractAction.DressCity ? GD.Load<Texture2D>(CityDressingView.RowIcon) : ItemIcons.Load(row.ItemType),
             };
             line.AddChild(icon);
 
@@ -258,24 +263,24 @@ namespace GolemFactory.Nodes
             _panel.AddChild(closeButton);
 
             // Top to bottom, each block as tall as its most lines: the words two, the asks two (a
-            // contract asks one or two goods), the reward one, the bonus and the how-to two.
+            // contract asks one or two goods), the reward, the bonus and the how-to two.
             _words = Wrapped("Words", 14, ManagementScreen.ItemNameInk, -82f, 42f);
             _asks = Wrapped("Asks", 16, ManagementScreen.QuantityInk, -128f, 48f, bold: true);
-            _reward = Wrapped("Reward", 13, ManagementScreen.ItemNameInk, -180f, 32f);
-            _bonus = Wrapped("Bonus", 13, ManagementScreen.ItemNameInk, -214f, 34f);
-            _how = Wrapped("How", 12, ManagementScreen.DimInk, -250f, 34f);
+            _reward = Wrapped("Reward", 13, ManagementScreen.ItemNameInk, -178f, 38f);
+            _bonus = Wrapped("Bonus", 13, ManagementScreen.ItemNameInk, -218f, 34f);
+            _how = Wrapped("How", 12, ManagementScreen.DimInk, -254f, 34f);
 
             // The golem order beside the contract (docs/golem-sales-design.md §4): its heading,
             // the requester's words, what it wants with what is delivered, the reward, and how.
             _orderTitle = Wrapped("OrderTitle", 15, ManagementScreen.HeaderInk, -292f, 22f, bold: true);
             _orderWords = Wrapped("OrderWords", 13, ManagementScreen.ItemNameInk, -314f, 20f);
             _orderAsks = Wrapped("OrderAsks", 15, ManagementScreen.QuantityInk, -336f, 22f, bold: true);
-            _orderReward = Wrapped("OrderReward", 12, ManagementScreen.ItemNameInk, -360f, 18f);
-            _orderHow = Wrapped("OrderHow", 12, ManagementScreen.DimInk, -378f, 34f);
+            _orderReward = Wrapped("OrderReward", 12, ManagementScreen.ItemNameInk, -359f, 36f);
+            _orderHow = Wrapped("OrderHow", 12, ManagementScreen.DimInk, -396f, 34f);
 
             var scroll = Ugui.Place(new ScrollContainer { Name = "Scroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled },
-                // Under the notice's lines (to 412 from the top), 52 above the bottom edge for the status line.
-                0f, 0f, 1f, 1f, 0f, -179.5f, -16f, -465f, 0.5f, 0.5f);
+                // Under the notice's lines (to 432 from the top), 52 above the bottom edge for the status line.
+                0f, 0f, 1f, 1f, 0f, -189.5f, -16f, -485f, 0.5f, 0.5f);
             _panel.AddChild(scroll);
             var margin = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             foreach (string side in new[] { "margin_left", "margin_right", "margin_top", "margin_bottom" })

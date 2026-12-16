@@ -13,6 +13,9 @@ namespace GolemFactory.Player
 
         /// <summary>The workshop behind the title screen (docs/menus-design.md §6): a slow drift over it.</summary>
         Showcase,
+
+        /// <summary>A place picked in the "Dress the city" panel (docs/city-dressing-design.md §3), until it closes.</summary>
+        Place,
     }
 
     /// <summary>Where the Clock Tower's stage event is (docs/game-feel-design.md §3).</summary>
@@ -212,6 +215,35 @@ namespace GolemFactory.Player
             _alertGolem = golemId;
             Focus = CameraFocus.Alert;
             return true;
+        }
+
+        /// <summary>The point the camera is on, in cells, while <see cref="Focus"/> is Place.</summary>
+        public Vector2 Place { get; private set; }
+
+        /// <summary>
+        /// The camera goes to a point in the world and stays until <see cref="LeavePlace"/>: the
+        /// plot selected in the "Dress the city" panel. Ignored, false, during the tower's event
+        /// and on the title.
+        /// </summary>
+        public bool LookAtPlace(Vector2 point)
+        {
+            if (TowerPhase == TowerEventPhase.GlideIn || TowerPhase == TowerEventPhase.Reveal || Focus == CameraFocus.Showcase)
+            {
+                return false;
+            }
+            Place = point;
+            Focus = CameraFocus.Place;
+            _alertGolem = null;
+            return true;
+        }
+
+        /// <summary>The panel closed: the camera goes back to the player.</summary>
+        public void LeavePlace()
+        {
+            if (Focus == CameraFocus.Place)
+            {
+                Focus = CameraFocus.Player;
+            }
         }
 
         /// <summary>

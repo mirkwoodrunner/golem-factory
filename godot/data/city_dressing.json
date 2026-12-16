@@ -1,0 +1,74 @@
+{
+  "Dressing_Centrepiece": {
+    "order": 1,
+    "vouchers": 3,
+    "size": 3,
+    "pieces": [
+      { "name": "Fountain", "pieceName": "Fountain", "sprite": "dressing_fountain" },
+      { "name": "GolemStatue", "pieceName": "Brass golem statue", "sprite": "dressing_golem_statue" },
+      { "name": "Bandstand", "pieceName": "Bandstand", "sprite": "dressing_bandstand" }
+    ],
+    "plots": [
+      { "name": "Square_Centre", "plotName": "Centrepiece", "place": "The square", "order": 1, "x": 0, "y": -29 }
+    ]
+  },
+  "Dressing_Banner": {
+    "order": 2,
+    "vouchers": 2,
+    "pieces": [
+      { "name": "CogBanner", "pieceName": "Cog banner", "sprite": "dressing_banner_cog" },
+      { "name": "ClockBanner", "pieceName": "Clock banner", "sprite": "dressing_banner_clock" }
+    ],
+    "plots": [
+      { "name": "Square_BannerWest", "plotName": "West banner", "place": "The square", "order": 2, "x": -8, "y": -21 },
+      { "name": "Square_BannerEast", "plotName": "East banner", "place": "The square", "order": 3, "x": 8, "y": -21 }
+    ]
+  },
+  "Dressing_Lamp": {
+    "order": 3,
+    "vouchers": 1,
+    "givesLight": 1,
+    "pieces": [
+      { "name": "GasLamp", "pieceName": "Gas lamp", "sprite": "dressing_lamp_gas" },
+      { "name": "TwinLantern", "pieceName": "Twin lantern", "sprite": "dressing_lamp_twin" }
+    ],
+    "plots": [
+      { "name": "Square_LampWest", "plotName": "West corner lamp", "place": "The square", "order": 4, "x": -8, "y": -30 },
+      { "name": "Square_LampEast", "plotName": "East corner lamp", "place": "The square", "order": 5, "x": 8, "y": -30 },
+      { "name": "Street_LampWest3", "plotName": "Far west lamp", "place": "The street", "order": 1, "x": -30, "y": -20 },
+      { "name": "Street_LampWest2", "plotName": "West lamp", "place": "The street", "order": 3, "x": -22, "y": -20 },
+      { "name": "Street_LampWest1", "plotName": "Near west lamp", "place": "The street", "order": 5, "x": -14, "y": -20 },
+      { "name": "Street_LampEast1", "plotName": "Near east lamp", "place": "The street", "order": 6, "x": 14, "y": -20 },
+      { "name": "Street_LampEast2", "plotName": "East lamp", "place": "The street", "order": 8, "x": 22, "y": -20 },
+      { "name": "Street_LampEast3", "plotName": "Far east lamp", "place": "The street", "order": 10, "x": 30, "y": -20 }
+    ]
+  },
+  "Dressing_Planter": {
+    "order": 4,
+    "vouchers": 1,
+    "pieces": [
+      { "name": "Lavender", "pieceName": "Lavender", "sprite": "dressing_planter_lavender" },
+      { "name": "Marigolds", "pieceName": "Marigolds", "sprite": "dressing_planter_marigolds" }
+    ],
+    "plots": [
+      { "name": "Square_PlanterWest2", "plotName": "Outer west planter", "place": "The square", "order": 6, "x": -6, "y": -30 },
+      { "name": "Square_PlanterWest1", "plotName": "Inner west planter", "place": "The square", "order": 7, "x": -3, "y": -30 },
+      { "name": "Square_PlanterEast1", "plotName": "Inner east planter", "place": "The square", "order": 8, "x": 3, "y": -30 },
+      { "name": "Square_PlanterEast2", "plotName": "Outer east planter", "place": "The square", "order": 9, "x": 6, "y": -30 }
+    ]
+  },
+  "Dressing_Bench": {
+    "order": 5,
+    "vouchers": 1,
+    "pieces": [
+      { "name": "IronBench", "pieceName": "Iron bench", "sprite": "dressing_bench_iron" },
+      { "name": "TimberBench", "pieceName": "Timber bench", "sprite": "dressing_bench_timber" }
+    ],
+    "plots": [
+      { "name": "Street_BenchWest2", "plotName": "Far west bench", "place": "The street", "order": 2, "x": -26, "y": -20 },
+      { "name": "Street_BenchWest1", "plotName": "West bench", "place": "The street", "order": 4, "x": -18, "y": -20 },
+      { "name": "Street_BenchEast1", "plotName": "East bench", "place": "The street", "order": 7, "x": 18, "y": -20 },
+      { "name": "Street_BenchEast2", "plotName": "Far east bench", "place": "The street", "order": 9, "x": 26, "y": -20 }
+    ]
+  }
+}

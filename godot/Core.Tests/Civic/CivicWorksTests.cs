@@ -127,7 +127,7 @@ namespace GolemFactory.Tests.Civic
             Assert.AreEqual(stages, Civic.StagesBuilt);
             Assert.AreEqual(3, _built.Count(e => e.WorkFinished));
             Assert.IsFalse(Civic.IsOpen, "nothing left to deliver to");
-            StringAssert.EndsWith("8 civic stages built", _world.RunTotalsLine);
+            StringAssert.Contains(" · 8 civic stages built", _world.RunTotalsLine);
         }
 
         [Test]

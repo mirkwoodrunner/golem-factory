@@ -39,6 +39,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `supply` | supply carts on the street | `supply-design.md` |
 | `contracts` | city contracts | `contracts-design.md` §9 |
 | `endless` | endless play after the tower | `endless-design.md` |
+| `dressing` | dressing the city with vouchers, and for free in Creative by pad | `city-dressing-design.md` |
 | `docks` | the Docks region | `region-design.md` |
 | `golem-sales` | golem orders at the City Office, sold by hand | `golem-sales-design.md` |
 | `gamepad` | every verb by pad, joypad events only | `steam-deck-design.md` D4 |
@@ -47,7 +48,8 @@ broadly inside a step to get past one: return a failure string instead.
 | `tick-visuals` | the shaders on the factory's clock and the tile batches |  |
 
 - `perf` also takes `--perf-golems=N` (a load of N golems in the endgame's proportions) and
-  `--perf-load=endless` (160), for measuring the golem cap (`docs/performance-report-endless.md`).
+  `--perf-load=endless` (160), for measuring the golem cap (`docs/performance-report-endless.md`),
+  and `--perf-dressed` (every plot in the city dressed, and the city's view dressed and bare).
 
 **A scenario that reloads the scene** implements `IReloadingScenario` (or derives from
 `StepScenario`, which does): the runner of the new scene hands it back (`Resumed`), and it finds

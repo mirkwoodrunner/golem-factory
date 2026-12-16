@@ -251,6 +251,18 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   first stage's goods pushed into the site build it, and the HUD moves on to its second.
   Captures `endless-rungs`, `endless-cart`, `endless-contract`, `endless-won`,
   `endless-overview`, `endless-civic`.
+- `dressing` (Sandbox): dressing the city (`docs/city-dressing-design.md`) with real keys, clicks and
+  joypad events. With the tower complete and six vouchers, E at the City Office opens the notice,
+  whose reward line names the plots and isn't cut off; a click on "Dress the city" opens the panel,
+  with all 19 plots marked and the camera on the centrepiece's. Clicks put a lamp on the street (the
+  camera brings its plot clear of the panel, and the lamp glints), the fountain in the square for
+  three, then the statue in its place for nothing; a click on the banner's plot on the ground selects
+  it. With no vouchers left a piece is refused and nothing changes. Up and Enter swap the banner, and
+  Escape gives the camera back and clears the marks. A depot built on the lamp's cell hides the lamp,
+  and the wrecking bar brings it back. A save and load bring the city back with no glint. Then a
+  Creative world: the office's rope is down, the pad's A opens the panel itself, and a banner goes up
+  for nothing. Captures `dressing-bare`, `dressing-notice`, `dressing-panel`, `dressing-street`,
+  `dressing-square`, `dressing-east`, `dressing-pad`.
 - `docks` (Sandbox): the Docks (`docs/region-design.md`) with real keys and clicks. D east down
   the street stops at its end, the gate roped and no region named. A Zeppelin in the Ledger opens
   the gate and paves the Docks; D walks down the lane onto them and the HUD's plate names them.

@@ -153,7 +153,7 @@ which now says under "Stage 4 complete · The Chronometer": "The city has more w
 City Office, beside the tower." (`ContractText.EndlessInvitation`). The tower's panel then
 follows the civic work under way ("The Tramway 1/2 - 42% - x1.00"), or says the same line once
 every work stands. The overview's running totals sit under the map
-(`Overview/RunTotals`, `SandboxWorld.RunTotalsLine`): goods made since the game began (saved as
+(`Overview/RunTotals`, `SandboxWorld.RunTotalsLine`; golems sold and the city's dressed plots joined it later): goods made since the game began (saved as
 `progress.goodsMadeEver`; an older save counts from its load) and contracts done; civic stages
 join it with the civic works.
 

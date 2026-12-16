@@ -83,6 +83,13 @@ namespace GolemFactory.Nodes.Scenarios
         /// <summary><c>--perf-no-skip</c>: off-screen nodes draw as if on screen, to measure what skipping saves.</summary>
         public static bool NoSkip => OS.GetCmdlineUserArgs().Contains("--perf-no-skip");
 
+        /// <summary>
+        /// <c>--perf-dressed</c>: every plot in the city dressed (docs/city-dressing-design.md §0.10)
+        /// through every phase, and two more at the farthest zoom over the street and the square,
+        /// dressed and then bare, for what the pieces and their lamps cost.
+        /// </summary>
+        public static bool Dressed => OS.GetCmdlineUserArgs().Contains("--perf-dressed");
+
         // A frame over the max budget is logged (at most this many a phase) with what it spent.
         private const int SpikesLogged = 4;
         private int _spikes;
@@ -133,6 +140,12 @@ namespace GolemFactory.Nodes.Scenarios
             // The farthest zoom, the most of the factory on screen at once: what bounds the golem
             // cap once off-screen nodes skip their presentation (docs/region-design.md §4).
             _phases.Add(new Phase { Name = "flowing-far", Enter = () => { DrawWorld(true); Flowing(1f); ZoomFarthest(); } });
+            if (Dressed)
+            {
+                Dress(true);
+                _phases.Add(new Phase { Name = "city-dressed", Enter = () => OverTheCity(true) });
+                _phases.Add(new Phase { Name = "city-bare", Enter = () => OverTheCity(false) });
+            }
         }
 
         // --- Phases -------------------------------------------------------------------------
@@ -149,6 +162,17 @@ namespace GolemFactory.Nodes.Scenarios
             {
                 _load.Refill();
             }
+        }
+
+        private void Dress(bool dressed) => _world.Dressing.Restore(!dressed ? null : _world.Dressing.Sites.Select(
+            s => new Save.DressingEntry { plot = s.Plot.name, piece = s.Kind.pieces[0].name }));
+
+        private void OverTheCity(bool dressed)
+        {
+            Dress(dressed);
+            Flowing(1f);
+            _player.TeleportTo(new CoreVector3(0f, -20f, 0f));
+            ZoomFarthest();
         }
 
         private void ZoomFarthest()

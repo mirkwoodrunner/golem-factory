@@ -95,11 +95,15 @@ namespace GolemFactory.World
         private SupplyPanel _supplyPanel;
 
         /// <summary>The City Office's notice: its lines and rows, and what a click does.</summary>
-        public ContractPanel ContractPanel => _contractPanel ??= new ContractPanel(Contracts, GolemOrders);
+        public ContractPanel ContractPanel => _contractPanel ??= new ContractPanel(Contracts, GolemOrders, Dressing);
         private ContractPanel _contractPanel;
 
         /// <summary>Hands [E] at the office its notice. Null keeps one already handed over.</summary>
         public void ConfigureContractScreen(IContractScreen screen) => Interactor.ConfigureContractScreen(screen);
+
+        /// <summary>Hands the office its "Dress the city" panel, which [E] opens itself in Creative.</summary>
+        public void ConfigureDressingScreen(IDressingScreen screen) => Interactor.ConfigureDressingScreen(screen);
+
         /// <summary>The build menu: every placeable the player may place.</summary>
         public IReadOnlyList<PlaceableEntry> Placeables { get; private set; } = new List<PlaceableEntry>();
 
@@ -140,6 +144,22 @@ namespace GolemFactory.World
         /// the tower's machinery, at a site west of it. None in Creative (invariant 10).
         /// </summary>
         public CivicWorks Civic { get; private set; }
+
+        /// <summary>
+        /// The city's plots (docs/city-dressing-design.md): lamps, benches and a centrepiece bought
+        /// with vouchers once the tower stands, free in Creative. Looks only.
+        /// </summary>
+        public CityDressing Dressing { get; private set; }
+
+        /// <summary>The "Dress the city" panel's rows and choices.</summary>
+        public DressingPanel DressingPanel => _dressingPanel ??= new DressingPanel(Dressing);
+        private DressingPanel _dressingPanel;
+
+        /// <summary>
+        /// The office's rope is down: its contracts have begun, or, in Creative, which has none, it
+        /// is there to dress the city.
+        /// </summary>
+        public bool OfficeOpen => Contracts?.IsOpen == true || (Creative && Dressing?.IsOffered == true);
 
         /// <summary>The civic works' site in the square, a fixture; null without one.</summary>
         public PlaceableBuilding CivicBuilding { get; private set; }
@@ -308,6 +328,9 @@ namespace GolemFactory.World
             RaiseClockTower();
             RaiseCityOffice();
             RaiseCivicSite();
+            Dressing = new CityDressing(
+                Definitions?.Dressing.Values, Vouchers, () => EndlessOpen,
+                cell => Grid.IsOccupied(cell) || GolemOn(cell), free: Creative);
 
             if (setup.starterStation != null)
             {
@@ -582,6 +605,7 @@ namespace GolemFactory.World
             {
                 AssemblyLineBoard.Claimed += () => Audio.Play(AudioRules.Claim);
             }
+            Dressing.Dressed += _ => Audio.Play(AudioRules.Claim);
             Build.BuildingPlaced += _ => Audio.Play(AudioRules.Place);
             Build.BuildingRemoved += _ => Audio.Play(AudioRules.Demolish);
             Interactor.Collected += () => Audio.Play(AudioRules.Collect);
@@ -614,6 +638,7 @@ namespace GolemFactory.World
             Interactor.ConfigureWorld(() => Markers, InteractableBuildings, () => _golems);
             Interactor.ConfigureSupply(() => Supply);
             Interactor.ConfigureOffice(Contracts, OfficeCrate, TownSquare.OfficeCells());
+            Interactor.ConfigureDressing(Creative ? Dressing : null, TownSquare.OfficeCells());
             Interactor.ConfigureGolemOrders(GolemOrders, SellGolem);
             Interactor.ConfigureBuildMode(Build);
             Interactor.ConfigureGolemPlacement(Grid, new Vector2(1f, 1f));
@@ -705,6 +730,7 @@ namespace GolemFactory.World
             data.contracts = Contracts?.Capture();
             data.civic = Civic?.Capture();
             data.golemOrders = GolemOrders?.Capture();
+            data.dressing = Dressing?.Capture();
             data.meta = CaptureMeta(live.Count, data.buildings.Count, autosaveReason);
             data.creative = Creative;
             SaveFileIO.WriteToFile(data, path);
@@ -807,6 +833,7 @@ namespace GolemFactory.World
             Contracts?.Restore(data.contracts);
             Civic?.Restore(data.civic);
             GolemOrders?.Restore(data.golemOrders);
+            Dressing?.Restore(data.dressing);
 
             IGolemRespawner respawner = _stationTemplate != null ? new StationGolemRespawner(_stationTemplate) : null;
             SaveLoadService.RestoreReport report = SaveLoadService.RestoreState(
@@ -971,6 +998,20 @@ namespace GolemFactory.World
             {
                 Clock.Play();
             }
+        }
+
+        // Golems are not in the grid, so a golem standing on a cell is a scan. A held one stands nowhere.
+        private bool GolemOn(Vector2Int cell)
+        {
+            for (int i = 0; i < _golems.Count; i++)
+            {
+                GolemEntity golem = _golems[i];
+                if (golem != null && !golem.IsRemoved && !golem.IsHeld && golem.Cell == cell)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private List<GolemEntity> LiveGolems() => _golems.Where(g => g != null && !g.IsRemoved).ToList();
@@ -1516,7 +1557,8 @@ namespace GolemFactory.World
         /// <summary>The overview's running totals line.</summary>
         public string RunTotalsLine => Overview.RunTotals.Text(GoodsMadeEver, Contracts?.Done.Count ?? 0,
             Civic != null && Civic.Works.Count > 0 && EndlessOpen && !Creative ? Civic.StagesBuilt : -1,
-            GolemOrders != null && GolemOrders.Enabled && Contracts.IsOpen ? GolemOrders.GolemsSold : -1);
+            GolemOrders != null && GolemOrders.Enabled && Contracts.IsOpen ? GolemOrders.GolemsSold : -1,
+            Dressing?.IsOffered == true ? Dressing.DressedCount : -1, Dressing?.Sites.Count ?? 0);
 
         /// <summary>
         /// Sells a golem to the city (docs/golem-sales-design.md §2.1): refused unless the open

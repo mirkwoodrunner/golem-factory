@@ -49,6 +49,12 @@ namespace GolemFactory.Nodes
         /// </summary>
         public float ShowcaseScreenOffset { get; set; }
 
+        /// <summary>
+        /// While the "Dress the city" panel is open (docs/city-dressing-design.md §3): how far right
+        /// of the screen's middle, in screen pixels, its plot sits, so the panel never covers it.
+        /// </summary>
+        public float PlaceScreenOffset { get; set; }
+
         public override void _Ready()
         {
             _target = TargetPath != null && !TargetPath.IsEmpty ? GetNode<Node2D>(TargetPath) : null;
@@ -138,7 +144,7 @@ namespace GolemFactory.Nodes
             GlobalPosition = new Vector2(next.x, next.y);
         }
 
-        /// <summary>Where the director wants the camera: the player, a stopped golem, or the tower.</summary>
+        /// <summary>Where the director wants the camera: the player, a stopped golem, a plot in the city, or the tower.</summary>
         private Vector2? FocusPoint()
         {
             switch (_director.Focus)
@@ -153,6 +159,8 @@ namespace GolemFactory.Nodes
                     return GridConversions.CellToWorld(golem.Cell);
                 case CameraFocus.Showcase:
                     return GridConversions.PointToWorld(_director.ShowcasePoint) - new Vector2(ShowcaseScreenOffset / Zoom.X, 0f);
+                case CameraFocus.Place:
+                    return GridConversions.PointToWorld(_director.Place) - new Vector2(PlaceScreenOffset / Zoom.X, 0f);
                 case CameraFocus.TowerEvent:
                     // The tower's middle: its feet are the footprint's south edge, the picture
                     // stands ten cells tall.

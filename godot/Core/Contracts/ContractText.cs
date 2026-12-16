@@ -116,10 +116,11 @@ namespace GolemFactory.Contracts
         }
 
         /// <summary>The notice's reward line: "Reward: 15 Gear".</summary>
-        public static string RewardLine(ContractDefinition c) => "Reward: " + Reward(c.reward) + SpendNote;
+        public static string RewardLine(ContractDefinition c, bool plotsSold = false) => "Reward: " + Reward(c.reward) + SpendNote(plotsSold);
 
-        /// <summary>Where a voucher goes, after a reward line.</summary>
-        public const string SpendNote = ", for any card in the Ledger, an upgrade on the Workshop tab, or a cart";
+        /// <summary>Where a voucher goes, after a reward line; the city's plots too, once the office sells them.</summary>
+        public static string SpendNote(bool plotsSold) =>
+            ", for any card in the Ledger, an upgrade on the Workshop tab, " + (plotsSold ? "a cart or a plot in the city" : "or a cart");
 
         /// <summary>
         /// The notice's bonus line, never red: "Bonus within 6:00 of taking it: ...", "Bonus if done

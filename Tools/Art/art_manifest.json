@@ -7039,5 +7039,229 @@
     "readers": [
       "FloorLayer"
     ]
+  },
+  "dressing_bandstand.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      192,
+      192
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 191,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView",
+      "DressingScreen"
+    ]
+  },
+  "dressing_banner_clock.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 127,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView",
+      "DressingScreen"
+    ]
+  },
+  "dressing_banner_cog.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 127,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView",
+      "DressingScreen"
+    ]
+  },
+  "dressing_bench_iron.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      64
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 63,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView",
+      "DressingScreen"
+    ]
+  },
+  "dressing_bench_timber.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      64
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 63,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView",
+      "DressingScreen"
+    ]
+  },
+  "dressing_fountain.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      192,
+      192
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 191,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView",
+      "DressingScreen"
+    ]
+  },
+  "dressing_golem_statue.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      192,
+      192
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 191,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView",
+      "DressingScreen"
+    ]
+  },
+  "dressing_lamp_gas.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 127,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView",
+      "DressingScreen"
+    ]
+  },
+  "dressing_lamp_twin.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 127,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView",
+      "DressingScreen"
+    ]
+  },
+  "dressing_planter_lavender.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      64
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 63,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView",
+      "DressingScreen"
+    ]
+  },
+  "dressing_planter_marigolds.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      64
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 63,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView",
+      "DressingScreen"
+    ]
+  },
+  "dressing_plot.png": {
+    "set": "dressing",
+    "kind": "overlay",
+    "size": [
+      64,
+      64
+    ],
+    "pivot": "center",
+    "footRow": null,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView"
+    ]
   }
 }

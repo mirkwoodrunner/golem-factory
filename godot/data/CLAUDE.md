@@ -5,8 +5,9 @@ Paths here are relative to `godot/` unless they say otherwise.
 
 The chassis, logic cores, punch cards, recipes, Clock Tower stages, the civic works
 (`civic_works.json`, endless play's projects after the tower), the City Office's
-contracts (`contracts.json`, run by `order`; a contract's name is what a save keeps) and the
-Assembly Line deck, plus `placeables.json` (the build menu) and `sandbox.json` (the world's setup). **They
+contracts (`contracts.json`, run by `order`; a contract's name is what a save keeps), the
+city's plots and their pieces (`city_dressing.json`; a save keeps both names, so never rename or
+remove one) and the Assembly Line deck, plus `placeables.json` (the build menu) and `sandbox.json` (the world's setup). **They
 are hand-edited.** They were generated from Unity's assets until the G10 cutover; the
 converter is in git history at `unity-final`.
 

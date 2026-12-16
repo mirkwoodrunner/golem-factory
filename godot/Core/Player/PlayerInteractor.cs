@@ -281,6 +281,26 @@ namespace GolemFactory.Player
         }
 
         /// <summary>
+        /// Creative's office (docs/city-dressing-design.md §9): with no contracts to post, E there
+        /// opens the "Dress the city" panel. Null, in a campaign game, leaves the office the board's.
+        /// </summary>
+        public void ConfigureDressing(Civic.CityDressing dressing, IEnumerable<Vector2Int> cells)
+        {
+            _dressing = _contracts == null ? dressing : null;
+            if (_dressing != null && cells != null)
+            {
+                _officeCells = new List<Vector2Int>(cells).ToArray();
+                _officePositions = new Vector3[_officeCells.Length > 0 ? 1 : 0];
+            }
+        }
+
+        private Civic.CityDressing _dressing;
+        private IDressingScreen _dressingScreen;
+
+        /// <summary>The "Dress the city" panel. Null keeps one already handed over.</summary>
+        public void ConfigureDressingScreen(IDressingScreen screen) => _dressingScreen = screen ?? _dressingScreen;
+
+        /// <summary>
         /// The office's golem orders and the world's sale (docs/golem-sales-design.md §2.1): E at
         /// the office while carrying a golem the order wants sells it.
         /// </summary>
@@ -984,9 +1004,9 @@ namespace GolemFactory.Player
                 case InteractionKind.Supply when i >= 0 && i < _spots.Length:
                     position = _spotPositions[i];
                     return _spots[i];
-                case InteractionKind.Office when i == 0 && _officeCrate != null:
+                case InteractionKind.Office when i == 0 && (_officeCrate != null || _dressing != null):
                     position = _officePositions[0];
-                    return _officeCrate;
+                    return (object)_officeCrate ?? _dressing;
                 default:
                     return null;
             }
@@ -1018,7 +1038,7 @@ namespace GolemFactory.Player
                     return BoilerRefuelPolicy.AmountToLoad(StockpileCoke, room: RoomIn(target)) <= 0;
                 case InteractionKind.Office:
                     // Roped off until the first contract posts (contracts-design §1).
-                    return _contracts == null || !_contracts.IsOpen;
+                    return _dressing != null ? !_dressing.IsOffered : _contracts == null || !_contracts.IsOpen;
                 case InteractionKind.Sort:
                 {
                     List<string> held = ((ICrate)target).Buffer?.HeldGoods();
@@ -1075,7 +1095,7 @@ namespace GolemFactory.Player
                     break;
                 case InteractionKind.Office:
                     targetName = Contracts.ContractText.OfficeName;
-                    detail = Contracts.ContractText.Prompt(_contracts);
+                    detail = _dressing != null ? "dress the city" : Contracts.ContractText.Prompt(_contracts);
                     break;
                 case InteractionKind.Refuel:
                 {
@@ -1249,6 +1269,11 @@ namespace GolemFactory.Player
         /// </summary>
         public bool TryOpenOffice()
         {
+            if (_dressing != null && _dressingScreen != null && _dressing.IsOffered)
+            {
+                _dressingScreen.Open();
+                return true;
+            }
             if (_contracts == null || _contractScreen == null)
             {
                 LastStatusMessage = "Nothing to open here.";
