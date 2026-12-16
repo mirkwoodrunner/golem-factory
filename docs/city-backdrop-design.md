@@ -1,7 +1,7 @@
 # The city around the workshop
 
-**Status: approved 2026-12-16.** The user took every recommendation (§8). Step 1 of §7 is built: the houses, the
-harbour, the yard and the wharf. Where the build differs, the section says so. The mockups are
+**Status: approved 2026-12-16.** The user took every recommendation (§8). Steps 1 and 2 of §7 are built: the
+houses, the harbour, the yard, the wharf and the windows that light up. Where the build differs, the section says so. The mockups are
 `mock-square.png`, `mock-street.png`, `mock-docks.png`, `mock-tower.png` and `mock-chapter-1.png` in
 `public/images/city/` (kept locally). Each is a real game frame with a city painted into the grey by a script.
 
@@ -87,10 +87,26 @@ pieces did. Redrawing any of it is the user's call.
 | The tower finished and every contract filled | 62% |
 
 - Both events happen in the player's view already: the notice pays, or the camera glides to the tower.
-  The new windows come on a few at a time over about two seconds.
+  The new windows come on a few at a time over about two seconds. They wait for what hides them: a stage's for
+  the tower's bell, and a contract's for an open screen to close. With Reduced motion they come on together.
 - A contract's windows are in one part of the city, and each of the five bodies that post contracts has its own
   part. The Lamplighters' Guild asks for copper for the mains "under Brass Row", so that is where the lights
   come on.
+- **As built,** the five parts start at the ground the player walks on and run out to the city's edge:
+
+  | Who asks | Contracts | Their part of the city |
+  |---|---|---|
+  | City Watch | 4 | Round the square, in view from the City Office. The first contract is theirs. |
+  | Tramway Company | 4 | The street's west end, and south of it |
+  | Observatory | 4 | West of the workshop |
+  | Lamplighters' Guild | 3 | North and east of the workshop |
+  | Bellfounders | 3 | Between the workshop and the Docks, and on past the Docks |
+
+- A part's houses are dealt out between its body's contracts, nearest first, so each contract lights some houses
+  in view of the workshop, the street or the square. Lit evenly over the whole part, only one or two would be.
+- What lights a window is fixed with the city, so the order of contracts and stages makes no difference, and no
+  window goes out in play. About a fifth stay dark near the player, and more farther off.
+- The contracts of endless play light nothing more: the city that the player finished stays as it was.
 - Creative Mode has no contracts and no tower, so its city is fully lit.
 - Chapters 1 to 4 don't change the windows. Their rewards are the first golems.
 - The percentages are first guesses, for play to judge.
@@ -110,12 +126,12 @@ The first two show the civic works outside the square.
 
 - **Core:** `Core/World/CityBackdrop` lays out every house from hashes of its own cells. Each window has a rank from 0
   to 999 and is lit while the rank is under the lit share, so a rising share only ever adds windows. The layout
-  is fixed, so it's a static class. Step 2 adds the share to `SandboxWorld`, and which body's part of the city each
-  window is in.
+  is fixed, so it's a static class. `Core/World/CityLights`, on `SandboxWorld`,
+  says which windows are lit. It works them out from the contracts and the tower, so no save keeps them.
 - **Nodes:** `CityLayer` draws it, under the floor: at the floor's own z (−10), earlier in the tree, because no
   layer goes below −10. Buying a row or opening the Docks therefore needs nothing from it. The houses
-  are drawn from one texture in chunks of 16 x 16 cells. A chunk is redrawn only when its windows change, and Godot
-  skips the ones off screen.
+  are drawn from one texture in chunks of 16 x 16 cells. A chunk's houses are drawn once. Its lit windows are a
+  layer of their own, redrawn only when one more comes on. Godot skips the chunks off screen.
 - **Light:** the city takes the room's tint but no lamp's light, so it adds nothing to what each lamp costs.
 - **Smoke:** one `TileBatch`, as the belts and hot pipes are.
 
@@ -126,12 +142,14 @@ The first two show the civic works outside the square.
 - **`city` scenario, with a real wheel, keys and clicks:** stand in eight places, from the workshop's corner to the
   quay, and zoom out at each. The run clears the screen to magenta, so one unpainted pixel fails it. A Depot
   clicked onto a roof isn't built, and the player can't walk off the floor. Buy a floor row and open the
-  Docks. Step 2 adds a contract, a tower stage, and a save and load. Step 3 adds the smoke and pause. The pixels are
+  Docks. Fill a contract by hand and build a tower stage, and their windows come on. Save and load, and they're as
+  they were. The finished city is still darker than the street. Step 3 adds the smoke and pause. The pixels are
   read only in a windowed run, at any size: 1152 x 720, 1280 x 800, 1280 x 720 and 1720 x 720 all pass.
 - **Frames looked at:** each of those places at Normal and Wide, with the tool rack and the city's column up.
 - **`perf`:** before and after each step. The margin isn't wide: the busiest phase's p95 was 15.3 ms on
   2026-12-15, with no city. Step 1, measured with the city and with it hidden: 1 to 4 more draws a frame in
   about 1,400, and 0.1 to 0.3 ms more drawing in the middle frame.
+  Step 2 measured the same with every window lit as with 12% lit.
 
 ## 7. Build order
 
@@ -139,7 +157,7 @@ Each step ends with the Core tests, every scenario and `perf`, and can be kept w
 
 1. **The city stands (built 2026-12-16).** The layout, the art for the houses, ground and harbour, the yard and the wharf, the
    `city` scenario. The grey is gone.
-2. **It wakes.** The windows follow the contracts and the tower.
+2. **It wakes (built 2026-12-16).** The windows follow the contracts and the tower.
 3. **It breathes.** Chimney smoke, with Reduced motion and pause.
 4. **It is a place.** The shop fronts and the four landmarks. Then the tram, dome, belfry and barge of §4, one at
    a time.

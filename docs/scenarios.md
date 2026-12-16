@@ -299,7 +299,11 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   also reads the frame: none of it is the magenta the run clears the screen to, and the houses' and lanes' mean
   lightness is at most `LightingRules.CityMaxLightness`. In between, a Depot clicked onto a roof isn't built, where
   the same click on the floor is, and A can't walk the player through the west wall. Before the yard, two floor
-  rows are bought and the Docks open. Captures `city-<place>-normal`, `city-<place>-wide`, `city-roof-click`.
+  rows are bought and the Docks open. Then the windows (§3): the first contract's last good is clicked into the office's
+  crate, and its windows wait for the screen to close, then come on over two seconds. The tower's first stage is built
+  from deliveries, and its windows wait for the bell. A save and a load bring the same windows back at once. With every
+  contract and stage done, three in five are lit and the lightness still holds. Captures `city-<place>-normal`,
+  `city-<place>-wide`, `city-roof-click`, `city-contract-before`, `city-contract-after`, `city-stage`.
 - `docks` (Sandbox): the Docks (`docs/region-design.md`) with real keys and clicks. D east down
   the street stops at its end, the gate roped and no region named. A Zeppelin in the Ledger opens
   the gate and paves the Docks; D walks down the lane onto them and the HUD's street sign names them.

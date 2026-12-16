@@ -2,8 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using GolemFactory.ClockTower;
+using GolemFactory.Contracts;
 using GolemFactory.Diagnostics;
 using GolemFactory.Player;
+using GolemFactory.Menus;
 using GolemFactory.World;
 using CoreVector2Int = GolemFactory.Compat.Vector2Int;
 using CoreVector3 = GolemFactory.Compat.Vector3;
@@ -18,8 +21,14 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>It stays darker than the street (<see cref="LightingRules.CityMaxLightness"/>).</item>
     ///   <item>It can't be touched: a click with a depot in hand builds nothing on a roof, and the player
     ///   can't walk onto it.</item>
+    ///   <item>A contract filled by hand at the office lights its windows, in its own ward, once the crate's screen
+    ///   is closed.</item>
     ///   <item>A floor row bought and the Docks opened are drawn over it.</item>
+    ///   <item>A Clock Tower stage, built from deliveries, lights more when the bell strikes.</item>
+    ///   <item>A save and a load bring the same windows back at once, and the finished city stays darker than the
+    ///   street.</item>
     /// </list>
+    /// Writes only <c>user://scenario-saves</c>.
     /// </summary>
     public sealed class CityScenario : StepScenario
     {
@@ -32,6 +41,12 @@ namespace GolemFactory.Nodes.Scenarios
         private CityLayer City => Tree.GetFirstNodeInGroup(CityLayer.GroupName) as CityLayer;
         private FloorLayer Floor => Tree.Root.FindChild("Floor", true, false) as FloorLayer;
         private CameraRigNode Camera => Tree.Root.FindChild("Camera", true, false) as CameraRigNode;
+        private CityLights Lights => Sandbox.CityLights;
+        private CrateScreen Crates => Tree.Root.FindChild("CrateScreen", true, false) as CrateScreen;
+
+        private int _lit;
+        private int _saved;
+
         private static bool Windowed => DisplayServer.GetName() != "headless";
 
         protected override void Plan()
@@ -64,6 +79,7 @@ namespace GolemFactory.Nodes.Scenarios
             PlanLook("square", new CoreVector3(0f, -29f, 0f));
             PlanLook("gate", new CoreVector3(33f, -16f, 0f));
             PlanUntouchable();
+            PlanContract();
 
             Do("two floor rows and the Docks", () =>
             {
@@ -76,10 +92,183 @@ namespace GolemFactory.Nodes.Scenarios
             PlanLook("yard", new CoreVector3(4f, Sandbox.Bounds.NorthExtent, 0f));
             PlanLook("quay", new CoreVector3(60f, Docks.Bottom, 0f));
             PlanLook("docks-east", new CoreVector3(Docks.East, Docks.StartNorth, 0f));
+            PlanStage();
+            PlanSaveLoad();
+            PlanFinished();
+        }
+
+        // --- The windows (docs/city-backdrop-design.md §3) -----------------------------------------------
+
+        private void PlanContract()
+        {
+            ContractDefinition first = null;
+            string good = null;
+            Do("the first contract posts; out at the office", () =>
+            {
+                first = Sandbox.Contracts.Sequence[0];
+                foreach (string seen in first.postWhenSeen.Concat(first.asks.Select(a => a.itemType)))
+                {
+                    Sandbox.TechTree.Ledger.RecordItem(seen);
+                }
+                Sandbox.Interactor.Teleport(new CoreVector3(TownSquare.OfficeCell.x, TownSquare.OfficeCell.y - 1, 0f));
+                return null;
+            });
+            Until("posted", 2, () => Sandbox.Contracts.State == ContractState.Posted ? null : "nothing posted");
+            Do("taken, and all but one of its goods in", () =>
+            {
+                if (!Sandbox.Contracts.Accept())
+                {
+                    return "not taken";
+                }
+                good = first.asks[first.asks.Count - 1].itemType;
+                foreach (var ask in first.asks)
+                {
+                    Sandbox.Contracts.OfficeBuffer.Deposit(ask.itemType, ask.quantity - (ask.itemType == good ? 1 : 0));
+                }
+                Sandbox.Buffers.Deposit(Sandbox.StockpileBufferId, good, 1);
+                return null;
+            });
+            Until("the camera is at the office", 4, () =>
+                Camera.GlobalPosition.DistanceTo(GridConversions.CellToWorld(TownSquare.OfficeCell)) < 2f * GridConversions.CellPixels ? null : "still gliding");
+            Do("I, for the office's crate", () =>
+            {
+                ScenarioCapture.Shot(Runner.GetViewport(), "city-contract-before");
+                Tap(Key.I);
+                return null;
+            });
+            Wait(0.3);
+            Do("click the last one in", () =>
+            {
+                _lit = City.LitWindows;
+                if (!Crates.IsOpen || !Crates.PackRows.TryGetValue(good, out Button row))
+                {
+                    return $"crate screen open {Crates.IsOpen}, no {good} to click";
+                }
+                Click(row);
+                return null;
+            });
+            Until("filled", 2, () => Sandbox.Contracts.Done.Contains(first.name) ? null : $"{Sandbox.Contracts.Remaining(good)} {good} still asked for");
+            Wait(0.6);
+            Do("the city waits behind the screen; Escape", () =>
+            {
+                if (!Crates.IsOpen || City.LitWindows != _lit)
+                {
+                    return $"screen open {Crates.IsOpen}, {City.LitWindows - _lit} windows came on unseen";
+                }
+                Tap(Key.Escape);
+                return null;
+            });
+            Wait(1.0);
+            Do("some are on, and more to come", () =>
+            {
+                int more = City.LitWindows - _lit;
+                return more > 0 && more < CityLights.PerContract ? null : $"{more} of {CityLights.PerContract} after a second";
+            });
+            Until("its windows are lit", 3, () => City.LitWindows == _lit + CityLights.PerContract ? null : $"{City.LitWindows - _lit} of {CityLights.PerContract}");
+            Do("and no more than those", () =>
+            {
+                ScenarioCapture.Shot(Runner.GetViewport(), "city-contract-after");
+                Log($"a contract filled by hand lit {CityLights.PerContract} windows");
+                return Lights.Waking || City.LitWindows != Lights.LitCount() ? $"drew {City.LitWindows}, Core says {Lights.LitCount()}" : null;
+            });
+        }
+
+        private void PlanStage()
+        {
+            Do("the Clock Tower's first stage nearly built; its goods delivered, as a golem pushes", () =>
+            {
+                _lit = City.LitWindows;
+                Sandbox.Interactor.Teleport(new CoreVector3(0f, TownSquare.Bottom + 2, 0f));
+                ClockTowerSite site = Sandbox.ClockTower.Site;
+                site.RestoreProgress(0, site.ActiveStage.RequiredProgressUnits() - 1, false);
+                if (!Sandbox.Endpoints.TryGetEndpoint(TownSquare.TowerCentre, out IItemEndpoint endpoint))
+                {
+                    return "no endpoint on the tower";
+                }
+                foreach (StageDemand demand in site.ActiveStage.demands)
+                {
+                    for (int i = 0; i < demand.ratePerMinute; i++)
+                    {
+                        if (!endpoint.TryGive(new Belts.ItemStack { ItemType = demand.itemType }))
+                        {
+                            return "the tower refused " + demand.itemType;
+                        }
+                    }
+                }
+                return null;
+            });
+            Until("the stage is built, the camera on its way", 3, () =>
+                Sandbox.ClockTower.Site.StageIndex == 1 && Sandbox.Camera.TowerPhase == TowerEventPhase.GlideIn ? null
+                    : $"stage {Sandbox.ClockTower.Site.StageIndex}, {Sandbox.Camera.TowerPhase}");
+            Until("the bell; the city waited for it", 4, () =>
+            {
+                if (Sandbox.Camera.TowerRevealed)
+                {
+                    return null;
+                }
+                return City.LitWindows == _lit ? "no bell yet" : throw new InvalidOperationException("windows came on before the bell");
+            });
+            Until("a stage's windows are lit", 4, () => !Lights.Waking && City.LitWindows > _lit + CityLights.All.Count / 50 ? null : $"{City.LitWindows - _lit} more");
+            Do("seen", () =>
+            {
+                ScenarioCapture.Shot(Runner.GetViewport(), "city-stage");
+                Log($"a tower stage lit {City.LitWindows - _lit} at the bell");
+                return null;
+            });
+            Until("the camera is back", 4, () => Sandbox.Camera.TowerPhase == TowerEventPhase.None ? null : "still at the tower");
+        }
+
+        private void PlanSaveLoad()
+        {
+            string path = null;
+            Do("saved; then more is done", () =>
+            {
+                ScenarioSaves.Clear();
+                path = SaveSlots.PathIn(SavePaths.Folder, "slot-1");
+                Sandbox.SaveTo(path);
+                _saved = City.LitWindows;
+                FinishTheCity();
+                return null;
+            });
+            Wait(0.5);
+            Do("loaded", () =>
+            {
+                if (City.LitWindows <= _saved)
+                {
+                    return "nothing came on to lose";
+                }
+                Sandbox.LoadFrom(path);
+                return null;
+            });
+            Wait(0.05);
+            Do("the windows are as they were saved, at once", () =>
+                City.LitWindows == _saved && !Lights.Waking ? null : $"{City.LitWindows} lit, {_saved} saved");
+        }
+
+        private void PlanFinished()
+        {
+            Do("every contract filled and the tower finished", () => { FinishTheCity(); Lights.Settle(); return null; });
+            Wait(0.1);
+            PlanLook("finished-square", new CoreVector3(6f, -29f, 0f));
+            PlanLook("finished-workshop", new CoreVector3(0f, 0f, 0f));
+            PlanLook("finished-street", new CoreVector3(-30f, -16f, 0f));
+            Do("three in five are lit", () =>
+            {
+                float share = City.LitWindows / (float)CityLights.All.Count;
+                Log($"{share:P0} lit at the end");
+                return share > 0.6f && share < 0.64f ? null : $"{share:P0} lit";
+            });
+        }
+
+        private void FinishTheCity()
+        {
+            Sandbox.Contracts.Restore(new Save.ContractsEntry { done = Sandbox.Contracts.Sequence.Select(c => c.name).ToList() });
+            Sandbox.ClockTower.Site.RestoreProgress(Sandbox.ClockTower.Site.StageCount, 0L, true);
         }
 
         protected override void Cleanup()
         {
+            ScenarioSaves.Clear();
             if (_clearChanged)
             {
                 RenderingServer.SetDefaultClearColor(_clear);

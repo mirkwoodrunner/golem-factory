@@ -129,7 +129,8 @@ Unity's import pivots, live in `Scripts/World/SpritePivots`.
 
 **Past the walls is the city** (`docs/city-backdrop-design.md`): `CityLayer` draws Core's `World/CityBackdrop`, looks only and
 in no grid. It shares the floor's z and comes before `Floor` in the scene, so the floor covers it. New ground for the
-player must be in `CityBackdrop.IsKept`, or a house stands on it.
+player must be in `CityBackdrop.IsKept`, or a house stands on it. `CityLights` lights its windows from the contracts and the
+tower: a new authored contract changes `CityLights.ContractsOf`, and a new body that posts them needs a ward.
 
 ## The Sandbox is composed in Core
 

@@ -42,7 +42,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `endless` | endless play after the tower | `endless-design.md` |
 | `dressing` | dressing the city with vouchers, and for free in Creative by pad | `city-dressing-design.md` |
 | `docks` | the Docks region | `region-design.md` |
-| `city` | the city past the walls: no unpainted pixel, darker than the street, out of the game's way | `city-backdrop-design.md` §6 |
+| `city` | the city past the walls: no unpainted pixel, darker than the street, out of the game's way; windows lit by contracts and the tower | `city-backdrop-design.md` §6 |
 | `golem-sales` | golem orders at the City Office, sold by hand | `golem-sales-design.md` |
 | `gamepad` | every verb by pad, joypad events only | `steam-deck-design.md` D4 |
 | `guide-ahead` | the guide's program step over the Workbench ahead of the guide | `guide-chapters-design.md` §9 |

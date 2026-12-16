@@ -14,7 +14,8 @@ namespace GolemFactory.Nodes
     /// It shares the floor's z (nothing goes below −10) and comes before the floor in the scene, so the
     /// floor is drawn over it and buying a row or opening the Docks needs nothing from here. The houses are
     /// split into chunks of <see cref="ChunkCells"/> cells: each is drawn once and kept by the renderer, which
-    /// skips the ones off screen. No lamp lights the city, so it adds nothing to what a lamp costs.
+    /// skips the ones off screen. The lit windows are Core's <see cref="CityLights"/>. No lamp
+    /// lights the city, so it adds nothing to what a lamp costs.
     /// </para>
     /// </summary>
     public partial class CityLayer : Node2D
@@ -28,6 +29,13 @@ namespace GolemFactory.Nodes
         private sealed class Chunk
         {
             public Node2D Node;
+
+            /// <summary>The lit windows, over the houses: redrawn when one more comes on, where the houses never are.</summary>
+            public Node2D Lit;
+            public readonly List<CityLight> Windows = new List<CityLight>();
+
+            /// <summary>Which of them were drawn: their places in the list, hashed. A load can light as many, but others.</summary>
+            public int? Drawn;
             public readonly List<CityHouse> Houses = new List<CityHouse>();
             public readonly List<CityPiece> Pieces = new List<CityPiece>();
         }
@@ -36,8 +44,8 @@ namespace GolemFactory.Nodes
         private Texture2D _sheet, _cobble, _yard, _water;
         private Node2D _ground;
 
-        /// <summary>The share of windows lit, in thousandths.</summary>
-        public int LitShare { get; private set; } = CityBackdrop.LitAtFirst;
+        private WorldNode _world;
+        private int _drawnVersion = -1;
 
         public int ChunkCount => _chunks.Count;
 
@@ -71,13 +79,15 @@ namespace GolemFactory.Nodes
             _ground.TextureRepeat = TextureRepeatEnum.Enabled;
             _ground.Draw += DrawGround;
 
+            _world = WorldNode.Find(this);
             foreach (CityHouse house in CityBackdrop.Houses)
             {
                 ChunkAt(house.X, house.Y).Houses.Add(house);
-                foreach (CityWindow window in CityBackdrop.WindowsOf(house))
-                {
-                    LitWindows += window.Rank < LitShare ? 1 : 0;
-                }
+            }
+            foreach (CityLight light in CityLights.All)
+            {
+                CityHouse house = CityBackdrop.Houses[light.House];
+                ChunkAt(house.X, house.Y).Windows.Add(light);
             }
             foreach (CityPiece piece in CityBackdrop.Pieces)
             {
@@ -85,10 +95,38 @@ namespace GolemFactory.Nodes
             }
         }
 
-        private Node2D Canvas(string name)
+        public override void _Process(double delta)
+        {
+            CityLights lights = _world.Sandbox.CityLights;
+            if (lights == null || lights.Version == _drawnVersion)
+            {
+                return;
+            }
+            _drawnVersion = lights.Version;
+            LitWindows = 0;
+            foreach (Chunk chunk in _chunks.Values)
+            {
+                int which = 17;
+                for (int i = 0; i < chunk.Windows.Count; i++)
+                {
+                    if (lights.IsLit(chunk.Windows[i]))
+                    {
+                        which = unchecked(which * 31 + i);
+                        LitWindows++;
+                    }
+                }
+                if (which != chunk.Drawn)
+                {
+                    chunk.Drawn = which;
+                    chunk.Lit.QueueRedraw();
+                }
+            }
+        }
+
+        private Node2D Canvas(string name, Node2D over = null)
         {
             var node = new Node2D { Name = name, LightMask = 0 };
-            AddChild(node);
+            (over ?? this).AddChild(node);
             return node;
         }
 
@@ -100,6 +138,8 @@ namespace GolemFactory.Nodes
                 chunk = new Chunk { Node = Canvas($"Houses_{key.X}_{key.Y}") };
                 Chunk drawn = chunk;
                 chunk.Node.Draw += () => DrawChunk(drawn);
+                chunk.Lit = Canvas("Lit", chunk.Node);
+                chunk.Lit.Draw += () => DrawLit(drawn);
                 _chunks.Add(key, chunk);
             }
             return chunk;
@@ -182,18 +222,35 @@ namespace GolemFactory.Nodes
                 on.DrawTextureRectRegion(_sheet, new Rect2(at, region.Size), region, tint);
             }
 
-            Color glow = Tint(LightingRules.CityWindow);
-            foreach (CityWindow window in CityBackdrop.WindowsOf(house))
+            if (house.SkylightColumn >= 0)
             {
-                bool lit = window.Rank < LitShare;
-                float x = left + window.Column * Cell;
-                if (window.Slot == CityWindow.Skylight)
+                Piece(on, "skylight", WindowAt(house, new CityWindow(house.SkylightColumn, CityWindow.Skylight, 0)), tint);
+            }
+        }
+
+        /// <summary>A window's top left corner, in world pixels.</summary>
+        private static Vector2 WindowAt(CityHouse house, CityWindow window)
+        {
+            Vector2 corner = CellCorner(house.X + window.Column, house.Y + house.Depth - 1); // the roof's back edge
+            return corner + (window.Slot == CityWindow.Skylight
+                ? new Vector2(18, CityArt.Back + 28)
+                : new Vector2(0, house.Depth * Cell - CityArt.Wall) + CityArt.WindowAt(window.Slot));
+        }
+
+        private void DrawLit(Chunk chunk)
+        {
+            CityLights lights = _world.Sandbox.CityLights;
+            if (lights == null)
+            {
+                return;
+            }
+            Color glow = Tint(LightingRules.CityWindow);
+            foreach (CityLight light in chunk.Windows)
+            {
+                if (lights.IsLit(light))
                 {
-                    Piece(on, lit ? "skylight_lit" : "skylight", new Vector2(x + 18, ridge + 28), lit ? glow : tint);
-                }
-                else if (lit)
-                {
-                    Piece(on, "window_lit", new Vector2(x, wallTop) + CityArt.WindowAt(window.Slot), glow);
+                    Piece(chunk.Lit, light.Window.Slot == CityWindow.Skylight ? "skylight_lit" : "window_lit",
+                        WindowAt(CityBackdrop.Houses[light.House], light.Window), glow);
                 }
             }
         }

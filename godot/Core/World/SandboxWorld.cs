@@ -94,6 +94,15 @@ namespace GolemFactory.World
         public SupplyPanel SupplyPanel => _supplyPanel ??= new SupplyPanel(Supply, () => Wallet, item => TechTree.Ledger.HasItem(item)) { Vouchers = Vouchers };
         private SupplyPanel _supplyPanel;
 
+        /// <summary>The city's lit windows (docs/city-backdrop-design.md §3). Looks only. Null on the bare (slice) world.</summary>
+        public CityLights CityLights { get; private set; }
+
+        private int StagesBuilt() => ClockTower.Site.IsComplete ? ClockTower.Site.StageCount : ClockTower.Site.StageIndex;
+
+        // The tower's new lights wait for its bell, and any wait for a full screen to close: the player sees them.
+        private bool CityHidden => Screens.AnyOpen || Camera.TowerPhase == TowerEventPhase.GlideIn
+            || (Camera.TowerPhase == TowerEventPhase.Reveal && !Camera.TowerRevealed);
+
         /// <summary>The City Office's notice: its lines and rows, and what a click does.</summary>
         public ContractPanel ContractPanel => _contractPanel ??= new ContractPanel(Contracts, GolemOrders, Dressing);
         private ContractPanel _contractPanel;
@@ -331,6 +340,7 @@ namespace GolemFactory.World
             Dressing = new CityDressing(
                 Definitions?.Dressing.Values, Vouchers, () => EndlessOpen,
                 cell => Grid.IsOccupied(cell) || GolemOn(cell), free: Creative);
+            CityLights = new CityLights(Contracts, StagesBuilt, Creative);
 
             if (setup.starterStation != null)
             {
@@ -835,6 +845,7 @@ namespace GolemFactory.World
             Civic?.Restore(data.civic);
             GolemOrders?.Restore(data.golemOrders);
             Dressing?.Restore(data.dressing);
+            CityLights?.Settle();
 
             IGolemRespawner respawner = _stationTemplate != null ? new StationGolemRespawner(_stationTemplate) : null;
             SaveLoadService.RestoreReport report = SaveLoadService.RestoreState(
@@ -1525,6 +1536,7 @@ namespace GolemFactory.World
             // every frame, so goods put in by hand count while the clock is paused.
             Contracts?.Settle();
             GolemOrders?.Settle();
+            CityLights?.Advance(seconds, held: CityHidden, atOnce: Motion.Reduced);
             Tutorial?.Update();
             Audio.Update(seconds, Clock, _golems, Steam.LastEvaluatedWorkingCount);
         }
