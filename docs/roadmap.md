@@ -23,10 +23,10 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
   `export-linux.ps1 -DeckHost steamdeck -RunPerf` for D8's numbers. The machine-side work through D8
   is done (`steam-deck-design.md` §7).
 - **The HUD** (`hud-design.md`, approved 2026-12-15): instruments in place of text panels. The user took
-  every recommendation (its §8). Steps 1 to 4 of its §7 are built: the font and the plates; the city's
+  every recommendation (its §8). All five steps of its §7 are built: the font and the plates; the city's
   column (the tower's card, the contract, the golem order, the guide); the tool rack (pictures, dimming,
-  the held tool's plate); and the steam dial, the clock and the alert plates. Next is step 5, the pack
-  glance and the signs.
+  the held tool's plate); the steam dial, the clock and the alert plates; and the pack glance and the
+  Docks' street sign. Not yet played by hand.
 - **Open questions for play**, from the design pass. Whether the city's plots
   (`city-dressing-design.md`, built 2026-12-15) are worth a voucher beside a cart's rungs, and which
   of their placeholder pieces to redraw. Whether chapters 1 and 3 still crank too long (the boiler's 10 Plate

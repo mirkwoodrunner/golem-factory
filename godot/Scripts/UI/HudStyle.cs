@@ -37,6 +37,12 @@ namespace GolemFactory.Nodes
         /// <summary>A plate one line of text tall, where a rivet would sit under the first letter.</summary>
         public static Panel SlimPlate(string name) => Ugui.Image(name, Slim, PlateTint);
 
+        // A street sign's chains are in its top corners, and it has that much more over its board.
+        public const float SignChains = 6f;
+
+        /// <summary>A street sign: a painted board on two chains, <see cref="SignChains"/> tall, for a place's name.</summary>
+        public static Panel Sign(string name) => Ugui.Image(name, Ugui.NineSlice("res://art/UI/Hud/hud_sign.png", left: 16, bottom: 8, right: 16, top: 14), Colors.White);
+
         /// <summary>
         /// Gives <paramref name="plate"/> its rivets, or takes them off, as its piece goes from one
         /// line to more. Call it only when that changes.

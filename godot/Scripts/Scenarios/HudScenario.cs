@@ -28,6 +28,9 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>The tool rack: each tile's picture inside it; a tile dim until the pack, or the Post,
     ///   can pay; a dim one still picked up by its key. Every tool's plate, at its longest price, over
     ///   the rack and gone under a card; and the bench's panel over both.</item>
+    ///   <item>The pack glance: not there with an empty pack; its goods stay put as others come, go and
+    ///   run out; the tool in hand's price comes first; a good pointed at is named; and a click, with a
+    ///   tool in hand, opens the Pack screen and builds nothing.</item>
     ///   <item>The guide's red note, over something in the way.</item>
     ///   <item>The city's column at its fullest: every contract and golem order there can be, over a
     ///   stage starved of three goods, then every step of the guide under the tallest of them. The
@@ -60,6 +63,7 @@ namespace GolemFactory.Nodes.Scenarios
             PlanArt();
             PlanNewGame();
             PlanRack();
+            PlanPack();
             PlanNote();
             PlanDial();
             PlanLongestReadings();
@@ -84,6 +88,7 @@ namespace GolemFactory.Nodes.Scenarios
             Do("the plates and buttons are the colours the contrast test uses", () =>
                 Face("hud_panel_bolted", HudColours.Plate) ?? Face("hud_panel_slim", HudColours.Plate)
                 ?? Face("hud_panel_stopped", HudColours.StoppedPlate) ?? Face("hud_panel_no_steam", HudColours.NoSteamPlate)
+                ?? Face("hud_sign", HudColours.Sign)
                 ?? Face("hud_button", HudColours.ButtonFace) ?? Face("hud_button_active", HudColours.ButtonFace));
         }
 
@@ -107,7 +112,8 @@ namespace GolemFactory.Nodes.Scenarios
             });
             Do("no steam dial before there's a boiler, and no word on golems before there's one", () =>
                 Hud.Steam.Body.IsVisibleInTree() ? $"the dial says '{Hud.Steam.HeadlineText}'"
-                : Hud.AlertsStrip.IsVisibleInTree() ? $"the strip says '{Hud.AlertsText}'" : null);
+                : Hud.AlertsStrip.IsVisibleInTree() ? $"the strip says '{Hud.AlertsText}'"
+                : Hud.Pack.Plate.IsVisibleInTree() ? "an empty pack is shown" : null);
             Do("point at the clock's face", () => { PointAt(Hud.Clock.Body.GetGlobalRect().Position + new Vector2(12f, 24f)); return null; });
             Do("it says the tick, clear of everything", () =>
             {
@@ -336,6 +342,139 @@ namespace GolemFactory.Nodes.Scenarios
         private static string Drawn(Button button, Compat.Color tint) =>
             button.SelfModulate.IsEqualApprox(Ugui.ToGodot(tint)) ? null : $"{button.Name} is tinted {button.SelfModulate}, not {Ugui.ToGodot(tint)}";
 
+        // --- The pack glance ------------------------------------------------------------------------
+
+        private void PlanPack()
+        {
+            Economy.StorageBuffer pack = null;
+            var places = new Rect2[PackGlance.Places];
+            string before = null;
+            string Shown() => string.Join(", ", Enumerable.Range(0, PackGlance.Places).Select(Hud.Pack.TextAt));
+            string Reads(string goods) => Shown() == goods ? null : "it reads " + Shown();
+            // Where each good is, to the pixel, whatever came and went around it.
+            string Stayed()
+            {
+                for (int i = 0; i < places.Length; i++)
+                {
+                    Rect2 now = Hud.Pack.Cell(i).GetGlobalRect();
+                    if (places[i].Size.X > 0f && now != places[i])
+                    {
+                        return $"place {i} moved from {places[i]} to {now}";
+                    }
+                }
+                return null;
+            }
+            void Note()
+            {
+                for (int i = 0; i < places.Length; i++)
+                {
+                    places[i] = Hud.Pack.TextAt(i).Length > 0 ? Hud.Pack.Cell(i).GetGlobalRect() : default;
+                }
+            }
+            PackScreen Screen() => Tree.Root.FindChild("PackScreen", true, false) as PackScreen;
+
+            Do("an empty pack, and a good in the Post", () =>
+            {
+                pack = Sandbox.Wallet.Pack;
+                foreach (string good in pack.HeldGoods())
+                {
+                    pack.TryWithdraw(good, pack.GetQuantity(good));
+                }
+                return Sandbox.Wallet.Quantity(Economy.ItemType.IronPlate) > 0 ? null : "the Post is empty";
+            });
+            Wait(Refresh);
+            Do("isn't shown", () => Hud.Pack.Plate.IsVisibleInTree() ? "the glance reads " + Shown() : null);
+            Do("30 Scrap", () => { pack.Deposit(Economy.ItemType.Scrap, 30); return null; });
+            Wait(Refresh);
+            Do("are the one good on it", () => { Note(); return Reads("Scrap 30, , , , , ") ?? HudCheck.Problem(Tree); });
+            foreach ((string good, int count, string reads) in new[]
+            {
+                (Economy.ItemType.Coal, 100, "Scrap 30, Coal 100, , , , "),
+                (Economy.ItemType.Coke, 8, "Scrap 30, Coal 100, Coke 8, , , "),
+                (Economy.ItemType.Slag, 1, "Scrap 30, Coal 100, Coke 8, Slag 1, , "),
+                (Economy.ItemType.Glass, 12, "Scrap 30, Coal 100, Coke 8, Slag 1, Glass 12, "),
+                (Economy.ItemType.Gear, 64, "Scrap 30, Coal 100, Coke 8, Slag 1, Glass 12, Gear 64"),
+            })
+            {
+                Do(count + " " + good, () => { pack.Deposit(good, count); return null; });
+                Wait(Refresh);
+                Do("beside the rest, which stay put", () =>
+                {
+                    string wrong = Reads(reads) ?? Stayed() ?? HudCheck.Problem(Tree);
+                    Note();
+                    return wrong;
+                });
+            }
+            Do("full, it's as tall as the rack", () =>
+            {
+                Shot("hud-pack");
+                Rect2 plate = Hud.Pack.Plate.GetGlobalRect();
+                Rect2 rack = Menu.Panel.GetGlobalRect();
+                return plate.Position.Y == rack.Position.Y && plate.End.Y == rack.End.Y ? null : $"the glance is {plate}, the rack {rack}";
+            });
+            Do("5, the Boiler", () => { before = Shown(); Tap(Key.Key5); return null; });
+            Wait(0.05);
+            // Scrap changed longest ago, but it's the Boiler's price too; so Coal makes room for the Iron Plate.
+            Do("its price has its places at once, and the rest stay put", () =>
+            {
+                Shot("hud-pack-held");
+                return Reads("Scrap 30, Iron Plate 0, Coke 8, Slag 1, Glass 12, Gear 64") ?? Stayed() ?? HudCheck.Problem(Tree);
+            });
+            Do("click it, the Boiler in hand", () => { Click(Hud.Pack.Plate.GetGlobalRect().GetCenter()); return null; });
+            Do("the Pack screen is open, and nothing is built", () =>
+                !Screen().IsOpen ? "the Pack screen is shut" : Hud.Pack.Plate.IsVisibleInTree() ? "the glance is over it"
+                : Sandbox.Build.Buildings.Count > 0 ? "the click built on the floor behind" : null);
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Do("back to the factory", () => Screen().IsOpen ? "the Pack screen is still open" : null);
+            // Every three frames, far more often than the glance looks at the pack by itself, so it
+            // can't be right by luck.
+            int frame = 0;
+            string late = null;
+            Until("the Boiler put down and picked up, and the glance is never behind", 2, () =>
+            {
+                bool held = frame / 3 % 2 == 1;
+                if (frame % 3 == 0)
+                {
+                    if (held)
+                    {
+                        Sandbox.Build.SetActivePrefab(Sandbox.Placeables.Single(p => p.Key == "BoilerPrefab").Prefab);
+                    }
+                    else
+                    {
+                        Sandbox.Build.CancelPlacement();
+                    }
+                }
+                else if (frame % 3 == 2 && Hud.Pack.TextAt(1) != (held ? "Iron Plate 0" : "Coal 100"))
+                {
+                    late ??= $"with {(held ? "the Boiler" : "empty hands")} it reads {Shown()}";
+                }
+                return ++frame < 36 ? "switching" : late;
+            });
+            Do("empty hands", () => { Sandbox.Build.CancelPlacement(); return null; });
+            Wait(0.05);
+            Do("it reads as before", () => Reads(before));
+            Do("the Glass is used up", () => { pack.TryWithdraw(Economy.ItemType.Glass, 12); return null; });
+            Wait(Refresh);
+            Do("it says 0, in its place", () =>
+                Reads("Scrap 30, Coal 100, Coke 8, Slag 1, Glass 0, Gear 64") ?? Stayed()
+                ?? ((Hud.Pack.Cell(4).FindChild("Count4", true, false) as Label).GetThemeColor("font_color").IsEqualApprox(Ugui.ToGodot(HudColours.Quiet)) ? null : "its 0 isn't grey"));
+            Do("point at the Coke", () => { PointAt(Hud.Pack.Cell(2)); return null; });
+            Do("it's named, whole and clear of the rest", () =>
+            {
+                Shot("hud-pack-name");
+                return Hud.Pack.HintText == "Coke" ? HudCheck.Problem(Tree) : $"the name reads '{Hud.Pack.HintText}'";
+            });
+            Do("away from it", () => { ParkPointer(); return null; });
+            Do("no name", () => Hud.Pack.HintText.Length > 0 ? "the name stayed" : null);
+            Do("every good's name fits the screen's corner", () =>
+            {
+                Log("the pack glance: hidden while empty, six goods that stay put, the price of the tool in hand, a name when pointed at, a click to the Pack screen");
+                float widest = Economy.ItemTiers.CanonicalOrder.Max(g => HudCheck.Width(Line("PackHint"), Economy.ItemTiers.DisplayName(g)));
+                // The bench's panel stands at the same height, in the middle.
+                return 8f + widest + 2f * HudStyle.Inset < 1280f / 2f - 220f ? null : $"a name is {widest} px wide";
+            });
+        }
+
         // --- The guide's note -----------------------------------------------------------------------
 
         private void PlanNote()
@@ -508,7 +647,7 @@ namespace GolemFactory.Nodes.Scenarios
             }
         }
 
-        // --- The Docks' plate -----------------------------------------------------------------------
+        // --- The Docks' sign ------------------------------------------------------------------------
 
         private void PlanDocks()
         {
@@ -518,8 +657,19 @@ namespace GolemFactory.Nodes.Scenarios
                 return null;
             });
             Wait(Refresh);
-            Do("the plate says why they're shut, whole and clear of the rest", () =>
-                Hud.RegionLine == Docks.ShutLine ? HudCheck.Problem(Tree) : $"the plate says '{Hud.RegionLine}'");
+            Do("the sign says why they're shut, whole and clear of the rest", () =>
+                Hud.RegionLine == Docks.ShutLine ? SignFits() ?? HudCheck.Problem(Tree) : $"the plate says '{Hud.RegionLine}'");
+        }
+
+        // The sign is as wide as the name on it, which is on the board and not over its chains.
+        private string SignFits()
+        {
+            Shot("hud-sign");
+            Rect2 sign = (Hud.FindChild("RegionSign", true, false) as Control).GetGlobalRect();
+            Rect2 name = Line("RegionText").GetGlobalRect();
+            float room = sign.Size.X - HudCheck.Width(Line("RegionText"), Hud.RegionLine);
+            return name.Position.Y < sign.Position.Y + HudStyle.SignChains ? $"the name {name} is over the chains of {sign}"
+                : room is < 40f or > 50f ? $"the sign has {room} px beside its name" : null;
         }
 
         // --- The fullest column ---------------------------------------------------------------------

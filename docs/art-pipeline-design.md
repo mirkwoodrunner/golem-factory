@@ -549,6 +549,8 @@ reserved steel blue.
 `hud_panel_no_steam.png` (`HudStyle`). Those two faces are the reserved red and steel blue, declared in the manifest
 (`extraColours`), because they mean what those colours mean.
 
+**The street sign (2026-12-16, `hud-design.md` §4)** added `hud_sign.png` (40 × 34, `HudStyle.Sign`), the Docks' name.
+
 **Pack swap done (decision 22).** `Tools/Art/generate_hud_art.py` draws the seven as pixel art
 in the Workbench's palette, each in the pack piece's tone range so the code's tints land as
 before: dark-brown plates with a bevel and an inset groove (the bolted one's bolts only in its

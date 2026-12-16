@@ -13,7 +13,9 @@ namespace GolemFactory.Nodes
     ///   <item>top-centre, the clock (<see cref="HudClock"/>): the time, pause and the speeds;</item>
     ///   <item>under it, the alerts strip (<see cref="HudAlerts"/>): the worst stall, or a quiet line;</item>
     ///   <item>top-right, the city's column (<see cref="HudColumn"/>): the Clock Tower, the
-    ///   contract and the golem order.</item>
+    ///   contract and the golem order;</item>
+    ///   <item>bottom-left, the pack glance (<see cref="HudPack"/>), once there's anything in it;</item>
+    ///   <item>under the strip, the Docks' street sign, while the player is there.</item>
     /// </list>
     /// All of it hides while a full screen is open, as Unity's hideWhileOpen chrome did. Every
     /// line of text is a Core readout's; this node only places it, in <see cref="HudStyle"/>'s
@@ -58,6 +60,11 @@ namespace GolemFactory.Nodes
         public Control ControlBar => Clock.Bar;
         public bool Showing => _root.Visible;
 
+        /// <summary>The pack glance, bottom left.</summary>
+        public HudPack Pack { get; private set; }
+
+        private const float SignInset = 22f;
+        private const float SignHeight = HudStyle.SignChains + 28f;
         private Control _region;
         private Label _regionText;
 
@@ -70,9 +77,9 @@ namespace GolemFactory.Nodes
 
         /// <summary>Every plate of the HUD, shown or not: a scenario checks none is over another.</summary>
         public IEnumerable<Control> Pieces =>
-            new[] { Steam.Body, Clock.Body, Clock.Hint, AlertsStrip, _region, _banner }.Concat(City.Plates);
+            new[] { Steam.Body, Clock.Body, Clock.Hint, AlertsStrip, _region, _banner, Pack.Plate, Pack.Hint }.Concat(City.Plates);
 
-        /// <summary>The HUD's region plate as drawn, empty outside the Docks; for scenarios.</summary>
+        /// <summary>The Docks' street sign as drawn, empty outside the Docks; for scenarios.</summary>
         public string RegionLine => _region != null && _region.Visible ? _regionText.Text : "";
 
         public override void _Ready()
@@ -101,38 +108,34 @@ namespace GolemFactory.Nodes
             _root.AddChild(_banner);
 
             City = new HudColumn(_root);
+            Pack = new HudPack(_root, () => _world.Sandbox.Interactor.OpenPack());
 
-            // The region's name while the player stands in the Docks (docs/region-design.md §5),
+            // The street sign while the player stands in the Docks (docs/region-design.md §5),
             // top centre under the alerts strip, clear of the right-hand panels.
-            _region = HudStyle.SlimPlate("RegionPlate");
-            PlaceRegion(HudAlerts.Bottom + 4f);
+            _region = HudStyle.Sign("RegionSign");
             _root.AddChild(_region);
-            _regionText = OnSlimPlate(_region, HudStyle.Title("RegionText", "", TitleInk, align: 2));
+            _regionText = Ugui.Fill(HudStyle.Title("RegionText", "", TitleInk, align: 2));
+            _regionText.OffsetTop = HudStyle.SignChains;
+            _region.AddChild(_regionText);
             _region.Visible = false;
         }
 
         private float _regionTop;
+        private float _regionWidth;
 
-        private void PlaceRegion(float top)
+        /// <summary>Hangs the street sign from <paramref name="top"/>, as wide as the name on it.</summary>
+        private void PlaceRegion(float top, float width)
         {
-            if (top != _regionTop)
+            if (top != _regionTop || width != _regionWidth)
             {
                 _regionTop = top;
-                Ugui.Place(_region, 0.5f, 1f, 0.5f, 1f, 0f, -top, 380f, 28f, 0.5f, 1f);
+                _regionWidth = width;
+                Ugui.Place(_region, 0.5f, 1f, 0.5f, 1f, 0f, -top, width, SignHeight, 0.5f, 1f);
             }
         }
 
-        private static Label OnSlimPlate(Control plate, Label label)
-        {
-            Ugui.Fill(label);
-            label.OffsetLeft = HudStyle.Inset;
-            label.OffsetRight = -HudStyle.Inset;
-            plate.AddChild(label);
-            return label;
-        }
-
         /// <summary>
-        /// Pause (Space or the pad's Back) does the bar's PAUSE/PLAY button; the pad's d-pad right
+        /// Pause (Space or the pad's Back) does the clock's pause button; the pad's d-pad right
         /// does a click on the alert strip (docs/steam-deck-design.md D4). Neither over a full screen.
         /// </summary>
         public override void _UnhandledInput(InputEvent e)
@@ -164,10 +167,12 @@ namespace GolemFactory.Nodes
 
             Alerts.Show(_world.Sandbox.Alerts);
             // Asked of the viewport, as the build bar does: a headless run never sends enter and exit.
-            // The tick's plate and the region's share the place under the strip, one under the other.
+            // The tick's plate and the Docks' sign share the place under the strip, one under the other.
             float under = (AlertsStrip.Visible ? HudAlerts.Bottom : HudClock.Bottom) + 4f;
-            Clock.Show(GetViewport().GuiGetHoveredControl(), under);
-            PlaceRegion(Clock.Hint.Visible ? under + Clock.Hint.Size.Y + 4f : under);
+            Control pointedAt = GetViewport().GuiGetHoveredControl();
+            Clock.Show(pointedAt, under);
+            Pack.Show(_world.Sandbox, pointedAt, (float)delta);
+            PlaceRegion(Clock.Hint.Visible ? under + Clock.Hint.Size.Y + 4f : under, _regionWidth);
             Steam.Show(_world.Sandbox, (float)delta);
             Player.CameraDirector camera = _world.Sandbox.Camera;
             _banner.Visible = camera.TowerPhase != Player.TowerEventPhase.None && camera.TowerRevealed;
@@ -190,8 +195,12 @@ namespace GolemFactory.Nodes
             City.Show(_world.Sandbox);
 
             string region = GolemFactory.World.Docks.RegionName(_world.Sandbox.Interactor.PlayerCell, _world.Sandbox.Bounds.DocksNorth);
-            _regionText.Text = region;
             _region.Visible = region.Length > 0;
+            if (region != _regionText.Text)
+            {
+                _regionText.Text = region;
+                PlaceRegion(_regionTop, Mathf.Ceil((HudStyle.WidthOf(_regionText, region) + 2f * SignInset) / 2f) * 2f);
+            }
         }
     }
 }

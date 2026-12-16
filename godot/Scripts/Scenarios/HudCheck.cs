@@ -84,13 +84,13 @@ namespace GolemFactory.Nodes.Scenarios
             : $"{inner.Name} {inner.GetGlobalRect()} runs past {plate.Name} {plate.GetGlobalRect()}";
 
         /// <summary>
-        /// Two texts on one of the column's plates, the dial's, the clock's, the held tool's or the guide's, that are over each other: those
+        /// Two texts on one of the column's plates, the dial's, the clock's, the pack glance's, the held tool's or the guide's, that are over each other: those
         /// are laid out by hand. A button's text counts as its plate's.
         /// </summary>
         public static string WrittenOver(SceneTree tree)
         {
             var byHand = new HashSet<Control>(Hud(tree).City.Plates.Append(Menu(tree).Held.Plate).Append(Guide(tree).Plate)
-                .Append(Hud(tree).Steam.Plate).Append(Hud(tree).Clock.Bar));
+                .Append(Hud(tree).Steam.Plate).Append(Hud(tree).Clock.Bar).Append(Hud(tree).Pack.Plate));
             foreach (IGrouping<Control, Label> plate in Labels(tree)
                 .GroupBy(l => PlateOf(l) is Button button ? PlateOf(button) : PlateOf(l)).Where(g => byHand.Contains(g.Key)))
             {

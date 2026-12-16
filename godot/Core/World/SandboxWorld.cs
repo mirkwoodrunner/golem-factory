@@ -825,6 +825,7 @@ namespace GolemFactory.World
 
         private string Restore(SaveData data)
         {
+            Glance.Forget();
             Inventory.ForgetDiscards(); // the pack is the save's now: nothing thrown away before it comes back
 
             RestoreProgress(data.progress);
@@ -1591,6 +1592,12 @@ namespace GolemFactory.World
 
         /// <summary>The HUD's alerts strip. Null on the bare (slice) world.</summary>
         public AlertsStrip Alerts { get; private set; }
+
+        /// <summary>The goods of the pack the HUD shows (docs/hud-design.md §2.6). <see cref="LookInPack"/> refreshes it.</summary>
+        public PackGlance Glance { get; } = new PackGlance();
+
+        /// <summary>Looks at the pack for the HUD, the tool in hand's price first. Creative charges none.</summary>
+        public void LookInPack() => Glance.Look(Wallet.Pack, Wallet.CostsWaived ? null : Build.ActivePrefab?.Cost);
 
         /// <summary>The full screens, one up at a time.</summary>
         public ScreenCoordinator Screens { get; } = new ScreenCoordinator();

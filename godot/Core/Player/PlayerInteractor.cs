@@ -1255,6 +1255,12 @@ namespace GolemFactory.Player
                 _crateScreen.Open(crate);
                 return true;
             }
+            return OpenPack();
+        }
+
+        /// <summary>Opens the Pack screen, wherever the player stands: a click on the HUD's pack.</summary>
+        public bool OpenPack()
+        {
             if (_packScreen != null)
             {
                 _packScreen.Open();

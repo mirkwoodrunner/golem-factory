@@ -150,7 +150,7 @@ still run their per-frame work (about 2.4 ms and 1.9 ms at 160 golems). Proposed
 
 **After the design audit (2026-11-08):**
 - **The gate says why it is shut.** A player at the street's east end sees "The Docks · open once
-  you build a Zeppelin" in the HUD's plate (`Docks.RegionName`), and the alerts log notes "The
+  you build a Zeppelin" on the HUD's street sign (`Docks.RegionName`), and the alerts log notes "The
   Docks are open" the moment they open in play (not on a load that finds them open). The Ledger
   has no Docks entry: the tower's carries the same condition.
 - **The rows' prices rise, and stay cheap** (the user's call). Each row costs more raw goods than

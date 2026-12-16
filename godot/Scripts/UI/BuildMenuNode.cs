@@ -40,8 +40,8 @@ namespace GolemFactory.Nodes
         private const float TileSize = 60f;
         private const float TileSpacing = 4f;
         private const float BarPadding = 8f;
-        private const float BottomGap = 8f;
-        private const float PieceGap = 6f; // between the rack and what stands on it
+        internal const float BottomGap = 8f;
+        internal const float PieceGap = 6f; // between the rack and what stands on it
         private const float CardWidth = 270f;
 
         // A picture stands on the tile's foot, or hangs in its middle if it's a small one. A tall

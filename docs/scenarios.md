@@ -132,7 +132,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   under it, the clock says its tick when pointed at and "Paused" when it is, a clock button lifts when pointed at and lights when picked, and every tile's card shows;
   the tool rack, its tiles dim until the pack or the Post can pay, a dim one still picked up by its key, and
   every tool's plate with its price, under the bench's panel and clear of the guide's arrow;
-  the guide's red note; the first boiler, which brings the dial, its needle swinging to 80 Coke and set straight with
+  the pack glance, hidden while the pack is empty, its goods in place to the pixel as others come, go and run out,
+  the held tool's price first and never a frame behind, a good named when pointed at, and a click with a tool in hand that
+  opens the Pack screen and builds nothing; the guide's red note; the Docks' sign as wide as its words; the first boiler, which brings the dial, its needle swinging to 80 Coke and set straight with
   Reduced motion, and its words idle, low and out of Coke; the column at its fullest, under which every step of the guide is shown, and how
   far down the tallest reaches is in the verdict; a stage of the tower that moves (its bar, its speed, and the
   good that holds it back in orange); each stage of the tower and the civic works starved, every good in
@@ -293,7 +295,7 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   `dressing-square`, `dressing-east`, `dressing-pad`.
 - `docks` (Sandbox): the Docks (`docs/region-design.md`) with real keys and clicks. D east down
   the street stops at its end, the gate roped and no region named. A Zeppelin in the Ledger opens
-  the gate and paves the Docks; D walks down the lane onto them and the HUD's plate names them.
+  the gate and paves the Docks; D walks down the lane onto them and the HUD's street sign names them.
   At a quay spot the prompt offers a cart, E opens the panel and a click adds a Coal barge. The
   Workshop tab's Docks row's Extend buys two rows, paved at once. A Zeppelin built at the station
   is carried to the Docks with G and flies 10 Coke from a crate there to a Freight Mast in the

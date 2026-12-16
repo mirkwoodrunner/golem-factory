@@ -37,6 +37,9 @@ namespace GolemFactory.UI
         /// <summary>The same plate while the stop is only steam: the no-steam badge's steel blue.</summary>
         public static readonly Color NoSteamPlate = Rgb(51, 92, 148);
 
+        /// <summary>The street sign's painted board (<c>hud_sign.png</c>): the palette's dark mahogany.</summary>
+        public static readonly Color Sign = Rgb(67, 46, 37);
+
         /// <summary>Titles, times and counts: the palette's lightest brass.</summary>
         public static readonly Color Title = Rgb(226, 194, 122);
 

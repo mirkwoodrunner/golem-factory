@@ -1,14 +1,14 @@
 # The HUD
 
-**Status: approved 2026-12-15.** The user took every recommendation (§8). Steps 1 to 4 of §7 are built: the font
-and the plates, the city's column, the tool rack, then the dial, the clock and the alerts. Step 5 is next. The mockups are `mockup-chapter-7.png` and `mockup-tower.png` in `public/images/hud/` (kept
+**Status: approved 2026-12-15.** The user took every recommendation (§8). All of §7 is built: the font
+and the plates, the city's column, the tool rack, the dial, the clock and the alerts, then the pack glance and the sign. The mockups are `mockup-chapter-7.png` and `mockup-tower.png` in `public/images/hud/` (kept
 locally, like the art pipeline's other images): a real game frame with the new HUD painted over it. The
 numbers on them are made up.
 
 ## The problem
 
 The Workbench looks like a brass machine. The view the player spends hours in has near-black boxes of
-plain text over it. Read off frames at 1280 x 720, before step 1 (step 2 replaced the first two, step 3 the build bar, step 4 the clock bar, the strip and the gauge):
+plain text over it. Read off frames at 1280 x 720, before step 1 (step 2 replaced the first two, step 3 the build bar, step 4 the clock bar, the strip and the gauge, and step 5 answered the last):
 
 | Today | What's wrong |
 |---|---|
@@ -87,7 +87,7 @@ A pass that touches the HUD keeps all of these.
 - Beside it, the factory's time, `3:42:10`, then pause and the four speeds. Buttons grow from 32 x 23 to 36 x 32 px.
 - Paused, the time reads `Paused` in amber.
 - The tick count moves to the clock's hover text, for a player timing a program: "Tick 133,300 · 10 a second". It's on a
-  small plate under the strip, and the Docks' name plate moves down for it.
+  small plate under the strip, and the Docks' sign moves down for it.
 
 ### 2.3 Alerts strip (under the clock)
 
@@ -150,15 +150,20 @@ a long step (631). The tool rack starts at 636. Step 3 made that room: its piece
 
 **Answers: do I have enough on me?**
 
-- Six goods with counts. While a tool is held, its price's goods come first. The rest are the goods that
-  changed most recently. A good keeps its place while it's shown, so the numbers don't shuffle.
+- Six goods, each its icon and its count, in two rows as tall as the rack. While a tool is held, its price's goods come
+  first, one the player has none of at 0. The rest are the goods that changed most recently.
+- **A good keeps its place while it's shown**, so the numbers don't shuffle. The first three places are the bottom row, so
+  the plate grows up and to the right. A good that's used up stays at a grey 0 until another needs its place.
+- There's no room for names, so pointing at a good names it (invariant 4). A pad has no pointer. There the Pack screen has
+  the names, as do the held tool's card and its price.
 - A click opens the Pack screen. It's hidden while the pack is empty.
-- It reads the pack only, never the Post or a crate: it's what's in the player's hands.
+- It reads the pack only, never the Post or a crate: it's what's in the player's hands. So it can say 10 Iron Plate while
+  the held tool's plate, which counts the Post too, says 11 of 20. No count on it is red, because the Post might pay.
 
 ### 2.7 Signs
 
-The Docks' name plate becomes a street sign, and the tower's stage banner takes the title font. Neither
-changes where it is or when it shows.
+The Docks' name is on a street sign: a painted board on two chains, as wide as what it says. The tower's stage banner
+has had the title font since step 1. Neither changed where it is or when it shows.
 
 ## 3. The font
 
@@ -198,7 +203,8 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
 - **The instruments (step 4):** `hud_dial_steam.png` and `hud_dial_clock.png`, the faces without their hands;
   `hud_icon_pause.png` and `hud_icon_play.png`; and the alerts strip's `hud_panel_stopped.png` and
   `hud_panel_no_steam.png`, the slim plate with a red or a steel blue face.
-- **Still to draw:** a street sign.
+- **The street sign (step 5):** `hud_sign.png`, a mahogany board with a bone line round it, on iron chains. It has no
+  brass, so it reads as part of the street and not as another instrument.
 - **Already there:** goods icons, building sprites, the bolted panel, the buttons and the blueprint grid.
 - **Hands and needles are drawn by a shader** (`dial_hands.gdshader`) per art pixel, as the clockwork gear is. A rotated
   picture would leave the pixel grid. It's told where the hands are, not the tick phase: a minute is 600 ticks, which
@@ -215,7 +221,7 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
   - `GoodCount` (step 2): a good and "34 of 35", for the contract and the guide. A guide step's count is a
     `StepProgress`: its goods, and words for what isn't a good.
   - `HeldTool` (step 3): the tool in hand, its price good by good, and what stands for a price that is nothing.
-  - `PackGlance`: which six goods, and where.
+  - `PackGlance` (step 5): which six goods, and where. `SandboxWorld` owns it, and a load clears it.
   - `ClockReadout` (step 4): the factory's time, the tick's line and where the hands are.
   - `SteamGaugeUtility` (step 4): the dial's two lines and its needle's share of the scale. `DialNeedle` puts that on the
     face and eases the needle to it.
@@ -223,7 +229,7 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
 - **Nodes, `Scripts/UI/`:** every plate, button and title comes from `HudStyle` (step 1). Each piece is its own file.
   `HudColumn` (step 2) stacks the column's, each an `IHudPiece` that draws itself and says how tall it is:
   `HudTowerCard`, `HudContract` and `HudGolemOrder`. The guide docks at `HudColumn.Bottom`. `HudSteamDial`, `HudClock` and `HudAlerts`
-  (step 4) are the top strip. `BuildMenuNode` is the rack and places `HudHeldTool` (step 3). It and `TutorialPanel` keep their behaviour and change their drawing.
+  (step 4) are the top strip, and `HudPack` (step 5) the glance. `BuildMenuNode` is the rack and places `HudHeldTool` (step 3). It and `TutorialPanel` keep their behaviour and change their drawing.
 - **Saves:** nothing. The HUD reads the world.
 
 ## 6. Tests
@@ -237,7 +243,8 @@ back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is
   starved, its blueprint taller than the last one's. Step 3 added the rack's: tiles dim until the pack or the Post can
   pay, and every tool's plate. Step 4 added a new game with no dial and no strip, the clock pointed at and paused, and the
   dial from its first boiler through full, low and out. The strip's three colours are checked in `moods`, where real
-  golems stop. Step 5 adds its own: the pack glance following the held tool.
+  golems stop. Step 5 added the pack glance: hidden while empty, its goods in place to the pixel as others come, go and run
+  out, the held tool's price, the name and the click; and the sign as wide as its words.
 - **Eighteen existing scenarios** read the HUD, the build menu or the guide's plate. Each step updates the ones whose
   checks it changes: `accessibility`, `build`, `contracts`, `creative`, `docks`, `endless`, `feel`, `gamepad`,
   `golem-sales`, `guide-ahead`, `hover`, `inventory`, `management`, `playtest-kit`, `settings`, `tick-visuals`, `title` and
@@ -263,7 +270,8 @@ Each step ships on its own and leaves the HUD whole.
 4. **The steam dial, the clock and the alert tones.** *Built 2026-12-16.* The quiet line was to have no plate. Over the
    lamp-lit floor it couldn't be read, outlined or not, so it has a wash. The needle takes about a second and a half of factory time to settle on
    a new reading. Paused, it's set straight, so it never disagrees with the number beside it.
-5. **The pack glance and the signs.**
+5. **The pack glance and the signs.** *Built 2026-12-16.* Each good is on a lighter slot: Coal and Coke are nearly the
+   plate's own colour, and with no name beside them they were lost on it.
 
 **Not in this design:**
 - **Management's tabs**, which are the same flat black. They're the natural next pass once the font and plates exist.

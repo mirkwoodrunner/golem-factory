@@ -336,6 +336,33 @@ namespace GolemFactory.Tests.World
         }
 
         [Test]
+        public void AfterALoad_TheHudsPackGlance_ShowsTheSavesGoodsAlone()
+        {
+            SandboxWorld world = Compose();
+            world.Wallet.Pack.Deposit(ItemType.Glass, 7);
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "golem-factory-glance-" + System.Guid.NewGuid() + ".json");
+            try
+            {
+                world.SaveTo(path);
+                world.Wallet.Pack.TryWithdraw(ItemType.Glass, 7);
+                world.Wallet.Pack.Deposit(ItemType.Gear, 3);
+                world.LookInPack();
+                Assert.AreEqual(ItemType.Gear, world.Glance.Goods[0], "precondition: the other pack was on show");
+
+                world.LoadFrom(path);
+                world.LookInPack();
+
+                Assert.AreEqual(ItemType.Glass, world.Glance.Goods[0]);
+                Assert.AreEqual(7, world.Glance.CountAt(0));
+                Assert.IsNull(world.Glance.Goods[1], "the Gears were the other factory's");
+            }
+            finally
+            {
+                System.IO.File.Delete(path);
+            }
+        }
+
+        [Test]
         public void TheClockTowersProgress_SurvivesASaveAndLoad()
         {
             // G10: the tower is a fixture now, never in the save's building list, so its

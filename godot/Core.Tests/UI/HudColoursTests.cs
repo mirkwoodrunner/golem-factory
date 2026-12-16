@@ -23,7 +23,7 @@ namespace GolemFactory.Tests.EditMode
             nameof(HudColours.Plate), nameof(HudColours.ButtonFace), nameof(HudColours.Button),
             nameof(HudColours.ButtonHover), nameof(HudColours.ButtonDim), nameof(HudColours.ButtonActive), nameof(HudColours.ButtonActiveText),
             nameof(HudColours.Bar), nameof(HudColours.BarTrack),
-            nameof(HudColours.StoppedPlate), nameof(HudColours.NoSteamPlate),
+            nameof(HudColours.StoppedPlate), nameof(HudColours.NoSteamPlate), nameof(HudColours.Sign),
         };
 
         private static IEnumerable<(string name, Color colour)> Inks() =>
@@ -51,6 +51,12 @@ namespace GolemFactory.Tests.EditMode
         public void TheQuietLine_ReadsOnItsWash_WhateverIsBehindIt()
         {
             Assert.That(Contrast.Ratio(HudColours.Quiet, Contrast.Over(HudColours.Plate, Color.white, HudColours.WashAlpha)), Is.GreaterThanOrEqualTo(Readable));
+        }
+
+        [Test]
+        public void ANameReadsOnTheStreetSign()
+        {
+            Assert.That(Contrast.Ratio(HudColours.Title, HudColours.Sign), Is.GreaterThanOrEqualTo(Readable));
         }
 
         [Test]

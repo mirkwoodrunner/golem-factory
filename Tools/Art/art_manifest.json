@@ -7111,6 +7111,27 @@
     ],
     "nineSlice": 5
   },
+  "UI/Hud/hud_sign.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      40,
+      34
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudStyle"
+    ],
+    "nineSlice": [
+      16,
+      8,
+      16,
+      14
+    ]
+  },
   "UI/Hud/hud_tool_belt_splitter.png": {
     "set": "S6",
     "kind": "ui",

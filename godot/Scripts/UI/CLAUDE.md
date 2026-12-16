@@ -18,8 +18,13 @@ order. `HudStyle.WidthOf` measures a line.
 
 `HudSteamDial`, `HudClock` and `HudAlerts` draw what Core's `SteamGaugeUtility`, `ClockReadout` and
 `AlertsStrip` say. Their hands are `ShaderRect.Hands`: a node sets a turn, and only when it changes. **What
-hangs under the clock asks `HudAlerts.Bottom`:** the tick's plate, the Docks' name plate and the top of the guide
+hangs under the clock asks `HudAlerts.Bottom`:** the tick's plate, the Docks' sign and the top of the guide
 arrow's field.
+
+# The pack glance (bottom left)
+
+`HudPack` draws what Core's `PackGlance` picks. **It reads the pack alone**, where the rack, the held
+tool's plate and the guide ask the wallet, which counts the Post too. Don't colour its counts as short.
 
 # The city's column (top right)
 

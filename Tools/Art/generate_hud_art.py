@@ -19,6 +19,8 @@ gives a redrawn tile on the next run, and the wrecking bar, which has no sprite 
 Step 4 added the instruments: the faces of the steam dial and the clock, whose hands a shader draws
 (shaders/dial_hands.gdshader), the pause button's two signs, and the alerts strip's red and blue plates.
 
+Step 5 added the street sign that names the Docks.
+
 Drawn as pixel art in the Workbench's palette rather than redrawn in ComfyUI: they are small
 and 9-sliced, where a redraw goes muddy (decisions 18-20). The code tints every piece
 (SelfModulate or a stylebox modulate), so each keeps the pack's tone range: the panels a dark
@@ -64,6 +66,11 @@ STOPPED_FACE = (148, 33, 22, 255)
 STOPPED_LIP = (178, 50, 34, 255)
 NO_STEAM_FACE = (51, 92, 148, 255)
 NO_STEAM_LIP = (70, 114, 172, 255)
+# The street sign's painted board: the mahogany ramp's dark, which every title reads on. HudColours.Sign.
+SIGN_FACE = (67, 46, 37, 255)
+SIGN_LIGHT = (119, 80, 57, 255)
+SIGN_DARK = (47, 33, 28, 255)
+SIGN_LINE = (189, 166, 148, 255)  # bone
 # The buttons: the pack's tan face under a pale brass rim.
 FACE = (198, 152, 102, 255)
 FACE_LIGHT = (216, 174, 126, 255)
@@ -646,6 +653,37 @@ def make_panel_no_steam() -> Image.Image:
     return _plate(24, rivets=False, face=NO_STEAM_FACE, lip=NO_STEAM_LIP)
 
 
+def make_sign() -> Image.Image:
+    """hud_sign: 40x34, 9-slice 16 left and right, 14 top, 8 bottom. The Docks' name: a painted
+    board with its corners cut, a pale line round it, hung by two iron chains. No brass, so it
+    reads as part of the street, not as another instrument."""
+    w, h, top = 40, 34, 6
+    img = Image.new("RGBA", (w, h), TRANSPARENT)
+    d = ImageDraw.Draw(img)
+    cut = 3
+
+    def board(inset, fill):
+        x0, y0, x1, y1 = inset, top + inset, w - 1 - inset, h - 1 - inset
+        c = max(1, cut - inset // 2)
+        d.polygon([(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)], fill=fill)
+
+    board(0, SIGN_DARK)
+    board(1, SIGN_FACE)
+    # Lit from the upper left: the top and left edges catch it.
+    d.line([(cut + 1, top + 1), (w - 2 - cut, top + 1)], fill=SIGN_LIGHT)
+    d.line([(1, top + cut + 1), (1, h - 2 - cut)], fill=SIGN_LIGHT)
+    board(3, SIGN_LINE)
+    board(4, SIGN_FACE)
+    for x in (9, w - 13):
+        # Two links, one face on and one edge on, into an eye on the board's top.
+        d.rectangle([x, 0, x + 3, 3], outline=STONE)
+        d.line([(x, 0), (x, 3)], fill=STONE_LIGHT)
+        d.rectangle([x + 1, 3, x + 2, 6], fill=STONE)
+        d.line([(x + 1, 3), (x + 1, 6)], fill=STONE_LIGHT)
+        d.rectangle([x, top + 1, x + 3, top + 2], fill=SLATE)
+    return img
+
+
 def main() -> None:
     save(make_panel_bolted(), "hud_panel_bolted.png")
     save(make_panel_slim(), "hud_panel_slim.png")
@@ -671,6 +709,7 @@ def main() -> None:
     save(make_icon_play(), "hud_icon_play.png")
     save(make_panel_stopped(), "hud_panel_stopped.png")
     save(make_panel_no_steam(), "hud_panel_no_steam.png")
+    save(make_sign(), "hud_sign.png")
 
 
 if __name__ == "__main__":
