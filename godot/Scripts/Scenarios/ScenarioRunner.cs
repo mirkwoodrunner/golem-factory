@@ -94,6 +94,7 @@ namespace GolemFactory.Nodes.Scenarios
                 ["dressing"] = () => new DressingScenario(),
                 ["docks"] = () => new DocksScenario(),
                 ["city"] = () => new CityScenario(),
+                ["roof"] = () => new RoofScenario(),
                 ["golem-sales"] = () => new GolemSalesScenario(),
                 ["gamepad"] = () => new GamepadScenario(),
                 ["guide-ahead"] = () => new GuideAheadScenario(),

@@ -83,6 +83,26 @@ pieces did. Redrawing any of it is the user's call.
   harbour already beyond it.
 - **The kerbs and walls stay** as they are, so the edge of the playable ground is as clear as today.
 
+## 2a. Indoors and out
+
+The user asked on 2026-12-16 whether to separate the workshop from the street, because the city still felt small. A
+room 25 cells wide, with no roof, stood beside houses five cells wide, so the houses looked like toys. The world stays
+one piece, because belts and golems cross from the street into the workshop. Only what is drawn changes with where
+the view is.
+
+- **From inside the workshop,** the houses and lanes are dimmed to dark shapes. Their lit windows aren't, so a
+  contract filled while the player is inside is still seen.
+- **From anywhere else,** the workshop has its roof on: saw-tooth slates and glass, two stacks, and a brick front with a
+  brass gear. The four rows behind the shop front are never covered, so the goods can be seen going in. The roof
+  reaches the back wall, and grows with Floor Expansion.
+- **The view is what the camera is on:** the player, or the golem, plot or tower that it was sent to. A click on the
+  alert strip therefore takes the roof off by itself.
+- **A build tool takes the roof off**, so every cell can be built on from the street.
+- **Under the roof,** a golem that has stopped keeps its badge, in front of the slates. The other badges hide, and the
+  pointer doesn't find what it can't see.
+- The change takes a third of a second, or none with Reduced motion. Stepping back and forth over the kerb doesn't
+  flicker: the way out is a little south of the way in.
+
 ## 3. How it wakes
 
 | When | Windows lit |
@@ -139,6 +159,9 @@ The first two show the civic works outside the square.
   layer goes below −10. Buying a row or opening the Docks therefore needs nothing from it. The houses
   are drawn from one texture in chunks of 16 x 16 cells. A chunk's houses are drawn once. Its lit windows are a
   layer of their own, redrawn only when one more comes on. Godot skips the chunks off screen.
+- **Indoors and out:** `Core/World/WorkshopView`, on `SandboxWorld`, says how much of the roof shows, how far the city
+  is dimmed and what the roof hides. `WorkshopRoofLayer` draws the roof from `workshop_roof.png`, over the world and
+  under every label. `CityLayer` dims itself.
 - **Light:** the city takes the room's tint but no lamp's light, so it adds nothing to what each lamp costs.
 - **Smoke:** one `TileBatch`, as the belts and hot pipes are.
 
@@ -152,6 +175,8 @@ The first two show the civic works outside the square.
   Docks. Fill a contract by hand and build a tower stage, and their windows come on. Save and load, and they're as
   they were. The finished city is still darker than the street. Step 3 adds the smoke and pause. The pixels are
   read only in a windowed run, at any size: 1152 x 720, 1280 x 800, 1280 x 720 and 1720 x 720 all pass.
+- **`roof` scenario:** walk out of the shop front and back with real keys, over stopped and waiting golems, with a tool
+  in hand, an alert to look at and a bought row (§2a).
 - **Frames looked at:** each of those places at Normal and Wide, with the tool rack and the city's column up.
 - **`perf`:** before and after each step. The margin isn't wide: the busiest phase's p95 was 15.3 ms on
   2026-12-15, with no city. Step 1, measured with the city and with it hidden: 1 to 4 more draws a frame in
@@ -165,6 +190,7 @@ Each step ends with the Core tests, every scenario and `perf`, and can be kept w
 1. **The city stands (built 2026-12-16).** The layout, the art for the houses, ground and harbour, the yard and the wharf, the
    `city` scenario. The grey is gone.
 2. **It wakes (built 2026-12-16).** The windows follow the contracts and the tower.
+   Then the houses were drawn again at the player's size, and the workshop got its roof (§2a, both 2026-12-16).
 3. **It breathes.** Chimney smoke, with Reduced motion and pause.
 4. **It is a place.** The shop fronts and the four landmarks. Then the tram, dome, belfry and barge of §4, one at
    a time.

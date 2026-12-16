@@ -304,6 +304,13 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   from deliveries, and its windows wait for the bell. A save and a load bring the same windows back at once. With every
   contract and stage done, three in five are lit and the lightness still holds. Captures `city-<place>-normal`,
   `city-<place>-wide`, `city-roof-click`, `city-contract-before`, `city-contract-after`, `city-stage`.
+- `roof` (Sandbox): the workshop from inside and from the street (`docs/city-backdrop-design.md` §2a), over
+  `StreetFixture`'s golems. Inside, the roof is off and the city dimmed. S walks the player out of the shop front: the
+  roof fades on, the city isn't dimmed, and as many windows are lit. With the wheel out, a stopped golem's badge is on
+  screen over the roof, a waiting one's isn't, and the pointer finds neither golem. Key 1 takes the roof off, and the pointer
+  finds the golem; Escape brings the roof back. The alert strip's golem takes it off until D walks. A bought floor row
+  is roofed, and W back inside is as it was. Captures `roof-inside`, `roof-front`, `roof-street`, `roof-street-wide`,
+  `roof-building`.
 - `docks` (Sandbox): the Docks (`docs/region-design.md`) with real keys and clicks. D east down
   the street stops at its end, the gate roped and no region named. A Zeppelin in the Ledger opens
   the gate and paves the Docks; D walks down the lane onto them and the HUD's street sign names them.

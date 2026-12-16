@@ -46,6 +46,10 @@ namespace GolemFactory.Nodes
 
         private WorldNode _world;
         private int _drawnVersion = -1;
+        private float _dim;
+
+        /// <summary>The houses' tint as drawn, for a scenario: white from the street, darker from inside the workshop.</summary>
+        public Color HousesTint => _ground.SelfModulate;
 
         public int ChunkCount => _chunks.Count;
 
@@ -97,6 +101,7 @@ namespace GolemFactory.Nodes
 
         public override void _Process(double delta)
         {
+            Dim(_world.Sandbox.WorkshopView?.CityDim ?? 0f);
             CityLights lights = _world.Sandbox.CityLights;
             if (lights == null || lights.Version == _drawnVersion)
             {
@@ -120,6 +125,22 @@ namespace GolemFactory.Nodes
                     chunk.Drawn = which;
                     chunk.Lit.QueueRedraw();
                 }
+            }
+        }
+
+        // Each canvas's own tint, not its children's, so the lit windows stay as bright.
+        private void Dim(float dim)
+        {
+            if (dim == _dim)
+            {
+                return;
+            }
+            _dim = dim;
+            Color tint = Colors.White.Lerp(Ugui.ToGodot(LightingRules.CityFromIndoors), dim);
+            _ground.SelfModulate = tint;
+            foreach (Chunk chunk in _chunks.Values)
+            {
+                chunk.Node.SelfModulate = tint;
             }
         }
 

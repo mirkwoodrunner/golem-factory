@@ -690,7 +690,9 @@ namespace GolemFactory.Nodes
             // Held for its dwell since it was CLASSIFIED, once drawn: Waiting's badge comes with
             // its tint, not 2 s after it.
             float held = mood == raw ? _rawHeld : _moodHeld;
-            bool show = GolemMoodRules.ShouldShowBadge(mood, held) && !HoverCardUp && !_world.Sandbox.Screens.AnyOpen;
+            bool show = GolemMoodRules.ShouldShowBadge(mood, held) && !HoverCardUp && !_world.Sandbox.Screens.AnyOpen
+                // Under the roof (docs/city-backdrop-design.md §2a) only the golems that have stopped still say so.
+                && (GolemMoodRules.IsStopped(mood) || !_world.Sandbox.WorkshopView.Hides(Entity.Cell));
             // The words are read when the mood is, or as the badge comes up: composed every frame,
             // a factory's waiting golems made 40 KB of garbage in each.
             if (show && (look || !_badge.Visible))

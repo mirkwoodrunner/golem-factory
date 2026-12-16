@@ -106,7 +106,7 @@ opens straight on a new game. It is the only scene.
 **Scenarios** (`Scripts/Scenarios/`) are the scene-level checks. `ScenarioRunner` is a node in the scene; `--
 --scenario <name>` runs one to a verdict, prints `[scenario <name>] PASS|FAIL …` and exits 0/1. An unknown name fails
 and lists the known ones. Current scenarios: `world`, `build`, `interact`, `golems`, `golem-motion`, `workbench`,
-`management`, `save`, `tutorial`, `playtest-kit`, `inventory`, `moods`, `hover`, `hud`, `font-glyphs`, `perf`, `art`, `audio`, `feel`, `settings`, `accessibility`, `title`, `slots`, `overview`, `creative`, `supply`, `contracts`, `endless`, `dressing`, `docks`, `golem-sales`, `gamepad`, `guide-ahead`, `gamepad-ui`, `tick-visuals`, `city`; a line on
+`management`, `save`, `tutorial`, `playtest-kit`, `inventory`, `moods`, `hover`, `hud`, `font-glyphs`, `perf`, `art`, `audio`, `feel`, `settings`, `accessibility`, `title`, `slots`, `overview`, `creative`, `supply`, `contracts`, `endless`, `dressing`, `docks`, `golem-sales`, `gamepad`, `guide-ahead`, `gamepad-ui`, `tick-visuals`, `city`, `roof`; a line on
 each is in `godot/Scripts/Scenarios/CLAUDE.md`, and what each checks in full is in `docs/scenarios.md`.
 
 To add a scenario, implement `IScenario` and register it in `ScenarioRunner.Scenarios`. `--demo` (alias `--spike-demo`)
@@ -131,6 +131,8 @@ Unity's import pivots, live in `Scripts/World/SpritePivots`.
 in no grid. It shares the floor's z and comes before `Floor` in the scene, so the floor covers it. New ground for the
 player must be in `CityBackdrop.IsKept`, or a house stands on it. `CityLights` lights its windows from the contracts and the
 tower: a new authored contract changes `CityLights.ContractsOf`, and a new body that posts them needs a ward.
+**From the street the workshop has its roof on, and from inside the city is dimmed** (§2a): Core's `WorkshopView`. Anything that
+draws over the world for a thing inside the workshop, a badge or a pointer, asks `WorkshopView.Hides(cell)` first.
 
 ## The Sandbox is composed in Core
 
@@ -148,7 +150,7 @@ node. The `world` scenario fails if one does.
 **Z-order:** the floor is z −10 (`FloorLayer.FloorZ`), and floor-level things (belts, pipes, the ghost, shadows) are −1.
 A belt's own tile is −2, so every lane sits under every item of cargo; at one z, an item crossing into the next cell
 vanished under that cell's tile. Z-index is global within a canvas layer, so anything you add at a negative z must stay
-above −10.
+above −10. The workshop's roof is the top, at z 10.
 
 ## Engine rules
 

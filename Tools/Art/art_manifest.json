@@ -7450,6 +7450,19 @@
       "CityLayer"
     ]
   },
+  "workshop_roof.png": {
+    "set": "city",
+    "kind": "tile",
+    "size": [
+      660,
+      640
+    ],
+    "owner": "generated:generate_city_art.py",
+    "palette": "bible",
+    "readers": [
+      "WorkshopRoofLayer"
+    ]
+  },
   "civic_site.png": {
     "set": "civic",
     "kind": "standing",

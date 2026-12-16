@@ -30,6 +30,12 @@ namespace GolemFactory.World
         public static readonly Color CityGround = new Color(0.69f, 0.65f, 0.65f);
         public static readonly Color CityWindow = new Color(0.86f, 0.79f, 0.72f);
 
+        /// <summary>What the houses and lanes are darkened by again while the view is inside the workshop.</summary>
+        public static readonly Color CityFromIndoors = new Color(0.42f, 0.40f, 0.47f);
+
+        /// <summary>The workshop's own roof, from the street: lighter than the city's, as it's the player's.</summary>
+        public static readonly Color WorkshopRoof = new Color(0.80f, 0.76f, 0.74f);
+
         /// <summary>The most the city's mean lightness (OKLab) may be on screen. The street's is 0.30.</summary>
         public const float CityMaxLightness = 0.28f;
 

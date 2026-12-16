@@ -2,6 +2,7 @@
 
     city_pieces.png   one sheet of house pieces, which CityLayer puts together into every house
     city_yard.png     a 64x64 tile of beaten earth, the ground kept for Floor Expansion
+    workshop_roof.png the workshop from the street: its saw-tooth roof, its brick front and a stack
 
 A house is a run of 64 px columns: a back slope, the bottom of a front slope (as much of it as the
 house is deep) and a wall of one storey or two, with a cap over each end. One sheet, so a screenful of city is a few draw
@@ -17,6 +18,7 @@ Deterministic, no randomness, so verify_art.py can regenerate it byte for byte.
 
     python Tools/Art/generate_city_art.py --out-root <dir>
 """
+import math
 import os
 
 from PIL import Image, ImageDraw
@@ -348,7 +350,134 @@ def make_yard():
     return tile
 
 
-PICTURES = {"city_pieces.png": make_pieces, "city_yard.png": make_yard}
+# The workshop's roof (§2a). ROOF_PIECES is where each piece sits; Scripts/World/WorkshopRoofLayer.cs has the
+# same table. A bay is two cells wide and runs north: slates, then a strip of glass that faces the street.
+BAY_W, BAY_H, GLASS = 2 * CELL, 3 * CELL, 72
+BAY_KINDS = 4
+FRONT_H, GIRDER = 190, 34
+ROOF_PIECES = {
+    "bay": (0, 0, BAY_W, BAY_H),  # the first of BAY_KINDS, side by side
+    "front": (0, BAY_H, BAY_W, FRONT_H),
+    "front_gear": (BAY_W, BAY_H, BAY_W, FRONT_H),
+    "stack": (BAY_KINDS * BAY_W, 0, 148, 640),
+}
+BRASS = _ramp("#775039", "#c49544", "#ffe08a")
+
+
+def _bay(d, kind):
+    x, y = kind * BAY_W, 0
+    slates = BAY_H - GLASS
+    _courses(d, x, y, y + slates, BAY_W, ROOFS[4], 700 + kind, shaded=False)
+    d.rectangle((x, y, x + BAY_W - 1, y + 5), fill=ROOFS[4][3])  # the ridge
+    d.line([(x, y + 6), (x + BAY_W - 1, y + 6)], fill=INK)
+    d.rectangle((x, y + slates, x + BAY_W - 1, y + BAY_H - 1), fill=INK)
+    d.rectangle((x, y + slates, x + BAY_W - 1, y + slates + 5), fill=IRON[3])
+    for pane in range(3):
+        left, top, right, foot = x + 3 + pane * 43, y + slates + 9, x + 38 + pane * 43, y + BAY_H - 9
+        lit = _hash(kind, pane, 9) % 5 < 2
+        d.rectangle((left, top, right, foot), fill=CLAY[1] if lit else DARK_PANE)
+        if lit:
+            d.rectangle((left, top, right, top + 17), fill=GLOW_LOW)
+        else:
+            d.line([(left + 3, top + 14), (left + 12, top + 4)], fill=PANE_GLINT)
+        d.rectangle((left + 17, top, left + 18, foot), fill=INK)
+        d.rectangle((left, top + 26, right, top + 27), fill=INK)
+    d.rectangle((x, y + BAY_H - 5, x + BAY_W - 1, y + BAY_H - 1), fill=IRON[1])
+
+
+def _front(d, name):
+    """Two cells of the wall over the open front: brick between piers, on an iron girder."""
+    x, y, w, h = ROOF_PIECES[name]
+    line, shade, base, light = WALLS[3]
+    wall = h - GIRDER
+    d.rectangle((x, y, x + w - 1, y + h - 1), fill=base)
+    for row, yy in enumerate(range(y + 16, y + wall, 7)):
+        d.line([(x, yy + 6), (x + w - 1, yy + 6)], fill=shade)
+        for joint in range(x + (8 if row % 2 else 0), x + w, 16):
+            d.line([(joint, yy), (joint, yy + 6)], fill=shade)
+    for left, right in ((x, x + 15), (x + w - 16, x + w - 1)):
+        d.rectangle((left, y + 16, right, y + wall - 1), fill=light)
+    d.line([(x + 16, y + 16), (x + 16, y + wall - 1)], fill=INK)
+    d.line([(x + w - 17, y + 16), (x + w - 17, y + wall - 1)], fill=INK)
+    d.rectangle((x, y, x + w - 1, y + 11), fill=IRON[3])  # the cornice
+    d.line([(x, y), (x + w - 1, y)], fill=IRON[4])
+    d.rectangle((x, y + 12, x + w - 1, y + 15), fill=INK)
+
+    if name == "front":  # an arched window, as the mills have
+        left, right, spring, foot = x + 30, x + w - 31, y + 66, y + 132
+        half = (right - left) // 2
+        d.pieslice((left - 4, spring - half - 4, right + 4, spring + half + 4), 180, 360, fill=INK)
+        d.rectangle((left - 4, spring, right + 4, foot + 4), fill=INK)
+        d.pieslice((left, spring - half, right, spring + half), 180, 360, fill=GLOW)
+        d.rectangle((left, spring, right, foot), fill=GLOW)
+        d.rectangle((left, foot - 28, right, foot), fill=CLAY[1])
+        d.rectangle((left, foot - 46, right, foot - 29), fill=GLOW_LOW)
+        for bar in (1, 2, 3):
+            d.rectangle((left + bar * 17 - 1, spring - half + 2, left + bar * 17, foot), fill=INK)
+        for bar in (spring - 2, spring + 22, spring + 46):
+            d.rectangle((left, bar, right, bar + 1), fill=INK)
+        d.rectangle((left - 8, foot + 5, right + 8, foot + 10), fill=IRON[3])
+        d.line([(left - 8, foot + 11), (right + 8, foot + 11)], fill=INK)
+    else:  # the works' sign: a brass gear
+        cx, cy = x + w // 2, y + 84
+        rim = []
+        for step in range(48):  # twelve teeth, each two steps out and two in
+            turn, reach = math.tau * (step - 0.5) / 48, 52 if step % 4 < 2 else 41
+            rim.append((cx + round(reach * math.cos(turn)), cy + round(reach * math.sin(turn))))
+        d.polygon(rim, fill=BRASS[1], outline=INK)
+        d.arc((cx - 38, cy - 38, cx + 37, cy + 37), 170, 290, fill=BRASS[2], width=2)
+        for dx, dy in ((0, -23), (22, -7), (14, 19), (-14, 19), (-22, -7)):
+            d.ellipse((cx + dx - 8, cy + dy - 8, cx + dx + 7, cy + dy + 7), fill=BRASS[0], outline=INK)
+        d.ellipse((cx - 9, cy - 9, cx + 8, cy + 8), fill=BRASS[0], outline=INK)
+        d.ellipse((cx - 4, cy - 4, cx + 3, cy + 3), fill=INK)
+
+    top = y + wall
+    d.rectangle((x, top, x + w - 1, y + h - 1), fill=IRON[0])
+    d.rectangle((x, top, x + w - 1, top + 5), fill=IRON[3])
+    d.line([(x, top), (x + w - 1, top)], fill=INK)
+    for left in range(x, x + w, 32):  # the girder's lattice, whole in two cells so it runs on
+        d.line([(left, top + 7), (left + 15, y + h - 8)], fill=IRON[2], width=3)
+        d.line([(left + 16, y + h - 8), (left + 31, top + 7)], fill=IRON[2], width=3)
+    d.rectangle((x, y + h - 7, x + w - 1, y + h - 2), fill=IRON[2])
+    for rivet in range(x + 8, x + w, 16):
+        d.rectangle((rivet, y + h - 5, rivet + 1, y + h - 4), fill=IRON[4])
+    d.line([(x, y + h - 1), (x + w - 1, y + h - 1)], fill=INK)
+
+
+def _stack(d):
+    x, y, w, h = ROOF_PIECES["stack"]
+    line, shade, base, light = WALLS[3]
+    middle = x + w // 2
+    for yy in range(y + 24, y + h - 30):  # it tapers: 88 px across at the top, 116 at the foot
+        half = 44 + 14 * (yy - y) // h
+        d.line([(middle - half, yy), (middle + half - 1, yy)], fill=shade if (yy - y) % 9 == 0 else base)
+        d.line([(middle - half + 2, yy), (middle - half + 7, yy)], fill=light)
+        d.line([(middle + half - 24, yy), (middle + half - 1, yy)], fill=shade)
+        d.point([(middle - half, yy), (middle + half - 1, yy)], fill=INK)
+    for yy in (y + 70, y + 230, y + 390, y + 550):  # iron bands
+        half = 47 + 14 * (yy - y) // h
+        d.rectangle((middle - half, yy, middle + half - 1, yy + 9), fill=IRON[2], outline=INK)
+        d.line([(middle - half + 1, yy + 1), (middle + half - 2, yy + 1)], fill=IRON[3])
+    d.rectangle((middle - 46, y, middle + 45, y + 12), fill=INK)  # the mouth
+    d.rectangle((middle - 56, y + 8, middle + 55, y + 38), fill=light, outline=INK)
+    d.rectangle((middle + 32, y + 9, middle + 54, y + 37), fill=base)
+    d.rectangle((x + 4, y + h - 36, x + w - 5, y + h - 1), fill=light, outline=INK)
+    d.rectangle((x + w - 34, y + h - 35, x + w - 6, y + h - 2), fill=base)
+
+
+def make_workshop_roof():
+    stack = ROOF_PIECES["stack"]
+    sheet = Image.new("RGBA", (stack[0] + stack[2], stack[3]), (0, 0, 0, 0))
+    d = ImageDraw.Draw(sheet)
+    for kind in range(BAY_KINDS):
+        _bay(d, kind)
+    _front(d, "front")
+    _front(d, "front_gear")
+    _stack(d)
+    return sheet
+
+
+PICTURES = {"city_pieces.png": make_pieces, "city_yard.png": make_yard, "workshop_roof.png": make_workshop_roof}
 
 
 if __name__ == "__main__":

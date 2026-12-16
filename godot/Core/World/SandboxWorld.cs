@@ -97,6 +97,33 @@ namespace GolemFactory.World
         /// <summary>The city's lit windows (docs/city-backdrop-design.md §3). Looks only. Null on the bare (slice) world.</summary>
         public CityLights CityLights { get; private set; }
 
+        /// <summary>Whether the workshop has its roof on and the city is dimmed (docs/city-backdrop-design.md §2a).</summary>
+        public WorkshopView WorkshopView { get; private set; }
+
+        /// <summary>What the view is on, in cells: the player, or what the camera was sent to.</summary>
+        private Vector2 ViewPoint()
+        {
+            switch (Camera.Focus)
+            {
+                case CameraFocus.Showcase:
+                    return Camera.ShowcaseCentre;
+                case CameraFocus.Place:
+                    return Camera.Place;
+                case CameraFocus.TowerEvent:
+                    return new Vector2(TownSquare.TowerCentre.x, TownSquare.TowerCentre.y);
+                case CameraFocus.Alert:
+                    foreach (GolemEntity golem in _golems)
+                    {
+                        if (golem != null && !golem.IsRemoved && golem.GolemId == Camera.AlertGolemId)
+                        {
+                            return new Vector2(golem.Cell.x, golem.Cell.y);
+                        }
+                    }
+                    break;
+            }
+            return new Vector2(Interactor.Position.x, Interactor.Position.y);
+        }
+
         private int StagesBuilt() => ClockTower.Site.IsComplete ? ClockTower.Site.StageCount : ClockTower.Site.StageIndex;
 
         // The tower's new lights wait for its bell, and any wait for a full screen to close: the player sees them.
@@ -341,6 +368,7 @@ namespace GolemFactory.World
                 Definitions?.Dressing.Values, Vouchers, () => EndlessOpen,
                 cell => Grid.IsOccupied(cell) || GolemOn(cell), free: Creative);
             CityLights = new CityLights(Contracts, StagesBuilt, Creative);
+            WorkshopView = new WorkshopView(Bounds);
 
             if (setup.starterStation != null)
             {
@@ -846,6 +874,7 @@ namespace GolemFactory.World
             GolemOrders?.Restore(data.golemOrders);
             Dressing?.Restore(data.dressing);
             CityLights?.Settle();
+            WorkshopView?.Settle();
 
             IGolemRespawner respawner = _stationTemplate != null ? new StationGolemRespawner(_stationTemplate) : null;
             SaveLoadService.RestoreReport report = SaveLoadService.RestoreState(
@@ -1537,6 +1566,7 @@ namespace GolemFactory.World
             Contracts?.Settle();
             GolemOrders?.Settle();
             CityLights?.Advance(seconds, held: CityHidden, atOnce: Motion.Reduced);
+            WorkshopView?.Advance(seconds, ViewPoint(), building: Build.IsBuildToolActive, atOnce: Motion.Reduced);
             Tutorial?.Update();
             Audio.Update(seconds, Clock, _golems, Steam.LastEvaluatedWorkingCount);
         }

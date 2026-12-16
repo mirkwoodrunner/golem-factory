@@ -71,7 +71,9 @@ namespace GolemFactory.Nodes
                 return;
             }
 
-            sandbox.Inspector.Point(PointerCell(sandbox));
+            Compat.Vector2Int? pointed = PointerCell(sandbox);
+            // What the roof hides can't be pointed at.
+            sandbox.Inspector.Point(pointed is Compat.Vector2Int cell && sandbox.WorkshopView.Hides(cell) ? null : pointed);
             GolemEntity hovered = sandbox.Inspector.Hovered;
             if (hovered != _hovered)
             {
