@@ -33,8 +33,8 @@ namespace GolemFactory.Nodes
     /// </summary>
     public partial class BuildCursorNode : Node2D
     {
-        public const string RotateAction = "build_rotate";
-        public const string CancelAction = "build_cancel";
+        public static readonly StringName RotateAction = "build_rotate";
+        public static readonly StringName CancelAction = "build_cancel";
 
         private WorldNode _world;
         private Sprite2D _ghost;

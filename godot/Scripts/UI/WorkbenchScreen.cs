@@ -185,8 +185,6 @@ namespace GolemFactory.Nodes
         /// <summary>The frame around the socket, picker or dial button, or lever the hint points at.</summary>
         public Control HintTargetOutline => _hintTargetOutline;
 
-        public override void _EnterTree() => AddToGroup(ModalScreens.GroupName);
-
         public override void _Ready()
         {
             Layer = 30; // above the HUD, the build menu and the construction panel's backdrop

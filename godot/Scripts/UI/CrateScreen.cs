@@ -57,8 +57,6 @@ namespace GolemFactory.Nodes
         public string Status => _status.Text;
         public string CrateTitle => _cratePanel.Title.Text;
 
-        public override void _EnterTree() => AddToGroup(ModalScreens.GroupName);
-
         public override void _Ready()
         {
             Layer = 30;

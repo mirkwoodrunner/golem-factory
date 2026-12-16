@@ -127,8 +127,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   1,200 frames (flowing at 1× and 4×, starved, hover, unlit, world drawing hidden, and flowing at
   the farthest zoom, where off-screen skipping saves least) are timed with
   `SandboxWorld.Perf` (Core's sections) and `NodePerf` (the nodes'). Windowed it must hold frame
-  p95 ≤ 16.6 ms and max ≤ 33.3 ms, and the lighting (flowing-1x less unlit render CPU p95)
-  ≤ 1.0 ms; headless, Core's share p95 ≤ 6 ms. One `[perf]` line a
+  p95 ≤ 16.6 ms and max ≤ 33.3 ms, and the lighting (flowing-1x less unlit median render CPU)
+  ≤ 1.0 ms; headless, Core's share p95 ≤ 6 ms. Either way a frame makes at most 40 KB of garbage and 25
+  engine objects (`performance-report-endless.md`, "Spikes"). One `[perf]` line a
   phase, and the report's tables in `user://perf-report.md`. About a minute headless. The last
   filled-in report is `docs/performance-report-phase3.md`.
 - `art` (Sandbox): the art against `Tools/Art/art_manifest.json` (`docs/art-pipeline-design.md`

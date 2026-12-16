@@ -20,7 +20,7 @@ namespace GolemFactory.Nodes
     /// </summary>
     public partial class ManagementScreen : CanvasLayer, IClosableScreen
     {
-        public const string ToggleAction = "toggle_menu";
+        public static readonly StringName ToggleAction = "toggle_menu";
 
         internal static readonly Color SelectedTab = new Color(0.86f, 0.66f, 0.34f, 1f);
         private static readonly Color UnselectedTab = new Color(0.34f, 0.30f, 0.26f, 1f);
@@ -84,8 +84,6 @@ namespace GolemFactory.Nodes
 
         /// <summary>The Settings tab: sound, display and keys.</summary>
         public SettingsTab Settings { get; private set; }
-
-        public override void _EnterTree() => AddToGroup(ModalScreens.GroupName);
 
         public override void _Ready()
         {

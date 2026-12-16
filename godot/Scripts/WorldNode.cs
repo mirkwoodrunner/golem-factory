@@ -26,7 +26,7 @@ namespace GolemFactory.Nodes
     /// </summary>
     public partial class WorldNode : Node
     {
-        public const string GroupName = "golem_world";
+        public static readonly StringName GroupName = "golem_world";
 
         /// <summary>Ticks per second at 1x, Unity's SimulationClockRunner default.</summary>
         [Export] public float TicksPerSecond { get; set; } = 10f;

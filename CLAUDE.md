@@ -165,6 +165,10 @@ above −10.
 - **Font:** `fonts/LiberationSans.ttf` (OFL; licence beside it) is the project font (`gui/theme/custom_font`). Game text
   is printable Latin-1 plus → ≥ █ ░, with · as the separator, and the `font-glyphs` scenario pins that. To use a new
   character, check that the font has it; if not, add a fallback font and widen the scenario in the same change.
+- **A name the engine takes every frame is a `static readonly StringName`**, never a `const string`: input actions,
+  groups, theme items, shader parameters. A string makes an object on each call that .NET has to finalize, and those
+  made garbage collections drop frames (`docs/performance-report-endless.md`, "Spikes"). `GetNodesInGroup` makes one a
+  call too. The `perf` scenario counts them.
 - **Shaders run on the factory's clock, never `TIME`.** `shaders/*.gdshader` read three global parameters,
   `sim_tick_phase`, `sim_belt_phase` and `sim_motion` (declared in `project.godot`'s `[shader_globals]`), which
   `Scripts/Visuals/TickVisualsNode` sets once a frame from Core's `World/TickVisuals`. A period a shader divides the

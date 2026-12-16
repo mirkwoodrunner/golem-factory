@@ -142,11 +142,15 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
   scenario threw.
 - **No scenario flew a Zeppelin between the workshop and the Docks: closed 2026-12-15.** `docks`
   now flies Coke from the Docks to a mast in the workshop, and again after a load.
-- **The golem cap stays 112** with the Docks (`performance-report-endless.md` §5): the p95s hold to
-  144, but single frames past 33.3 ms remain. A render pass (batched belt cargo and buildings) is
-  the next gain, not more rules.
-- **The `perf` scenario's lighting check swung once**: flowing-1x less unlit render CPU p95 read
-  +2.86 ms on one windowed run and +0.4 ms on the next. Not reproduced, not explained.
+- **The golem cap stays 112** with the Docks (`performance-report-endless.md` §5). At 128 and 144 a
+  single frame passed 33.3 ms in some runs. Garbage collections, shortened 2026-12-15, are the
+  likely cause: one run at 128 since then had none over. But its `hover` p95 was 17.1 ms, over
+  budget, with other programs on 2.2 cores. Measure on a quiet PC before raising the cap. A render
+  pass (batched belt cargo and buildings) is the next gain, not more rules.
+- **The `perf` scenario's lighting check swung: closed 2026-12-15.** It read +2.86 ms on one windowed
+  run and +0.4 ms on the next, then from +0.6 to just over +1.0 ms in one day's runs, failing one of
+  them. It compared two phases' p95s, which move with what else the PC is doing. It now compares
+  medians: +0.38 ms at 96 golems, +0.40 at 128.
 
 ## 4. Polish, none of it blocking
 

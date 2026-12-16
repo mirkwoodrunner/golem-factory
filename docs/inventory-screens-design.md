@@ -22,10 +22,9 @@ pressing E to cycle a label.
 4. **The rules are Core's.** What a click moves, what a row says, why a click is refused and which
    labels are offered are plain classes, tested without a scene. The nodes draw rows and forward
    clicks.
-5. **Both screens are full screens.** Each joins `ModalScreens` (`_EnterTree`), implements
-   `IClosableScreen`, registers with `SandboxWorld.Screens` in `_Ready`, and calls
-   `Screens.Opening(this)` in `Open`. While one is open the player stays still, the HUD hides, and
-   no other screen is up.
+5. **Both screens are full screens.** Each implements `IClosableScreen`, registers with
+   `SandboxWorld.Screens` in `_Ready`, and calls `Screens.Opening(this)` in `Open`. While one is
+   open the player stays still, the HUD hides, and no other screen is up.
 6. **One key, no new modes.** `I` opens the inventory; standing at a crate, the inventory it opens
    is the crate's. `E` keeps its single tap meaning: collect. Nothing is triggered by holding.
 7. **Text is Latin-1 plus → ≥ █ ░** (`font-glyphs`). No "…" and no "▾".

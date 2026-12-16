@@ -65,8 +65,6 @@ namespace GolemFactory.Nodes
 
         public Button Button(ContractAction action) => _rows.FirstOrDefault(r => r.row.Action == action).button;
 
-        public override void _EnterTree() => AddToGroup(ModalScreens.GroupName);
-
         public override void _Ready()
         {
             Layer = 30;

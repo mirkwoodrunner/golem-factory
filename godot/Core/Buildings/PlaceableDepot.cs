@@ -37,6 +37,7 @@ namespace GolemFactory.Buildings
         private StorageBufferRegistry _buffers;
         private Vector2Int _registeredCell;
         private bool _isRegistered;
+        private string _ownCrateId; // made once, at placement: every crate on screen reads Buffer each frame
 
         /// <summary>The authored id: empty for a depot with its own crate.</summary>
         public string BufferId => bufferId;
@@ -46,7 +47,7 @@ namespace GolemFactory.Buildings
 
         public bool OwnsBuffer => string.IsNullOrEmpty(bufferId);
 
-        public string CrateId => !_isRegistered ? null : OwnsBuffer ? CrateIdFor(_registeredCell) : bufferId;
+        public string CrateId => !_isRegistered ? null : OwnsBuffer ? _ownCrateId : bufferId;
 
         // Read, never created: a demolished depot's crate is removed from the registry, and a
         // reader must not bring it back. Placement creates it (PublishEndpoint).
@@ -81,6 +82,7 @@ namespace GolemFactory.Buildings
             _endpoints = endpoints;
             _buffers = buffers;
             _registeredCell = cell;
+            _ownCrateId = CrateIdFor(cell);
             _isRegistered = true;
             PublishEndpoint();
             return true;

@@ -23,8 +23,8 @@ namespace GolemFactory.Nodes
     /// </summary>
     public partial class CameraRigNode : Camera2D
     {
-        public const string ZoomIn = "zoom_in";
-        public const string ZoomOut = "zoom_out";
+        public static readonly StringName ZoomIn = "zoom_in";
+        public static readonly StringName ZoomOut = "zoom_out";
 
         [Export] public NodePath TargetPath { get; set; }
         [Export] public float OrthographicSize { get; set; } = CameraRigRules.DefaultOrthographicSize;

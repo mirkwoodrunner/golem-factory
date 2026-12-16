@@ -24,7 +24,7 @@ namespace GolemFactory.Buildings
         private string bufferId = "";
         private string mastId = "";
         private StorageBufferRegistry _buffers;
-        private Vector2Int _registeredCell;
+        private string _ownCrateId; // made once, at placement, for the reason PlaceableDepot's is
         private bool _isRegistered;
 
         /// <summary>The authored id: empty for a mast with its own crate.</summary>
@@ -35,7 +35,7 @@ namespace GolemFactory.Buildings
 
         public bool OwnsBuffer => string.IsNullOrEmpty(bufferId);
 
-        public string CrateId => !_isRegistered ? null : OwnsBuffer ? MastIdFor(_registeredCell) : bufferId;
+        public string CrateId => !_isRegistered ? null : OwnsBuffer ? _ownCrateId : bufferId;
 
         // Read, never created, for the reason PlaceableDepot.Buffer gives.
         public StorageBuffer Buffer => _buffers != null && _buffers.TryGetBuffer(CrateId, out StorageBuffer b) ? b : null;
@@ -60,7 +60,7 @@ namespace GolemFactory.Buildings
             }
 
             _buffers = buffers;
-            _registeredCell = cell;
+            _ownCrateId = MastIdFor(cell);
             _isRegistered = true;
             endpoints.Register(cell, new StorageBufferEndpoint(buffers.GetOrCreate(CrateId)));
             return true;

@@ -12,9 +12,9 @@ guide back first and asks `StepScenario.GuideOverColumn`: a covered line still h
 # Screens and the player's hands
 
 **The player's hands are Core's `PlayerInteractor`** (`SandboxWorld.Interactor`). `PlayerNode`
-only feeds it the position and the keys. A full screen joins the `ModalScreens` group, implements
-`IClosableScreen` and registers with `SandboxWorld.Screens`; while one is open the player stays
-still, the HUD hides, and the world prompt hides (the interactor asks `Screens.AnyOpen`). A new
+only feeds it the position and the keys. A full screen implements `IClosableScreen` and registers
+with `SandboxWorld.Screens`; while one is open the player stays still, the HUD hides, and the world
+prompt hides (nodes ask `ModalScreens.AnyOpen`, the interactor `Screens.AnyOpen`: one list). A new
 screen gets that for free. A screen closes on E in its own `_UnhandledInput`, so `PlayerNode`
 ignores E for the frame after a screen was open; otherwise the closing press reached the world.
 

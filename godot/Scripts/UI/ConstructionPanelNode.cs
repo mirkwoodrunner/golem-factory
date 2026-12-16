@@ -77,8 +77,6 @@ namespace GolemFactory.Nodes
         /// <summary>The golem the last successful build made, for a scenario.</summary>
         public GolemEntity LastBuilt { get; private set; }
 
-        public override void _EnterTree() => AddToGroup(ModalScreens.GroupName);
-
         public override void _Ready()
         {
             Layer = 40; // Unity's sortingOrder 40: above the HUD and the build menu.

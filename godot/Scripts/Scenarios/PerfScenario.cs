@@ -24,11 +24,19 @@ namespace GolemFactory.Nodes.Scenarios
     ///
     /// <para>
     /// Windowed, every phase but <c>no-draw</c> must hold p95 ≤ 16.6 ms and max ≤ 33.3 ms, and
-    /// the lighting (<c>flowing-1x</c>'s render CPU p95 less <c>unlit</c>'s) at most 1.0 ms
+    /// the lighting (<c>flowing-1x</c>'s median render CPU less <c>unlit</c>'s) at most 1.0 ms
     /// (art-pipeline-design.md §6.3).
     /// Headless there is no renderer, so it judges only Core's share: p95 ≤ 6 ms. One line per
     /// phase is printed, and a filled copy of the report's tables goes to
     /// <c>user://perf-report.md</c>. Nothing touches the player's save.
+    /// </para>
+    ///
+    /// <para>
+    /// Either way, a frame may make only so much garbage (<see cref="GarbageBudgetKb"/>) and so
+    /// many engine objects (<see cref="EngineObjectsBudget"/>). Collecting them stops the game,
+    /// and the engine objects, which .NET has to finalize, decide for how long
+    /// (docs/performance-report-endless.md, "Spikes"). A slow PC makes no more of either, so a
+    /// headless run judges both.
     /// </para>
     /// </summary>
     public sealed class PerfScenario : IScenario
@@ -39,6 +47,7 @@ namespace GolemFactory.Nodes.Scenarios
         private const int StarveFramesMax = 1200;
 
         private const double FrameP95Budget = 16.6, FrameMaxBudget = 33.3, CoreP95Budget = 6.0;
+        private const double GarbageBudgetKb = 40.0, EngineObjectsBudget = 25.0;
 
         private sealed class Phase
         {
@@ -50,7 +59,8 @@ namespace GolemFactory.Nodes.Scenarios
             public readonly FrameTimeStats RenderCpu = new FrameTimeStats(MeasureFrames);
             public readonly FrameTimeStats RenderGpu = new FrameTimeStats(MeasureFrames);
             public readonly FrameTimeStats ProcessMs = new FrameTimeStats(MeasureFrames);
-            public double Draws, Objects, Nodes;
+            public double Draws, Objects, Nodes, GarbageKb, EngineObjects;
+            public double? OtherCores;
             public int Golems, BeltItems, Stalled, Waiting;
             public readonly Dictionary<string, (long calls, double p50, double p95, double max, double callsP95, double framesP95)> Sections =
                 new Dictionary<string, (long, double, double, double, double, double)>();
@@ -236,7 +246,7 @@ namespace GolemFactory.Nodes.Scenarios
             {
                 badges.Visible = visible;
             }
-            foreach (string group in new[] { GolemNodeGroup.Name, BuildingsLayer.GroupName, TickVisualsNode.GroupName })
+            foreach (StringName group in new StringName[] { GolemNodeGroup.Name, BuildingsLayer.GroupName, TickVisualsNode.GroupName })
             {
                 foreach (CanvasItem item in _tree.GetNodesInGroup(group).OfType<CanvasItem>())
                 {
@@ -315,6 +325,9 @@ namespace GolemFactory.Nodes.Scenarios
                     return new ScenarioResult(false, _failure);
                 }
                 _perf.Reset();
+                _allocatedAt = GC.GetAllocatedBytesForCurrentThread();
+                _othersAt = OthersCpuSeconds();
+                _measuredFrom = now;
             }
             else if (_frame > WarmupFrames)
             {
@@ -339,12 +352,46 @@ namespace GolemFactory.Nodes.Scenarios
                 phase.Objects = Math.Max(phase.Objects, Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame));
                 phase.Nodes = Performance.GetMonitor(Performance.Monitor.ObjectNodeCount);
             }
+            _sinceCollection++;
+            if (GC.CollectionCount(0) != _gcSeen[0])
+            {
+                if (_frame > WarmupFrames)
+                {
+                    phase.EngineObjects = Math.Max(phase.EngineObjects,
+                        GC.GetGCMemoryInfo(GCKind.Any).FinalizationPendingCount / (double)_sinceCollection);
+                }
+                _sinceCollection = 0;
+            }
             _gcSeen[0] = GC.CollectionCount(0);
             _gcSeen[1] = GC.CollectionCount(1);
             _gcSeen[2] = GC.CollectionCount(2);
             _gcPauseSeen = GC.GetTotalPauseDuration();
             _perf.BeginFrame();
             return null;
+        }
+
+        // --- Garbage, and the rest of the PC ------------------------------------------------------
+
+        private long _allocatedAt;
+        private int _sinceCollection; // frames: what a collection finds to finalize was made in these
+        private double? _othersAt;
+        private ulong _measuredFrom;
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+
+        /// <summary>
+        /// The CPU seconds every other program has used, or null off Windows: a phase measured
+        /// while an editor indexes or a virus scan runs is slow whatever the game does.
+        /// </summary>
+        private static double? OthersCpuSeconds()
+        {
+            if (!OperatingSystem.IsWindows() || !GetSystemTimes(out long idle, out long kernel, out long user))
+            {
+                return null;
+            }
+            using var self = System.Diagnostics.Process.GetCurrentProcess();
+            return (TimeSpan.FromTicks(kernel - idle + user) - self.TotalProcessorTime).TotalSeconds; // kernel time counts idle time too
         }
 
         private readonly int[] _gcSeen = new int[3];
@@ -385,6 +432,8 @@ namespace GolemFactory.Nodes.Scenarios
 
         private void Close(Phase phase)
         {
+            phase.GarbageKb = (GC.GetAllocatedBytesForCurrentThread() - _allocatedAt) / 1024.0 / phase.Frames;
+            phase.OtherCores = (OthersCpuSeconds() - _othersAt) / ((Time.GetTicksUsec() - _measuredFrom) / 1e6);
             phase.Golems = _load.Golems.Count;
             phase.BeltItems = _load.BeltItems;
             phase.Stalled = _load.Stalled;
@@ -412,8 +461,9 @@ namespace GolemFactory.Nodes.Scenarios
                 $"[perf] phase={p.Name} frames={p.Frames} p50={p.FrameMs.P50:F1} p95={p.FrameMs.P95:F1} max={p.FrameMs.Max:F1} " +
                 $"tick_p95={tick.p95:F2} core_p95={p.CoreMs.P95:F2} probe_calls={S(p, PerfSampler.ProbeRead).calls} " +
                 $"probe_ms={S(p, PerfSampler.ProbeRead).p95:F2} mood_ms={S(p, PerfSampler.Mood).p95:F2} " +
-                $"render_cpu_p95={p.RenderCpu.P95:F1} render_gpu_p95={p.RenderGpu.P95:F1} draws={p.Draws:F0} nodes={p.Nodes:F0} " +
-                $"golems={p.Golems} belt_items={p.BeltItems} stalled={p.Stalled} waiting={p.Waiting}");
+                $"render_cpu_p50={p.RenderCpu.P50:F2} render_cpu_p95={p.RenderCpu.P95:F1} render_gpu_p95={p.RenderGpu.P95:F1} draws={p.Draws:F0} nodes={p.Nodes:F0} " +
+                $"golems={p.Golems} belt_items={p.BeltItems} stalled={p.Stalled} waiting={p.Waiting} " +
+                $"garbage_kb={p.GarbageKb:F1} engine_objects={p.EngineObjects:F1} other_cores={p.OtherCores:F1}");
         }
 
         /// <summary>Every section's per-frame p95, node sections included, heaviest first.</summary>
@@ -431,6 +481,14 @@ namespace GolemFactory.Nodes.Scenarios
             var failures = new List<string>();
             foreach (Phase p in _phases)
             {
+                if (p.GarbageKb > GarbageBudgetKb)
+                {
+                    failures.Add(FormattableString.Invariant($"{p.Name} makes {p.GarbageKb:F1} KB of garbage a frame > {GarbageBudgetKb}"));
+                }
+                if (p.EngineObjects > EngineObjectsBudget)
+                {
+                    failures.Add(FormattableString.Invariant($"{p.Name} makes {p.EngineObjects:F0} engine objects a frame > {EngineObjectsBudget} (a string where the engine takes a StringName?)"));
+                }
                 if (_headless)
                 {
                     if (p.CoreMs.P95 > CoreP95Budget)
@@ -440,22 +498,28 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 else if (p.Name != "no-draw")
                 {
+                    // Said with the failure: the same phase read 13.9 ms, and 22.2 while other
+                    // programs held 3.6 of the PC's cores.
+                    string busy = p.OtherCores is double cores
+                        ? FormattableString.Invariant($" (other programs used {cores:F1} cores)") : "";
                     if (p.FrameMs.P95 > FrameP95Budget)
                     {
-                        failures.Add(FormattableString.Invariant($"{p.Name} p95={p.FrameMs.P95:F1} > {FrameP95Budget}"));
+                        failures.Add(FormattableString.Invariant($"{p.Name} p95={p.FrameMs.P95:F1} > {FrameP95Budget}{busy}"));
                     }
                     if (p.FrameMs.Max > FrameMaxBudget)
                     {
-                        failures.Add(FormattableString.Invariant($"{p.Name} max={p.FrameMs.Max:F1} > {FrameMaxBudget}"));
+                        failures.Add(FormattableString.Invariant($"{p.Name} max={p.FrameMs.Max:F1} > {FrameMaxBudget}{busy}"));
                     }
                 }
             }
             if (!_headless)
             {
-                double lighting = P("flowing-1x").RenderCpu.P95 - P("unlit").RenderCpu.P95;
+                // Medians: two phases' p95s also differ by what other programs did meanwhile, and
+                // read from +0.4 to +2.9 ms for the same lighting.
+                double lighting = P("flowing-1x").RenderCpu.P50 - P("unlit").RenderCpu.P50;
                 if (lighting > LightingRenderBudget)
                 {
-                    failures.Add(FormattableString.Invariant($"lighting render CPU p95 +{lighting:F2} ms > {LightingRenderBudget}"));
+                    failures.Add(FormattableString.Invariant($"lighting render CPU p50 +{lighting:F2} ms > {LightingRenderBudget}"));
                 }
             }
             WriteReport(failures);
@@ -512,7 +576,7 @@ namespace GolemFactory.Nodes.Scenarios
             md.AppendLine($"| Difference (world drawing) | {F(a.RenderCpu.P95 - b.RenderCpu.P95)} | {F(a.RenderGpu.P95 - b.RenderGpu.P95)} | {a.Draws - b.Draws:F0} | {a.Objects - b.Objects:F0} | |");
             Phase u = P("unlit");
             md.AppendLine($"| `unlit` | {F(u.RenderCpu.P95)} | {F(u.RenderGpu.P95)} | {u.Draws:F0} | {u.Objects:F0} | {u.Nodes:F0} |");
-            md.AppendLine($"| Difference (lighting, ≤ {LightingRenderBudget:F1} CPU) | {F(a.RenderCpu.P95 - u.RenderCpu.P95)} | {F(a.RenderGpu.P95 - u.RenderGpu.P95)} | {a.Draws - u.Draws:F0} | {a.Objects - u.Objects:F0} | |");
+            md.AppendLine($"| Difference (lighting; CPU is the medians', ≤ {LightingRenderBudget:F1}) | {F(a.RenderCpu.P50 - u.RenderCpu.P50)} | {F(a.RenderGpu.P95 - u.RenderGpu.P95)} | {a.Draws - u.Draws:F0} | {a.Objects - u.Objects:F0} | |");
 
             md.AppendLine().AppendLine("### Lines").AppendLine().AppendLine("```");
             foreach (Phase p in _phases)

@@ -79,8 +79,6 @@ namespace GolemFactory.Nodes
 
         public static DressingScreen Find(Node from) => from.GetTree().Root.FindChild("DressingScreen", true, false) as DressingScreen;
 
-        public override void _EnterTree() => AddToGroup(ModalScreens.GroupName);
-
         public override void _Ready()
         {
             Layer = 30;

@@ -89,8 +89,6 @@ namespace GolemFactory.Nodes
         /// <summary>The scene's title node, by its place (a label elsewhere is also called "Title").</summary>
         public static TitleScreen Find(Node from) => from.GetTree().CurrentScene?.GetNodeOrNull<TitleScreen>("Title");
 
-        public override void _EnterTree() => AddToGroup(ModalScreens.GroupName);
-
         public override void _Ready()
         {
             _world = WorldNode.Find(this);

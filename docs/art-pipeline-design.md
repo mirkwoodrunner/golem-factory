@@ -956,7 +956,7 @@ and the tests say whether the new values are allowed.
 
 The budget is `performance-report-template.md` §1: windowed p95 ≤ 16.6 ms and worst ≤ 33.3 ms
 in every phase. On an idle machine at 7a79046 the worst p95 was 14.6 ms (`hover`), so the
-lighting has about 2 ms. **Sub-budget: lighting adds at most 1.0 ms of render CPU p95 at the
+lighting has about 2 ms. **Sub-budget: lighting adds at most 1.0 ms of render CPU at the
 endgame load.** Whether lights cost per item in this renderer is measured, not assumed.
 
 If it doesn't fit, cut in this order: boiler glows beyond the eight nearest the camera, then the
@@ -1071,9 +1071,9 @@ in-game readability (Lighting, since it reads the ambient).
 ### 7.3 `perf`
 
 A sixth phase, `unlit`: the `flowing-1x` load with `ShellNode`'s lights and the boiler glows off.
-Its render CPU p95 against `flowing-1x`'s is the lighting's cost, a new row in the report's
-§6.4. Every lit phase must still pass with all 28 frames per chassis in use. The windowed
-measurement is in §6.5.
+Its median render CPU against `flowing-1x`'s is the lighting's cost, a new row in the report's
+§6.4. (It was the p95 until 2026-12-15, which swung with what else the PC was doing.) Every lit
+phase must still pass with all 28 frames per chassis in use. The windowed measurement is in §6.5.
 
 ### 7.4 Core tests
 

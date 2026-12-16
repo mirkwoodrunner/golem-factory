@@ -104,6 +104,8 @@ namespace GolemFactory.Nodes
             AnimatePopups((float)delta);
         }
 
+        private bool? _captionReady; // which of the two colours the caption has
+
         private void ShowPrompt()
         {
             InteractionAffordance affordance = _interactor.CurrentAffordance;
@@ -135,7 +137,11 @@ namespace GolemFactory.Nodes
 
             _caption.Visible = true;
             _caption.Text = _interactor.CurrentPrompt;
-            _caption.AddThemeColorOverride("font_color", ready ? ReadyTextColor : OutOfRangeTextColor);
+            if (_captionReady != ready)
+            {
+                _captionReady = ready; // an override lays the label out again even when nothing changed
+                _caption.AddThemeColorOverride("font_color", ready ? ReadyTextColor : OutOfRangeTextColor);
+            }
             Center(_caption, ScreenOf(new CoreVector3(target.x, target.y + CaptionOffsetCells, 0f)));
         }
 
