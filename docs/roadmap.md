@@ -22,6 +22,9 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
   template). Try the playtest script with no mouse or keyboard (D6's exit). Run
   `export-linux.ps1 -DeckHost steamdeck -RunPerf` for D8's numbers. The machine-side work through D8
   is done (`steam-deck-design.md` §7).
+- **The HUD** (`hud-design.md`, approved 2026-12-15): instruments in place of text panels. The user took
+  every recommendation (its §8). Next is step 1 of its §7, the font and the plates. Only the fixes in its
+  §1 are built.
 - **Open questions for play**, from the design pass. Whether the city's plots
   (`city-dressing-design.md`, built 2026-12-15) are worth a voucher beside a cart's rungs, and which
   of their placeholder pieces to redraw. Whether chapters 1 and 3 still crank too long (the boiler's 10 Plate

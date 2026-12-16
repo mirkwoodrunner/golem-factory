@@ -1,0 +1,231 @@
+# The HUD
+
+**Status: approved 2026-12-15.** The user took every recommendation (§8). Step 1 of §7 is next. Only the
+fixes in §1 are built. The mockups are `mockup-chapter-7.png` and `mockup-tower.png` in `public/images/hud/` (kept
+locally, like the art pipeline's other images): a real game frame with the new HUD painted over it. The
+numbers on them are made up.
+
+## The problem
+
+The Workbench looks like a brass machine. The view the player spends hours in has near-black boxes of
+plain text over it. Read off frames at 1280 x 720:
+
+| Today | What's wrong |
+|---|---|
+| Tower panel, 320 x 148 px | From the first minute until chapter 9 it holds one sentence, "Clock Tower site roped off until you build a Zeppelin", and it pushes the guide down over the factory. |
+| `Item  Req / Del  Mult` · `x0.66` | Column heads for a programmer. The player has to work out from the multipliers which good is holding the tower back. |
+| `TICK 617` · `10 ticks/s` | They fill the left half of the clock bar, and few players need either one. |
+| Build bar | Thirteen names and no pictures, at 11 px. Nothing shows what the player can afford until they hover. |
+| Alerts strip | The same black plate whether every golem is running or the factory has stopped. |
+| Steam gauge | A line of text called a gauge. It reads `0 Coke - 0/min - idle` before there is a boiler. |
+| The pack | Nowhere. A player who wants to know whether they have 10 Iron Plate opens a screen. |
+
+## The idea in one paragraph
+
+The HUD becomes instruments on the workshop's wall: a pressure dial, a clock with hands, a blueprint of the
+tower that fills in, and a tool rack with pictures of the tools. Each one answers one question at a glance and
+says the rest in a short plain sentence. A piece appears when the factory first needs it, so chapter 1
+starts almost empty and the HUD grows with the factory.
+
+## 0. Invariants
+
+A pass that touches the HUD keeps all of these.
+
+1. **It only shows.** No HUD piece changes a rule, a price, a key or the order of the build menu. Rows keep
+   their keys, because the guide names them ("Shortcut: 5.").
+2. **What it says is Core's.** The sentence, the fraction a dial shows, the tone of an alert and whether a
+   piece shows are Core readouts with tests. Nodes place and draw.
+3. **Colours keep their meanings** (`art-style-bible.md` §5.3). Red: the player must act. Steel blue: no
+   steam. Grey: waiting, fine. No plate, dial or tile uses red or steel blue as decoration. The one blue that
+   isn't an alarm is the tower's blueprint, on the Workbench's own ground. It's much darker than the no-steam
+   badge (lightness 0.17 against 0.39), and step 4 checks the two side by side in frames.
+4. **Nothing is told by colour or picture alone.** A dial has its number, a red alert its sentence, a
+   tile its name when held or hovered.
+5. **No HUD text under 13 px** at 1280 x 720, and every ink at least 4.5:1 against its plate.
+6. **Nothing is cut off.** The alerts strip already fits every sentence it can write, and the
+   `management` scenario measures it. Each new plate gets the same check.
+7. **Dials and hands run on the factory's clock** and stop when it pauses. Reduced motion sets them
+   straight to their value.
+8. **The frame budget holds** at 112 golems. The HUD rewrites a label only when its text changes.
+   `perf` runs before and after each step.
+9. **Text:** never an id, never a copy of a price, only characters the fonts have.
+10. **Every control works by mouse, key and pad**, as it does today.
+11. **It fits 1280 x 720** with no piece over or under another, in every state, whatever layer each is on.
+    Its pieces stay anchored to their edges on a wider or 16:10 canvas.
+
+## 1. Already fixed (2026-12-15)
+
+- The tower's panel named goods by id ("FrameSection"). It says "Frame Section".
+- The 4x button hung 22 px off the clock bar. The bar now takes its width from what it holds.
+- The alerts strip cut off the cause ("no steam pipe reaches it from a bo..."). It moved under the clock
+  bar, where there is room, and widens to its sentence, up to 600 px.
+- The guide's plate covered the contract and golem order lines. It docks under them.
+- The build menu's card, the bench's panel and the guide's counts read the pack alone, though the Pneumatic
+  Post pays too. They ask the wallet.
+
+## 2. The pieces
+
+### 2.1 Steam dial (top left)
+
+**Answers: how long until the fires go out?**
+
+- A brass pressure dial. The needle is Coke in the boilers over the most they have held
+  (`TotalPeakCokeStock`, what "low" is already judged by). The bottom quarter of the scale, the same quarter
+  that counts as low today, is painted fire orange.
+- Beside it, large: `8:30 left`. Under it: `153 Coke · 18 a minute`. With no golem working: `Idle`.
+- Low, the large line turns coral, as the text does today.
+- **Appears with the first boiler.** Before that, there's nothing to measure.
+
+### 2.2 Clock (top centre)
+
+**Answers: is time running, and how fast?**
+
+- A clock face on the factory's time. The long hand goes round once a minute and the short one once an hour, so it
+  visibly speeds up at 4x and stops on pause. It replaces the turning gear.
+- Beside it, the factory's time, `3:42:10`, then pause and the four speeds. Buttons grow from 32 x 23 to 36 x 32 px.
+- Paused, the time reads `Paused` in amber.
+- The tick count moves to the clock's hover text, for a player timing a program: "Tick 133,300 · 10 a second".
+
+### 2.3 Alerts strip (under the clock)
+
+**Answers: does anything need me?**
+
+| State | Drawn as |
+|---|---|
+| All running, or some waiting | Quiet text with no plate: "No golem needs you · 2 waiting for goods." |
+| The worst stop is red | A red plate with a "!" |
+| The worst stop is only steam | The same plate in steel blue |
+
+The sentences, the order and the click that looks at the golem don't change.
+
+### 2.4 The city's column (top right)
+
+**Answers: what am I working toward?** One column, each piece only as tall as it needs, the next one moving
+up under it:
+
+1. **Clock Tower.**
+   - *Before it opens:* one 34 px line, "Clock Tower · opens with your first Zeppelin". That gives
+     chapters 1 to 8 back 116 px of view, and the guide moves up by as much.
+   - *While a stage is being built:* a small blueprint of the tower. Built stages are solid and the current one fills
+     from the ground up. Beside it, the stage's name, "2 of 4", a progress bar, and
+     "42% built · 66% speed". Then a row for each good: its icon, name, a bar, and "2 of 3 a min".
+     The good setting the pace is drawn in fire orange (`LimitingItemType` already knows it).
+   - *Starved:* its row turns coral, and the speed line says "Stopped: needs 3 more Great Cog a minute".
+   - *After the tower:* the same card for the civic work under way. In Creative, the same line it has now.
+2. **Contract**: who asks, then each good's icon and count, "34 of 35" and "2 of 10". Today's line names only the first
+   unfinished good, and 13 of the 18 authored contracts and every endless one ask for two.
+3. **Golem order**: one line, with the golem's picture and the count.
+4. **The guide**, with its goods as icons and counts. Its words, buttons and docking in the Workbench don't change.
+
+At its tallest (a stage asking three goods, the most any does, a two-good contract, an order and the guide's longest
+step) the column ends about 570 px down. The tool rack starts at 630, which leaves room for the guide's note about
+what is in the way.
+
+### 2.5 Tool rack (bottom centre)
+
+**Answers: what can I build?**
+
+- Thirteen 60 x 60 tiles with the building's own sprite at half size, close to the size it has on the floor. The
+  key stays in the corner. The bar gets 204 px narrower (848) and 22 px taller (80).
+- **A building the player can't pay for is dimmed.** It can still be picked up, as now. Tiles ask the wallet
+  (`SandboxWorld.Wallet`, the pack and the Post together), as building and the hover card do.
+- **The held tool's name and price** sit on a plate above the rack, "Steam Pipe" and an Iron Plate icon with 1, coral when
+  short. The name isn't lost with the words. A hovered tile shows the full card as it does today.
+- Demolish is a drawn wrecking bar.
+
+### 2.6 Pack glance (bottom left)
+
+**Answers: do I have enough on me?**
+
+- Six goods with counts. While a tool is held, its price's goods come first. The rest are the goods that
+  changed most recently. A good keeps its place while it's shown, so the numbers don't shuffle.
+- A click opens the Pack screen. It's hidden while the pack is empty.
+- It reads the pack only, never the Post or a crate: it's what's in the player's hands.
+
+### 2.7 Signs
+
+The Docks' name plate becomes a street sign, and the tower's stage banner takes the title font. Neither
+changes where it is or when it shows.
+
+## 3. The font
+
+Nine open-licence pixel fonts were compared with today's Liberation Sans (`public/images/hud/fonts.png`), and
+checked against the characters the game must be able to print.
+
+- **None has every character.** They miss between 2 and 15, always including one or more of → ≥ █ ░.
+- **A pixel font is only right at the size it was drawn for.** Jersey 20 at 20 px drops strokes until an 8 reads as a 0.
+  It was drawn for 34.
+- **The Jersey family fits at three sizes**, each one font pixel to one screen pixel: Jersey 10 at 19 px, Jersey 15 at 27 and
+  Jersey 20 at 34. At 19 px it's clear, has some character, and is about 14% wider than today's 13 px text.
+
+**Decided (§8):** Jersey 10 at 19 px for titles, times and counts, Jersey 15 at 27 px for the stage banner, and
+Liberation Sans for every sentence. No other sizes. The 15 characters Jersey lacks (mostly fractions and superscripts) fall
+back to Liberation Sans, and `font-glyphs` is widened to check the pair. The licence (OFL) goes beside them in `fonts/`.
+
+**To check when building:** at a UI scale that isn't a whole number (1.25, 1.5) the strokes may come out uneven, for the
+same reason. Step 1 looks at frames at 1, 1.25, 1.5 and 2 before anything depends on the font.
+
+## 4. The art
+
+- **New:** the dial's and the clock's faces and hands, the wrecking bar, the red and blue alert plates, the small tower
+  blueprint, and a street sign.
+- **Already there:** goods icons, building sprites, the bolted panel, the buttons and the blueprint grid.
+- **Hands and needles are drawn by a shader** per art pixel, as the clockwork gear is. A rotated
+  picture would leave the pixel grid.
+- The rest comes from `Tools/Art/generate_hud_art.py`, which already draws the HUD's seven pieces
+  (`art-pipeline-design.md` §9, decision 22), with a review sheet for the user before it's committed.
+
+## 5. Where it lives
+
+- **Core, `Core/UI/`:**
+  - `HudPieces`: which pieces show, and the alert's tone.
+  - `TowerCard`: the tower's or civic work's rows, fractions and sentences, from the `ClockTowerReading` that exists.
+  - `PackGlance`: which six goods, and where.
+  - `ClockReadout`: gains the factory's time and the hands' angles.
+  - `SteamGaugeUtility`: gains the needle's fraction.
+- **Nodes, `Scripts/UI/`:** `HudOverlay` is split so each piece is its own file. `BuildMenuNode` and `TutorialPanel` keep
+  their behaviour and change their drawing.
+- **Saves:** nothing. The HUD reads the world.
+
+## 6. Tests
+
+- **Core:** each readout in §5. `PackGlance` gets the most attention: the held tool's goods first, no shuffling,
+  an empty pack. Contrast (invariant 5) is checked from the colours, as `LightingRulesTests` does.
+- **A `hud` scenario** with real mouse, keys and pad: an almost empty HUD in chapter 1; the dial on the first
+  boiler; a red, a blue and a quiet strip; the tower as a line, a card and a starved card; a dimmed tile that lights up
+  when the pack or the Post can pay; the pack glance following the held tool. In each state it checks that no two
+  pieces overlap, on any layer, and that no text is cut off.
+- **Eighteen existing scenarios** read the HUD, the build menu or the guide's plate. Each step updates the ones whose
+  checks it changes: `accessibility`, `build`, `contracts`, `creative`, `docks`, `endless`, `feel`, `gamepad`,
+  `golem-sales`, `guide-ahead`, `hover`, `inventory`, `management`, `playtest-kit`, `settings`, `tick-visuals`, `title` and
+  `tutorial`.
+- **Frames looked at** for every step, at each UI scale.
+
+## 7. Build order
+
+Each step ships on its own and leaves the HUD whole.
+
+1. **The font and the plates.** The look changes and the layout doesn't.
+2. **The city's column.** The most space back, and the clearest gain in words.
+3. **The tool rack**, with pictures, dimming and the held tool's plate.
+4. **The steam dial, the clock and the alert tones.**
+5. **The pack glance and the signs.**
+
+**Not in this design:**
+- **Management's tabs**, which are the same flat black. They're the natural next pass once the font and plates exist.
+- **Larger text on the Steam Deck**, which needs screens that reflow (`open-items.md` §3). Invariant 5 raises the
+  smallest text from 11 px to 13, and invariant 11 keeps the HUD ready for it.
+- **The world's own labels**: badges, prompts and the golem hover card.
+
+## 8. Decisions (the user, 2026-12-15)
+
+1. **The font.** Jersey for titles and numbers, today's font for sentences. Jersey everywhere has more character and is
+   more tiring to read at length.
+2. **The tower before it opens.** One line, so the goal is always in sight. Showing nothing until chapter 9 is cleaner
+   but hides what the game is about.
+3. **Names on the tool rack.** Pictures, with the name on the plate above when held or hovered. Names under the
+   pictures make the bar about 28 px taller and need text under 13 px.
+4. **The pack glance.** Yes. `open-items.md` §4 left it for a playtest to answer, so it's last in the order and easy to
+   leave out.
+5. **The tick count.** On the clock's hover text. A pad has no hover, so pad players don't see it.
+6. **The art.** Script-drawn, like today's HUD pieces.
