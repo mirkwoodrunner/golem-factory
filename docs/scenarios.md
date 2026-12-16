@@ -121,7 +121,18 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   names its feeder (`StallFactsProbe.FeedersOf`, `onboarding-feedback-design.md` §17): while S
   sleeps, P's reads "Scavenger #1 brings it when its trigger fires" (captured as
   `critique-hover-feeder`); once S wakes, "brings it" without the clause.
-- `font-glyphs`: the project font covers printable Latin-1 plus → ≥ █ ░.
+- `hud` (Sandbox): the HUD as one picture (`docs/hud-design.md` §6), with the real mouse and keys. In
+  each state no plate of the HUD, the guide or the build bar is over another or off the screen, every
+  text shows whole, and text is in the HUD's fonts at their sizes (`HudCheck`). The states: a new game,
+  where a clock button lifts when pointed at and lights when picked, and every tile's card shows; the
+  guide's red note; the column at its fullest, under which every step of the guide is shown; each stage
+  of the tower and the civic works, starved; the last stage's banner; UI scales 1, 1.25, 1.5 and 2; a
+  window smaller than the layout, a 16:10 one and a very wide one; and the guide's Workbench steps in
+  the chassis rack. The longest lines are found by measuring all that the data can say. The plates' and
+  buttons' art has the colours `HudColoursTests` measures the inks on. Captures `hud-*`.
+- `font-glyphs`: the project font covers printable Latin-1 plus → ≥ █ ░, and so do the HUD's two pixel
+  fonts with it behind them (`HudStyle`). Those have plain text and the · of their own, and digits of one
+  width.
 - `perf` (Sandbox): the endgame profile (`docs/performance-report-template.md` §4). Core's
   `Diagnostics/EndgameLoad` builds 96 golems, 500 belt items and 12 boilers; seven phases of
   1,200 frames (flowing at 1× and 4×, starved, hover, unlit, world drawing hidden, and flowing at
@@ -307,7 +318,8 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   goods" in the chassis rack, naming Coke, with no goods line or notice, clear of the lever, the
   vault and every socket, and on no frame of the opening over the lever or the vault. Following the glow (real drags, the good arrow, the dial, the lever;
   each glowing card inside the vault's window, STEP 4 never under the plate) engages the smelter
-  in 9 moves, and the plate steps aside. Captures `guide-ahead`, `guide-ahead-step4`.
+  in 9 moves, and the plate steps aside. The plate holds all of its text in the rack (`HudCheck`).
+  Captures `guide-ahead`, `guide-ahead-step4`.
 - `gamepad-ui` (Sandbox): the screens by pad (`docs/steam-deck-design.md` D6), joypad events only
   throughout; so far the station's panel, the Workbench (D6.W), the Crate, the
   Pack and the Management screen. A at the station opens the panel with the ring on the row the pack pays for; A on

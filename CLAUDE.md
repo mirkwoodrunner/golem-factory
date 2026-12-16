@@ -29,7 +29,7 @@ Read the docs before making design calls, not just the code:
 - `docs/art-pipeline-design.md` -- Phase 4's how: ComfyUI workflow, sprites, user decisions (§9).
 - `docs/audio-design.md` -- Phase 5: sound slots, mix rules, placeholder sources, decisions (§9).
 - `docs/game-feel-design.md` -- Phase 6: effects, camera levels and alert pan, the tower's event (§7).
-- `docs/hud-design.md` -- the HUD as instruments: dial, clock, tower card, tool rack, pack glance (approved, step 1 next). §0, §7.
+- `docs/hud-design.md` -- the HUD as instruments: dial, clock, tower card, tool rack, pack glance (step 1 built, step 2 next). §0, §7.
 - `docs/menus-design.md` -- Phase 7: settings, accessibility, title and saves, overview, Creative. §0, §4.
 - `docs/supply-design.md` -- Phase 8: supply carts on the market street. §0: invariants.
 - `docs/contracts-design.md` -- Phase 8: city contracts (built, §12), and the tower's any-source rule (§11).
@@ -105,7 +105,7 @@ opens straight on a new game. It is the only scene.
 **Scenarios** (`Scripts/Scenarios/`) are the scene-level checks. `ScenarioRunner` is a node in the scene; `--
 --scenario <name>` runs one to a verdict, prints `[scenario <name>] PASS|FAIL …` and exits 0/1. An unknown name fails
 and lists the known ones. Current scenarios: `world`, `build`, `interact`, `golems`, `golem-motion`, `workbench`,
-`management`, `save`, `tutorial`, `playtest-kit`, `inventory`, `moods`, `hover`, `font-glyphs`, `perf`, `art`, `audio`, `feel`, `settings`, `accessibility`, `title`, `slots`, `overview`, `creative`, `supply`, `contracts`, `endless`, `dressing`, `docks`, `golem-sales`, `gamepad`, `guide-ahead`, `gamepad-ui`, `tick-visuals`; a line on
+`management`, `save`, `tutorial`, `playtest-kit`, `inventory`, `moods`, `hover`, `hud`, `font-glyphs`, `perf`, `art`, `audio`, `feel`, `settings`, `accessibility`, `title`, `slots`, `overview`, `creative`, `supply`, `contracts`, `endless`, `dressing`, `docks`, `golem-sales`, `gamepad`, `guide-ahead`, `gamepad-ui`, `tick-visuals`; a line on
 each is in `godot/Scripts/Scenarios/CLAUDE.md`, and what each checks in full is in `docs/scenarios.md`.
 
 To add a scenario, implement `IScenario` and register it in `ScenarioRunner.Scenarios`. `--demo` (alias `--spike-demo`)
@@ -165,6 +165,8 @@ above −10.
 - **Font:** `fonts/LiberationSans.ttf` (OFL; licence beside it) is the project font (`gui/theme/custom_font`). Game text
   is printable Latin-1 plus → ≥ █ ░, with · as the separator, and the `font-glyphs` scenario pins that. To use a new
   character, check that the font has it; if not, add a fallback font and widen the scenario in the same change.
+  The HUD's titles and counts are in Jersey, a pixel font with one right size, through `HudStyle` only
+  (`docs/hud-design.md` §3).
 - **A name the engine takes every frame is a `static readonly StringName`**, never a `const string`: input actions,
   groups, theme items, shader parameters. A string makes an object on each call that .NET has to finalize, and those
   made garbage collections drop frames (`docs/performance-report-endless.md`, "Spikes"). `GetNodesInGroup` makes one a

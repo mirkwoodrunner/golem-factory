@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Generates the HUD's shared chrome in godot/art/UI/Hud/ (art-pipeline-design.md section 4,
-S6): the bolted and plain panels, the four buttons, and the Workbench header's gear. They
+S6): the bolted, slim and plain panels, the four buttons, and the Workbench header's gear. They
 replaced the third-party Steampunk pack piece for piece, at the same sizes and 9-slice
 margins, so no Ugui number moved (decision 22).
+
+The HUD's own plates, bolted and slim, were redrawn for docs/hud-design.md step 1: a brass edge
+round a dark face, in the palette's own colours, so the code draws them untinted.
 
 Drawn as pixel art in the Workbench's palette rather than redrawn in ComfyUI: they are small
 and 9-sliced, where a redraw goes muddy (decisions 18-20). The code tints every piece
@@ -31,6 +34,16 @@ PANEL = (80, 44, 14, 255)
 PANEL_LIGHT = (112, 68, 28, 255)
 PANEL_DARK = (56, 30, 9, 255)
 PANEL_DEEP = (38, 20, 6, 255)
+# The HUD's plates (docs/hud-design.md section 4), in palette.json's colours: brass round the
+# darkest floor wood. The face is what the HUD's text is drawn on, so Core's HudColours.Plate is
+# the same colour and its test holds every ink's contrast against it.
+PLATE_INK = (47, 33, 28, 255)
+PLATE_FACE = (35, 23, 16, 255)
+PLATE_LIP = (54, 37, 28, 255)
+BRASS_LIGHT = (226, 194, 122, 255)
+BRASS = (196, 149, 68, 255)
+BRASS_SHADE = (150, 120, 80, 255)
+BRASS_DARK = (119, 80, 57, 255)  # the mahogany ramp: brass's own dark goes grey beside wood
 # The buttons: the pack's tan face under a pale brass rim.
 FACE = (198, 152, 102, 255)
 FACE_LIGHT = (216, 174, 126, 255)
@@ -64,9 +77,41 @@ def bevel(d: ImageDraw.ImageDraw, box, light, dark, width=1) -> None:
         d.line([(x1 - i, y0 + i), (x1 - i, y1 - i)], fill=dark)
 
 
-def _panel(bolts: bool) -> Image.Image:
-    """64x64. Bolts sit only in the corners, inside the 12x10 corner slices, so a stretched
-    edge never smears one."""
+def _plate(s: int, rivets: bool) -> Image.Image:
+    """A HUD plate: a two-pixel brass bead lit from the upper left, round a dark flat face. The ink
+    outside it stands it off any floor; the ink inside sets the face back. Rivets sit only in the
+    corners, inside the 12x10 corner slices, so a stretched edge never smears one."""
+    img = Image.new("RGBA", (s, s), PLATE_FACE)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, s - 1, s - 1], outline=PLATE_INK)
+    bevel(d, (1, 1, s - 2, s - 2), BRASS, BRASS_DARK)
+    d.rectangle([2, 2, s - 3, s - 3], outline=BRASS_SHADE)
+    d.rectangle([3, 3, s - 4, s - 4], outline=PLATE_INK)
+    # The face's far edge catches a little light.
+    d.line([(4, s - 5), (s - 5, s - 5)], fill=PLATE_LIP)
+    d.line([(s - 5, 4), (s - 5, s - 5)], fill=PLATE_LIP)
+    if rivets:
+        for cx, cy in ((8, 7), (s - 9, 7), (8, s - 8), (s - 9, s - 8)):
+            d.rectangle([cx - 1, cy - 1, cx + 1, cy + 1], fill=PLATE_INK)
+            d.rectangle([cx - 1, cy - 1, cx, cy], fill=BRASS)
+            d.point((cx - 1, cy - 1), fill=BRASS_LIGHT)
+    return img
+
+
+def make_panel_bolted() -> Image.Image:
+    """hud_panel_bolted: 64x64, 9-slice 12/10/12/10. The HUD's larger plates: the tower's panel,
+    the guide, the build bar and its card."""
+    return _plate(64, rivets=True)
+
+
+def make_panel_slim() -> Image.Image:
+    """hud_panel_slim: 24x24, 9-slice 5. A plate one line of text tall, where a rivet would sit
+    under the first letter: the gauge, the clock bar, the alerts strip, the contract's line."""
+    return _plate(24, rivets=False)
+
+
+def make_panel_plain() -> Image.Image:
+    """hud_panel_plain: 64x64, 9-slice 8. Full-screen backgrounds and side panels."""
     s = 64
     img = Image.new("RGBA", (s, s), PANEL)
     d = ImageDraw.Draw(img)
@@ -76,22 +121,7 @@ def _panel(bolts: bool) -> Image.Image:
     d.rectangle([5, 5, s - 6, s - 6], outline=PANEL_DEEP)
     d.line([(6, s - 5), (s - 5, s - 5)], fill=PANEL_LIGHT)
     d.line([(s - 5, 6), (s - 5, s - 5)], fill=PANEL_LIGHT)
-    if bolts:
-        for cx, cy in ((8, 7), (s - 9, 7), (8, s - 8), (s - 9, s - 8)):
-            d.rectangle([cx - 1, cy - 1, cx + 1, cy + 1], fill=PANEL_DEEP)
-            d.rectangle([cx - 1, cy - 1, cx, cy], fill=PANEL_LIGHT)
-            d.point((cx + 1, cy + 1), fill=OUTLINE)
     return img
-
-
-def make_panel_bolted() -> Image.Image:
-    """hud_panel_bolted: 64x64, 9-slice 12/10/12/10. Menus, cards, the alerts strip, the guide."""
-    return _panel(bolts=True)
-
-
-def make_panel_plain() -> Image.Image:
-    """hud_panel_plain: 64x64, 9-slice 8. Full-screen backgrounds and side panels."""
-    return _panel(bolts=False)
 
 
 def _button(rim, rim_light, rim_dark, stitched: bool) -> Image.Image:
@@ -180,6 +210,7 @@ def make_gear() -> Image.Image:
 
 def main() -> None:
     save(make_panel_bolted(), "hud_panel_bolted.png")
+    save(make_panel_slim(), "hud_panel_slim.png")
     save(make_panel_plain(), "hud_panel_plain.png")
     save(make_button(), "hud_button.png")
     save(make_button_active(), "hud_button_active.png")

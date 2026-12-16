@@ -1,14 +1,14 @@
 # The HUD
 
-**Status: approved 2026-12-15.** The user took every recommendation (§8). Step 1 of §7 is next. Only the
-fixes in §1 are built. The mockups are `mockup-chapter-7.png` and `mockup-tower.png` in `public/images/hud/` (kept
+**Status: approved 2026-12-15.** The user took every recommendation (§8). Step 1 of §7, the font and the plates,
+is built. Step 2 is next. The mockups are `mockup-chapter-7.png` and `mockup-tower.png` in `public/images/hud/` (kept
 locally, like the art pipeline's other images): a real game frame with the new HUD painted over it. The
 numbers on them are made up.
 
 ## The problem
 
 The Workbench looks like a brass machine. The view the player spends hours in has near-black boxes of
-plain text over it. Read off frames at 1280 x 720:
+plain text over it. Read off frames at 1280 x 720, before step 1:
 
 | Today | What's wrong |
 |---|---|
@@ -41,7 +41,8 @@ A pass that touches the HUD keeps all of these.
    badge (lightness 0.17 against 0.39), and step 4 checks the two side by side in frames.
 4. **Nothing is told by colour or picture alone.** A dial has its number, a red alert its sentence, a
    tile its name when held or hovered.
-5. **No HUD text under 13 px** at 1280 x 720, and every ink at least 4.5:1 against its plate.
+5. **No HUD text under 13 px** at 1280 x 720, and every ink at least 4.5:1 against its plate. One exception
+   until step 3: the build bar's names, at 11 px, which its pictures replace.
 6. **Nothing is cut off.** The alerts strip already fits every sentence it can write, and the
    `management` scenario measures it. Each new plate gets the same check.
 7. **Dials and hands run on the factory's clock** and stop when it pauses. Reduced motion sets them
@@ -159,42 +160,52 @@ checked against the characters the game must be able to print.
   Jersey 20 at 34. At 19 px it's clear, has some character, and is about 14% wider than today's 13 px text.
 
 **Decided (§8):** Jersey 10 at 19 px for titles, times and counts, Jersey 15 at 27 px for the stage banner, and
-Liberation Sans for every sentence. No other sizes. The 15 characters Jersey lacks (mostly fractions and superscripts) fall
-back to Liberation Sans, and `font-glyphs` is widened to check the pair. The licence (OFL) goes beside them in `fonts/`.
+Liberation Sans for every sentence. No other sizes. The 16 characters Jersey lacks (mostly fractions and superscripts) fall
+back to Liberation Sans, and `font-glyphs` checks the pair. The licence (OFL) is beside them in `fonts/`.
 
-**To check when building:** at a UI scale that isn't a whole number (1.25, 1.5) the strokes may come out uneven, for the
-same reason. Step 1 looks at frames at 1, 1.25, 1.5 and 2 before anything depends on the font.
+**As built in step 1** (`HudStyle`):
+- **At a UI scale of 1 or more**, the font is drawn once at its own size and scaled with the sprites. Every stroke survives,
+  and a text is as wide at each scale. Frames at 1, 1.25, 1.5 and 2 read well.
+- **Below 1**, in a window smaller than 1280 x 720, scaling drops strokes until "Coke" reads as "Doke". There the font is
+  smoothed.
+- **Every digit is as wide as the next**, so a countdown doesn't shuffle what follows it.
 
 ## 4. The art
 
+- **The plates (step 1):** a two-pixel brass edge around a dark wood face. `hud_panel_bolted.png` has rivets in its corners, for a
+  piece of more than one line. `hud_panel_slim.png` has none, for a single line, where a rivet would sit under the first
+  letter. The mockups' dark wooden frame nearly vanished against the dark floor, so the edge is brass.
 - **New:** the dial's and the clock's faces and hands, the wrecking bar, the red and blue alert plates, the small tower
   blueprint, and a street sign.
 - **Already there:** goods icons, building sprites, the bolted panel, the buttons and the blueprint grid.
 - **Hands and needles are drawn by a shader** per art pixel, as the clockwork gear is. A rotated
   picture would leave the pixel grid.
-- The rest comes from `Tools/Art/generate_hud_art.py`, which already draws the HUD's seven pieces
+- The rest comes from `Tools/Art/generate_hud_art.py`, which draws the HUD's pieces already
   (`art-pipeline-design.md` §9, decision 22), with a review sheet for the user before it's committed.
 
 ## 5. Where it lives
 
 - **Core, `Core/UI/`:**
+  - `HudColours` (step 1): the plates' face, the buttons and every ink, so a test can measure their contrast.
   - `HudPieces`: which pieces show, and the alert's tone.
   - `TowerCard`: the tower's or civic work's rows, fractions and sentences, from the `ClockTowerReading` that exists.
   - `PackGlance`: which six goods, and where.
   - `ClockReadout`: gains the factory's time and the hands' angles.
   - `SteamGaugeUtility`: gains the needle's fraction.
-- **Nodes, `Scripts/UI/`:** `HudOverlay` is split so each piece is its own file. `BuildMenuNode` and `TutorialPanel` keep
-  their behaviour and change their drawing.
+- **Nodes, `Scripts/UI/`:** every plate, button and title comes from `HudStyle` (step 1). `HudOverlay` is split so each piece
+  is its own file. `BuildMenuNode` and `TutorialPanel` keep their behaviour and change their drawing.
 - **Saves:** nothing. The HUD reads the world.
 
 ## 6. Tests
 
 - **Core:** each readout in §5. `PackGlance` gets the most attention: the held tool's goods first, no shuffling,
-  an empty pack. Contrast (invariant 5) is checked from the colours, as `LightingRulesTests` does.
-- **A `hud` scenario** with real mouse, keys and pad: an almost empty HUD in chapter 1; the dial on the first
-  boiler; a red, a blue and a quiet strip; the tower as a line, a card and a starved card; a dimmed tile that lights up
-  when the pack or the Post can pay; the pack glance following the held tool. In each state it checks that no two
-  pieces overlap, on any layer, and that no text is cut off.
+  an empty pack. `HudColoursTests` checks the contrast (invariant 5) from the colours.
+- **The `hud` scenario** (built in step 1, `scenarios.md`) puts the HUD in every state the game can. In each one it checks that
+  no two pieces overlap, on any layer, that no text is cut off, and that only the HUD's fonts are used, at their sizes.
+  It finds the longest lines by measuring what the data can say, so a longer name added later is checked too. The
+  later steps add their own states: an almost empty HUD in chapter 1; the dial on the first boiler; a red, a
+  blue and a quiet strip; the tower as a line, a card and a starved card; a dimmed tile that lights up when the pack
+  or the Post can pay; the pack glance following the held tool.
 - **Eighteen existing scenarios** read the HUD, the build menu or the guide's plate. Each step updates the ones whose
   checks it changes: `accessibility`, `build`, `contracts`, `creative`, `docks`, `endless`, `feel`, `gamepad`,
   `golem-sales`, `guide-ahead`, `hover`, `inventory`, `management`, `playtest-kit`, `settings`, `tick-visuals`, `title` and
@@ -205,7 +216,10 @@ same reason. Step 1 looks at frames at 1, 1.25, 1.5 and 2 before anything depend
 
 Each step ships on its own and leaves the HUD whole.
 
-1. **The font and the plates.** The look changes and the layout doesn't.
+1. **The font and the plates.** The look changes and the layout doesn't. *Built 2026-12-15.* Checking every state found
+   text that didn't fit, and only that moved. The contract's line was cut off for the longest names, so it wraps and its
+   plate grows a row. The tower panel's rows take the height of their text, because the finished tower's headline ran into
+   the line under it. The guide's plate is measured at its width in the chassis rack, where it was too short.
 2. **The city's column.** The most space back, and the clearest gain in words.
 3. **The tool rack**, with pictures, dimming and the held tool's plate.
 4. **The steam dial, the clock and the alert tones.**

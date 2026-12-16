@@ -38,24 +38,16 @@ namespace GolemFactory.Nodes
         private const float BottomGap = 10f;
         private const float CardWidth = 270f;
 
-        private static readonly Color SelectedRowColor = new Color(0.88f, 0.68f, 0.35f, 1f);
-        private static readonly Color UnselectedRowColor = new Color(0.36f, 0.32f, 0.27f, 1f);
-        private static readonly Color SelectedLabelColor = new Color(0.10f, 0.08f, 0.06f, 1f);
-        private static readonly Color UnselectedLabelColor = new Color(0.82f, 0.78f, 0.71f, 1f);
-        private static readonly Color KeyColor = new Color(0.98f, 0.80f, 0.42f, 1f);
-        private static readonly Color TitleColor = new Color(0.96f, 0.86f, 0.65f, 1f);
-        private static readonly Color DimColor = new Color(0.66f, 0.62f, 0.55f, 1f);
-        private static readonly Color AffordColor = new Color(0.98f, 0.80f, 0.42f, 1f);
-        private static readonly Color ShortColor = new Color(1f, 0.52f, 0.40f, 1f);
+        private static readonly Color LitInk = Ugui.ToGodot(HudColours.ButtonActiveText);
+        private static readonly Color TextInk = Ugui.ToGodot(HudColours.Text);
+        private static readonly Color TitleInk = Ugui.ToGodot(HudColours.Title);
+        private static readonly Color ShortInk = Ugui.ToGodot(HudColours.Alarm);
 
         private readonly List<(PlaceableBuilding prefab, Button row)> _rows = new List<(PlaceableBuilding, Button)>();
         private readonly Dictionary<Button, string> _rowKeys = new Dictionary<Button, string>();
         private Button _demolishRow;
         private BuildModeController _build;
         private World.SandboxWorld _world;
-        private StyleBoxTexture _rowStyle;
-        private StyleBoxTexture _rowActiveStyle;
-        private FontVariation _bold;
 
         private Panel _card;
         private Label _cardName;
@@ -81,21 +73,15 @@ namespace GolemFactory.Nodes
             _world = world.Sandbox;
             _build = world.Sandbox.Build;
 
-            _rowStyle = NineSlice("res://art/UI/Hud/hud_button.png", 8, 8, 8, 8);
-            _rowActiveStyle = NineSlice("res://art/UI/Hud/hud_button_active.png", 8, 8, 8, 8);
-
             int tileCount = world.Sandbox.Placeables.Count + 1;
             float width = tileCount * TileWidth + (tileCount - 1) * TileSpacing + 2 * BarPadding;
             float height = TileHeight + 2 * BarPadding;
 
-            // Unity's spriteBorder is (left, bottom, right, top).
-            var panel = new Panel { Name = "BuildMenu", Size = new Vector2(width, height) };
-            panel.AddThemeStyleboxOverride("panel", NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10));
-            panel.SelfModulate = new Color(1f, 1f, 1f, 0.96f);
+            Panel panel = HudStyle.Plate("BuildMenu");
+            panel.Size = new Vector2(width, height);
+            panel.MouseFilter = Control.MouseFilterEnum.Stop; // a click between two tiles isn't one on the floor
             AddChild(panel);
             Panel = panel;
-            // The project font (gui/theme/custom_font), emboldened: Unity's FontStyles.Bold.
-            _bold = new FontVariation { BaseFont = panel.GetThemeFont("font", "Label"), VariationEmbolden = 0.8f };
 
             var list = new HBoxContainer
             {
@@ -314,18 +300,9 @@ namespace GolemFactory.Nodes
             // The captions are CHILDREN, as in Unity (an Image row with a TMP child): the row's
             // brightness tint is SelfModulate, which would darken the button's own text too and
             // leave dark-brown words on a dark-brown plate.
-            var keyLabel = new Label
-            {
-                Name = "Key",
-                Text = hotkey,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Top,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                Position = new Vector2(6f, 2f),
-                Size = new Vector2(16f, 14f),
-            };
-            keyLabel.AddThemeFontOverride("font", _bold);
-            keyLabel.AddThemeFontSizeOverride("font_size", 11);
+            Label keyLabel = HudStyle.Title("Key", hotkey, TitleInk);
+            keyLabel.Position = new Vector2(6f, -2f);
+            keyLabel.Size = new Vector2(20f, 22f);
             row.AddChild(keyLabel);
             _keyLabels[row] = (keyLabel, hotkey);
 
@@ -341,8 +318,8 @@ namespace GolemFactory.Nodes
             label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             label.OffsetLeft = 4f;
             label.OffsetRight = -4f;
-            label.OffsetTop = 9f;
-            label.OffsetBottom = -2f;
+            label.OffsetTop = 11f; // under the key: "Hand-Crank" starts right below the 7
+            label.OffsetBottom = 0f;
             label.AddThemeConstantOverride("line_spacing", -3);
             label.AddThemeFontSizeOverride("font_size", 11);
             row.AddChild(label);
@@ -358,6 +335,9 @@ namespace GolemFactory.Nodes
         // when its state changes.
         private readonly Dictionary<Button, (bool active, bool hovered)> _drawnAs = new Dictionary<Button, (bool, bool)>();
 
+        /// <summary>Whether a tile is drawn as the tool in hand, for a scenario.</summary>
+        public bool IsLit(Button row) => _drawnAs.TryGetValue(row, out (bool active, bool hovered) drawn) && drawn.active;
+
         private void Highlight(Button row, bool active)
         {
             (bool, bool) look = (active, row == _hovered);
@@ -366,20 +346,15 @@ namespace GolemFactory.Nodes
                 return;
             }
             _drawnAs[row] = look;
-            StyleBoxTexture style = active ? _rowActiveStyle : _rowStyle;
-            foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "focus" })
-            {
-                row.AddThemeStyleboxOverride(state, style);
-            }
             // The two plates are near-identical brass, so brightness carries "which tool".
             // A hovered row lifts a little, so the card beside it is visibly ITS card.
-            row.SelfModulate = active ? SelectedRowColor : row == _hovered ? UnselectedRowColor.Lightened(0.25f) : UnselectedRowColor;
+            HudStyle.Face(row, lit: active, pointedAt: row == _hovered);
             Label label = row.GetNode<Label>("Label");
-            label.AddThemeColorOverride("font_color", active ? SelectedLabelColor : UnselectedLabelColor);
-            row.GetNode<Label>("Key").AddThemeColorOverride("font_color", active ? SelectedLabelColor : KeyColor);
+            label.AddThemeColorOverride("font_color", active ? LitInk : TextInk);
+            row.GetNode<Label>("Key").AddThemeColorOverride("font_color", active ? LitInk : TitleInk);
             if (active)
             {
-                label.AddThemeFontOverride("font", _bold);
+                label.AddThemeFontOverride("font", Ugui.Bold);
             }
             else
             {
@@ -391,9 +366,8 @@ namespace GolemFactory.Nodes
 
         private void BuildHoverCard()
         {
-            _card = new Panel { Name = "HoverCard", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
-            _card.AddThemeStyleboxOverride("panel", NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10));
-            _card.SelfModulate = new Color(1f, 1f, 1f, 0.97f);
+            _card = HudStyle.Plate("HoverCard");
+            _card.Visible = false;
             // On a layer of its own above every other one: the guide's arrow and plate (40) and
             // the golem hover card (42) covered it (the user, 2026-11-01:
             // "the quick tip should take priority"). The bar stays on its own low layer.
@@ -404,27 +378,24 @@ namespace GolemFactory.Nodes
             var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
             _cardColumn = column;
             column.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            column.OffsetLeft = 12f;
-            column.OffsetRight = -12f;
+            column.OffsetLeft = HudStyle.Inset;
+            column.OffsetRight = -HudStyle.Inset;
             column.OffsetTop = 8f;
             column.OffsetBottom = -8f;
             column.AddThemeConstantOverride("separation", 2);
             _card.AddChild(column);
 
-            _cardName = new Label { Name = "Name", MouseFilter = Control.MouseFilterEnum.Ignore };
-            _cardName.AddThemeFontOverride("font", _bold);
-            _cardName.AddThemeFontSizeOverride("font_size", 14);
-            _cardName.AddThemeColorOverride("font_color", TitleColor);
+            _cardName = HudStyle.Title("Name", "", TitleInk);
             _cardText = new Label { Name = "Text", MouseFilter = Control.MouseFilterEnum.Ignore, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-            _cardText.AddThemeFontSizeOverride("font_size", 12);
-            _cardText.AddThemeColorOverride("font_color", UnselectedLabelColor);
+            _cardText.AddThemeFontSizeOverride("font_size", HudStyle.SentenceSize);
+            _cardText.AddThemeColorOverride("font_color", TextInk);
             _cardCost = new Label { Name = "Cost", MouseFilter = Control.MouseFilterEnum.Ignore, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-            _cardCost.AddThemeFontOverride("font", _bold);
-            _cardCost.AddThemeFontSizeOverride("font_size", 12);
+            _cardCost.AddThemeFontOverride("font", Ugui.Bold);
+            _cardCost.AddThemeFontSizeOverride("font_size", HudStyle.SentenceSize);
             // Wrapped labels measure against a width they do not yet have when the card is first
             // laid out; with none they wrap every word and report a card taller than the screen.
-            _cardText.CustomMinimumSize = new Vector2(CardWidth - 24f, 0f);
-            _cardCost.CustomMinimumSize = new Vector2(CardWidth - 24f, 0f);
+            _cardText.CustomMinimumSize = new Vector2(CardWidth - 2f * HudStyle.Inset, 0f);
+            _cardCost.CustomMinimumSize = new Vector2(CardWidth - 2f * HudStyle.Inset, 0f);
             column.AddChild(_cardName);
             column.AddChild(_cardText);
             column.AddChild(_cardCost);
@@ -448,7 +419,7 @@ namespace GolemFactory.Nodes
                 _cardName.Text = $"{BuildMenuLabels.DemolishName}   [{key}]";
                 _cardText.Text = BuildMenuLabels.DemolishDescription;
                 _cardCost.Text = "Full refund";
-                _cardCost.AddThemeColorOverride("font_color", AffordColor);
+                _cardCost.AddThemeColorOverride("font_color", TitleInk);
             }
             else
             {
@@ -469,7 +440,7 @@ namespace GolemFactory.Nodes
                 _cardName.Text = $"{BuildMenuLabels.NameFor(entry.Key)}   [{key}]";
                 _cardText.Text = BuildMenuLabels.DescriptionFor(entry.Key);
                 _cardCost.Text = BuildMenuLabels.CostLine(entry.Prefab.Cost, _world.Wallet, out bool affordable);
-                _cardCost.AddThemeColorOverride("font_color", affordable ? AffordColor : ShortColor);
+                _cardCost.AddThemeColorOverride("font_color", affordable ? TitleInk : ShortInk);
             }
 
             // Above the hovered tile, centred on it, kept on screen.
@@ -482,15 +453,5 @@ namespace GolemFactory.Nodes
             _card.Position = new Vector2(x, Panel.Position.Y - 6f - _card.Size.Y);
             _card.Visible = true;
         }
-
-        private static StyleBoxTexture NineSlice(string path, int left, int bottom, int right, int top) =>
-            new StyleBoxTexture
-            {
-                Texture = GD.Load<Texture2D>(path),
-                TextureMarginLeft = left,
-                TextureMarginBottom = bottom,
-                TextureMarginRight = right,
-                TextureMarginTop = top,
-            };
     }
 }

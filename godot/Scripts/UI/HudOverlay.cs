@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 using GolemFactory.ClockTower;
 using GolemFactory.Simulation;
@@ -17,15 +18,18 @@ namespace GolemFactory.Nodes
     ///   <item>top-right, the Clock Tower panel (stage, demand table, starved alert).</item>
     /// </list>
     /// All of it hides while a full screen is open, as Unity's hideWhileOpen chrome did. Every
-    /// line of text is a Core readout's; this node only places and colours it.
+    /// line of text is a Core readout's; this node only places it, in <see cref="HudStyle"/>'s
+    /// plates and fonts.
     /// </summary>
     public partial class HudOverlay : CanvasLayer
     {
-        private static readonly Color Amber = new Color(0.85f, 0.66f, 0.32f, 1f);
-        private static readonly Color Coral = new Color(1f, 0.52f, 0.40f, 1f);
-        private static readonly Color Dim = new Color(0.55f, 0.52f, 0.47f, 1f);
-        private static readonly Color Win = new Color(0.62f, 0.86f, 0.55f, 1f);
-        private static readonly Color Plate = new Color(0.09f, 0.08f, 0.07f, 0.94f);
+        private static readonly Color TitleInk = Ugui.ToGodot(HudColours.Title);
+        private static readonly Color TextInk = Ugui.ToGodot(HudColours.Text);
+        private static readonly Color QuietInk = Ugui.ToGodot(HudColours.Quiet);
+        private static readonly Color AlarmInk = Ugui.ToGodot(HudColours.Alarm);
+        private static readonly Color DoneInk = Ugui.ToGodot(HudColours.Done);
+        private static readonly Color PausedInk = Ugui.ToGodot(HudColours.Paused);
+        private static readonly Color LitInk = Ugui.ToGodot(HudColours.ButtonActiveText);
 
         // SimulationControlBar was authored against a 1920x1080 reference; at the 1280x720
         // window everything in it is two thirds of its authored size.
@@ -40,11 +44,13 @@ namespace GolemFactory.Nodes
         private Label _alerts;
         private Label _gauge;
         private Label _headline;
+        private Label _sentence;
         private Label _demand;
         private Label _starved;
         private Label _tick;
         private Label _state;
         private Button _playPause;
+        private Label _playPauseText;
         private ColorRect _clockGear;
         private const float ClockGearSize = 26f;
 
@@ -67,15 +73,13 @@ namespace GolemFactory.Nodes
         // panel, and holds every sentence StallDiagnostics writes ("management" measures them).
         private const float AlertsMinWidth = 340f;
         private const float AlertsMaxWidth = 600f;
-        private const float AlertsPadding = 12f;
-        private const int AlertsFontSize = 13;
 
         /// <summary>Whether <paramref name="sentence"/> shows whole on the strip at its widest; for a scenario.</summary>
         public bool AlertFits(string sentence) => AlertsWidthFor(sentence) <= AlertsMaxWidth;
 
         private float AlertsWidthFor(string sentence) =>
-            Mathf.Ceil(_alerts.GetThemeFont("font").GetStringSize(sentence, HorizontalAlignment.Left, -1f, AlertsFontSize).X)
-            + 2f * AlertsPadding;
+            Mathf.Ceil(_alerts.GetThemeFont("font").GetStringSize(sentence, HorizontalAlignment.Left, -1f, HudStyle.SentenceSize).X)
+            + 2f * HudStyle.Inset;
 
         private void ShowAlert(string sentence)
         {
@@ -119,12 +123,15 @@ namespace GolemFactory.Nodes
         private Label _contractText;
         private Control _order;
         private Label _orderText;
-        private float _orderTop;
         private Control _region;
         private Label _regionText;
 
         /// <summary>The top-right column's plates, top to bottom, shown or not; for scenarios.</summary>
         public Control[] Column => new[] { _tower, _contract, _order };
+
+        /// <summary>Every plate of the HUD, shown or not: a scenario checks none is over another.</summary>
+        public IEnumerable<Control> Pieces =>
+            new[] { _gauge.GetParent<Control>(), ControlBar, AlertsStrip, _region, _banner, _tower, _contract, _order };
 
         /// <summary>
         /// How far down the guide's plate docks: under the last of the column's plates that shows.
@@ -145,8 +152,8 @@ namespace GolemFactory.Nodes
         /// <summary>The tower panel's lines under the headline, as drawn, for scenarios.</summary>
         public string TowerDetail => _demand?.Text ?? "";
 
-        /// <summary>The tower panel's headline as drawn, for scenarios.</summary>
-        public string TowerHeadline => _headline?.Text ?? "";
+        /// <summary>The tower panel's headline as drawn, a title or a sentence, for scenarios.</summary>
+        public string TowerHeadline => _headline == null ? "" : _headline.Visible ? _headline.Text : _sentence.Text;
 
         public override void _Ready()
         {
@@ -157,10 +164,9 @@ namespace GolemFactory.Nodes
 
             // Alerts strip, under the clock bar, where there is room on both sides for a long
             // sentence: beside the steam gauge it was cut off before the cause.
-            Panel strip = Ugui.Place(Ugui.Image("AlertsStrip", Ugui.NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10), new Color(0f, 0f, 0f, 0.55f)),
-                0.5f, 1f, 0.5f, 1f, 0f, -46f, AlertsMinWidth, 26f, 0.5f, 1f);
+            Panel strip = Ugui.Place(HudStyle.SlimPlate("AlertsStrip"), 0.5f, 1f, 0.5f, 1f, 0f, -46f, AlertsMinWidth, 26f, 0.5f, 1f);
             _root.AddChild(strip);
-            _alerts = Ugui.Fill(Ugui.Text("Text", "All golems running.", AlertsFontSize, Colors.White, align: 2));
+            _alerts = Ugui.Fill(Ugui.Text("Text", "All golems running.", HudStyle.SentenceSize, TextInk, align: 2));
             strip.AddChild(_alerts);
             // A click glides the camera to the next stopped golem (docs/game-feel-design.md §2).
             strip.MouseFilter = Control.MouseFilterEnum.Stop;
@@ -175,14 +181,12 @@ namespace GolemFactory.Nodes
             AlertsStrip = strip;
 
             // The Clock Tower's stage banner, while its event plays (§3).
-            _banner = Ugui.Place(Ugui.Image("TowerBanner", Ugui.NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10), new Color(0.16f, 0.11f, 0.07f, 0.92f)),
-                0.5f, 0.5f, 0.5f, 0.5f, 0f, 200f, 520f, 64f, 0.5f, 0.5f);
-            _banner.MouseFilter = Control.MouseFilterEnum.Ignore;
-            _bannerText = Ugui.Fill(Ugui.Text("Text", "", 22, Amber, align: 2, bold: true));
+            _banner = Ugui.Place(HudStyle.Plate("TowerBanner"), 0.5f, 0.5f, 0.5f, 0.5f, 0f, 200f, 520f, 64f, 0.5f, 0.5f);
+            _bannerText = Ugui.Fill(HudStyle.Banner("BannerText", TitleInk));
             _banner.AddChild(_bannerText);
             // The last stage's banner is the game's end screen: under it, where the game goes on
             // (docs/endless-design.md §3).
-            _bannerSub = Ugui.Fill(Ugui.Text("Next", GolemFactory.Contracts.ContractText.EndlessInvitation, 13, ManagementScreen.ItemNameInk, align: 2));
+            _bannerSub = Ugui.Fill(Ugui.Text("Next", GolemFactory.Contracts.ContractText.EndlessInvitation, HudStyle.SentenceSize, TextInk, align: 2));
             _bannerSub.OffsetTop = 38f;
             _bannerSub.OffsetBottom = -4f;
             _bannerSub.Visible = false;
@@ -191,61 +195,99 @@ namespace GolemFactory.Nodes
             _root.AddChild(_banner);
 
             // Steam gauge.
-            ColorRect gauge = Ugui.Place(Ugui.Rect("SteamGauge", Plate), 0f, 1f, 0f, 1f, 12f, -10f, 400f, 34f, 0f, 1f);
+            Panel gauge = Ugui.Place(HudStyle.SlimPlate("SteamGauge"), 0f, 1f, 0f, 1f, 12f, -10f, 400f, 34f, 0f, 1f);
             _root.AddChild(gauge);
-            _gauge = Ugui.Place(Ugui.Text("GaugeText", "", 16, Amber), 0f, 0f, 1f, 1f, 0f, 0f, -16f, -8f);
-            gauge.AddChild(_gauge);
+            _gauge = OnSlimPlate(gauge, HudStyle.Title("GaugeText", "", TitleInk));
 
             // Clock Tower panel.
-            _tower = Ugui.Place(Ugui.Rect("ClockTowerPanel", Plate), 1f, 1f, 1f, 1f, -12f, -10f, 320f, 148f, 1f, 1f);
+            _tower = Ugui.Place(HudStyle.Plate("ClockTowerPanel"), 1f, 1f, 1f, 1f, -12f, -10f, 320f, 148f, 1f, 1f);
             _root.AddChild(_tower);
-            _headline = TopLeft(Ugui.Place(Ugui.Text("Headline", "", 17, Amber), 0f, 0.8f, 1f, 0.98f, 0f, 0f, -16f, 0f));
-            _demand = TopLeft(Ugui.Place(Ugui.Text("DemandTable", "", 14, Amber), 0f, 0.26f, 1f, 0.78f, 0f, 0f, -16f, 0f));
-            _starved = TopLeft(Ugui.Place(Ugui.Text("Alert", "", 14, Coral), 0f, 0.02f, 1f, 0.24f, 0f, 0f, -16f, 0f));
-            _tower.AddChild(_headline);
-            _tower.AddChild(_demand);
-            _tower.AddChild(_starved);
+            // One under another, each as tall as its lines: at fixed heights, the finished tower's
+            // two-line headline ran into the sentence under it.
+            var rows = Ugui.Fill(new VBoxContainer { Name = "Rows", MouseFilter = Control.MouseFilterEnum.Ignore });
+            rows.OffsetLeft = HudStyle.Inset;
+            rows.OffsetRight = -HudStyle.Inset;
+            rows.OffsetTop = 8f;
+            rows.OffsetBottom = -8f;
+            rows.AddThemeConstantOverride("separation", 4);
+            _tower.AddChild(rows);
+            _headline = HudStyle.Title("Headline", "", TitleInk);
+            _sentence = Wrapped(Ugui.Text("Sentence", "", HudStyle.SentenceSize, TextInk));
+            _demand = Wrapped(Ugui.Text("DemandTable", "", HudStyle.SentenceSize, TextInk));
+            _starved = Wrapped(Ugui.Text("Alert", "", HudStyle.SentenceSize, AlarmInk));
+            rows.AddChild(_headline);
+            rows.AddChild(_sentence);
+            rows.AddChild(_demand);
+            rows.AddChild(_starved);
 
             // The contract under it (docs/contracts-design.md §5), shown while one is up. Plain
             // ink: a contract is never an alarm.
-            _contract = Ugui.Place(Ugui.Rect("ContractLine", Plate), 1f, 1f, 1f, 1f, -12f, -164f, 320f, 26f, 1f, 1f);
+            _contract = Ugui.Place(HudStyle.SlimPlate("ContractLine"), 1f, 1f, 1f, 1f, -12f, -164f, 320f, LineHeight, 1f, 1f);
             _root.AddChild(_contract);
-            _contractText = Ugui.Place(Ugui.Text("ContractText", "", 13, ManagementScreen.ItemNameInk), 0f, 0f, 1f, 1f, 0f, 0f, -16f, -4f);
-            _contractText.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            _contract.AddChild(_contractText);
+            _contractText = OnSlimPlate(_contract, Wrapped(Ugui.Text("ContractText", "", HudStyle.SentenceSize, TextInk)));
 
             // The golem order's line, under the contract's; in its place when there is none.
-            _order = Ugui.Place(Ugui.Rect("OrderLine", Plate), 1f, 1f, 1f, 1f, -12f, -194f, 320f, 26f, 1f, 1f);
+            _order = Ugui.Place(HudStyle.SlimPlate("OrderLine"), 1f, 1f, 1f, 1f, -12f, -194f, 320f, LineHeight, 1f, 1f);
             _root.AddChild(_order);
-            _orderTop = _order.OffsetTop;
-            _orderText = Ugui.Place(Ugui.Text("OrderText", "", 13, ManagementScreen.ItemNameInk), 0f, 0f, 1f, 1f, 0f, 0f, -16f, -4f);
-            _orderText.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            _order.AddChild(_orderText);
+            _orderText = OnSlimPlate(_order, Wrapped(Ugui.Text("OrderText", "", HudStyle.SentenceSize, TextInk)));
 
             // The region's name while the player stands in the Docks (docs/region-design.md §5),
             // top centre under the alerts strip, clear of the right-hand panels.
-            _region = Ugui.Place(Ugui.Rect("RegionPlate", Plate), 0.5f, 1f, 0.5f, 1f, 0f, -80f, 380f, 28f, 0.5f, 1f);
+            _region = Ugui.Place(HudStyle.SlimPlate("RegionPlate"), 0.5f, 1f, 0.5f, 1f, 0f, -80f, 380f, 28f, 0.5f, 1f);
             _root.AddChild(_region);
-            _regionText = Ugui.Place(Ugui.Text("RegionText", "", 15, Amber), 0f, 0f, 1f, 1f, 0f, 0f, 0f, 0f);
-            _regionText.HorizontalAlignment = HorizontalAlignment.Center;
-            _region.AddChild(_regionText);
+            _regionText = OnSlimPlate(_region, HudStyle.Title("RegionText", "", TitleInk, align: 2));
             _region.Visible = false;
 
             BuildControlBar();
         }
 
-        private static Label TopLeft(Label label)
+        private static Label OnSlimPlate(Control plate, Label label)
         {
-            label.VerticalAlignment = VerticalAlignment.Top;
+            Ugui.Fill(label);
+            label.OffsetLeft = HudStyle.Inset;
+            label.OffsetRight = -HudStyle.Inset;
+            plate.AddChild(label);
+            return label;
+        }
+
+        private static Label Wrapped(Label label)
+        {
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             label.ClipText = false;
             label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
             return label;
         }
 
+        // A line's plate in the column, and the gaps under the tower's panel and between lines.
+        private const float LineHeight = 26f;
+        private const float ColumnGap = 6f;
+        private const float LineGap = 4f;
+
+        /// <summary>
+        /// Shows <paramref name="sentence"/> on one of the column's lines, <paramref name="top"/>
+        /// down, and grows its plate a row if it needs one: "Lamplighters' Guild has work at the
+        /// City Office" used to end in an ellipsis. Returns where the next plate starts.
+        /// </summary>
+        private static float ShowLine(Control plate, Label label, string sentence, float top)
+        {
+            plate.Visible = sentence.Length > 0;
+            if (!plate.Visible)
+            {
+                return top;
+            }
+            if (label.Text != sentence)
+            {
+                label.Text = sentence;
+            }
+            int more = Mathf.Max(0, label.GetLineCount() - 1);
+            plate.OffsetTop = top;
+            plate.OffsetBottom = top + LineHeight + more * (label.GetLineHeight() + label.GetThemeConstant("line_spacing"));
+            return plate.OffsetBottom + LineGap;
+        }
+
         private void BuildControlBar()
         {
-            ColorRect bar = Ugui.Place(Ugui.Rect("SimControlBar", new Color(0.16f, 0.11f, 0.07f, 0.96f)),
+            Panel bar = Ugui.Place(HudStyle.SlimPlate("SimControlBar"),
                 // Top centre (G10): the bottom edge belongs to the build bar since it went
                 // horizontal. Its width is set below, from what it holds.
                 0.5f, 1f, 0.5f, 1f, 0f, -BarTop, 0f, BarHeight, 0.5f, 1f);
@@ -262,15 +304,16 @@ namespace GolemFactory.Nodes
             bar.AddChild(row);
 
             _tick = BarLabel("TickLabel", 150f); // room for "TICK 1,234,567"
-            _state = BarLabel("StateLabel", 130f);
+            _state = BarLabel("StateLabel", 106f);
             row.AddChild(_tick);
             row.AddChild(_state);
             _playPause = BarButton("PlayPause", 96f, "PAUSE");
+            _playPauseText = _playPause.GetNode<Label>("Label");
             _playPause.Pressed += TogglePlayPause;
             row.AddChild(_playPause);
             for (int i = 0; i < _speeds.Length; i++)
             {
-                Button speed = BarButton("Speed" + i, 48f, ClockReadout.FormatSpeed(ClockReadout.SpeedPresets[i]));
+                Button speed = BarButton("Speed" + i, 54f, ClockReadout.FormatSpeed(ClockReadout.SpeedPresets[i]));
                 int captured = i;
                 speed.Pressed += () => _world.Clock.Speed = ClockReadout.SpeedPresets[captured];
                 _speeds[i] = speed;
@@ -290,7 +333,7 @@ namespace GolemFactory.Nodes
 
         private static Label BarLabel(string name, float width)
         {
-            Label label = Ugui.Text(name, "", (int)(20 * BarScale), new Color(0.93f, 0.86f, 0.72f), align: 2);
+            Label label = HudStyle.Title(name, "", TitleInk, align: 2);
             label.CustomMinimumSize = new Vector2(width * BarScale, 32f * BarScale);
             label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             return label;
@@ -305,14 +348,35 @@ namespace GolemFactory.Nodes
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 FocusMode = Control.FocusModeEnum.None,
             };
-            var face = new StyleBoxFlat { BgColor = Colors.White };
-            foreach (string state in new[] { "normal", "hover", "pressed", "focus" })
-            {
-                button.AddThemeStyleboxOverride(state, face);
-            }
-            button.SelfModulate = new Color(0.38f, 0.28f, 0.19f);
-            button.AddChild(Ugui.Fill(Ugui.Text("Label", text, (int)(18 * BarScale), new Color(0.97f, 0.92f, 0.82f), align: 2, bold: true)));
+            HudStyle.Face(button, lit: false, pointedAt: false);
+            button.AddChild(Ugui.Fill(HudStyle.Title("Label", text, TextInk, align: 2)));
             return button;
+        }
+
+        // How each of the bar's buttons was last drawn, to restyle one only when that changes.
+        private readonly Dictionary<Button, (bool lit, bool pointedAt)> _drawnAs = new Dictionary<Button, (bool, bool)>();
+
+        private void ShowButton(Button button, bool lit, Control pointedAt)
+        {
+            (bool, bool) look = (lit, button == pointedAt);
+            if (_drawnAs.TryGetValue(button, out (bool, bool) drawn) && drawn == look)
+            {
+                return;
+            }
+            _drawnAs[button] = look;
+            HudStyle.Face(button, lit, button == pointedAt);
+            button.GetNode<Label>("Label").AddThemeColorOverride("font_color", lit ? LitInk : TextInk);
+        }
+
+        private static readonly StringName FontColor = "font_color";
+
+        private static void SetInk(Label label, Color ink)
+        {
+            // An override lays the label out again even when it's the colour it has.
+            if (label.GetThemeColor(FontColor) != ink)
+            {
+                label.AddThemeColorOverride(FontColor, ink);
+            }
         }
 
         /// <summary>
@@ -362,13 +426,16 @@ namespace GolemFactory.Nodes
             _tick.Text = "TICK " + ClockReadout.FormatTick(clock.CurrentTick);
             bool paused = clock.State == ClockState.Paused;
             _state.Text = ClockReadout.Describe(clock.State, clock.TicksPerSecond, clock.Speed);
-            _state.AddThemeColorOverride("font_color", paused ? new Color(1f, 0.78f, 0.35f) : new Color(0.82f, 0.86f, 0.78f));
-            _playPause.GetNode<Label>("Label").Text = paused ? "PLAY" : "PAUSE";
+            SetInk(_state, paused ? PausedInk : QuietInk);
+            _playPauseText.Text = paused ? "PLAY" : "PAUSE";
+            // Asked of the viewport, as the build bar does: a headless run never sends enter and exit.
+            Control pointedAt = GetViewport().GuiGetHoveredControl();
+            ShowButton(_playPause, lit: false, pointedAt);
             _clockGear.SelfModulate = paused ? ClockGearPaused : Colors.White;
             int active = ClockReadout.IndexOfSpeed(clock.Speed);
             for (int i = 0; i < _speeds.Length; i++)
             {
-                _speeds[i].SelfModulate = i == active ? new Color(0.95f, 0.62f, 0.20f) : new Color(0.38f, 0.28f, 0.19f);
+                ShowButton(_speeds[i], lit: i == active, pointedAt);
             }
 
             ShowAlert(_world.Sandbox.Alerts?.Text ?? "");
@@ -394,19 +461,11 @@ namespace GolemFactory.Nodes
             SteamGaugeReading reading = SteamGaugeUtility.Compute(steam.TotalCokeStock, steam.LastEvaluatedWorkingCount, steam.TotalPeakCokeStock);
             // Labelled: "0 Coke - 0/min - idle" alone did not say it was the boilers' fuel (G10).
             _gauge.Text = "Boiler fuel  " + SteamGaugeUtility.Format(reading);
-            _gauge.AddThemeColorOverride("font_color", reading.IsLow ? Coral : reading.HasCountdown ? Amber : Dim);
+            SetInk(_gauge, reading.IsLow ? AlarmInk : reading.HasCountdown ? TitleInk : QuietInk);
 
-            string contract = GolemFactory.Contracts.ContractText.HudLine(_world.Sandbox.Contracts);
-            _contractText.Text = contract;
-            _contract.Visible = contract.Length > 0;
-
-            string order = GolemFactory.Contracts.GolemOrderText.HudLine(_world.Sandbox.GolemOrders);
-            _orderText.Text = order;
-            _order.Visible = order.Length > 0;
-            float shift = _contract.Visible ? 0f : -30f;
-            float height = _order.OffsetBottom - _order.OffsetTop;
-            _order.OffsetTop = _orderTop + shift;
-            _order.OffsetBottom = _order.OffsetTop + height;
+            float next = ShowLine(_contract, _contractText,
+                GolemFactory.Contracts.ContractText.HudLine(_world.Sandbox.Contracts), _tower.OffsetBottom + ColumnGap);
+            ShowLine(_order, _orderText, GolemFactory.Contracts.GolemOrderText.HudLine(_world.Sandbox.GolemOrders), next);
 
             string region = GolemFactory.World.Docks.RegionName(_world.Sandbox.Interactor.PlayerCell, _world.Sandbox.Bounds.DocksNorth);
             _regionText.Text = region;
@@ -416,9 +475,7 @@ namespace GolemFactory.Nodes
             {
                 // A Creative world has no tower to build toward (docs/menus-design.md §9): the
                 // panel says what kind of world this is instead.
-                _headline.Text = CreativeHeadline;
-                _demand.Text = CreativeNote;
-                _starved.Text = "";
+                ShowTower(CreativeHeadline, "", CreativeNote, "");
                 return;
             }
             ClockTowerReading tower = _world.Sandbox.ClockTower.Site.BuildReading();
@@ -428,18 +485,37 @@ namespace GolemFactory.Nodes
             if (tower.IsComplete && civic != null && civic.IsOpen)
             {
                 ClockTowerReading work = civic.Site.BuildReading();
-                _headline.Text = Civic.CivicText.Headline(civic, work);
-                _headline.AddThemeColorOverride("font_color", Amber);
-                _demand.Text = ClockTowerReadout.FormatDemandTable(work);
-                _starved.Text = Civic.CivicText.Starved(civic, work);
+                ShowTower(Civic.CivicText.Headline(civic, work), "", ClockTowerReadout.FormatDemandTable(work), Civic.CivicText.Starved(civic, work));
                 return;
             }
-            _headline.Text = ClockTowerReadout.FormatHeadline(tower);
-            _headline.AddThemeColorOverride("font_color", tower.IsComplete ? Win : tower.HasActiveStage ? Amber : Dim);
-            _demand.Text = tower.IsComplete
-                ? GolemFactory.Contracts.ContractText.EndlessInvitation
-                : ClockTowerReadout.FormatDemandTable(tower);
-            _starved.Text = ClockTowerReadout.FormatStarvedAlert(tower);
+            string headline = ClockTowerReadout.FormatHeadline(tower);
+            SetInk(_sentence, tower.IsComplete ? DoneInk : TextInk);
+            ShowTower(
+                tower.HasActiveStage ? headline : "",
+                tower.HasActiveStage ? "" : headline,
+                tower.IsComplete ? GolemFactory.Contracts.ContractText.EndlessInvitation : ClockTowerReadout.FormatDemandTable(tower),
+                ClockTowerReadout.FormatStarvedAlert(tower));
+        }
+
+        /// <summary>
+        /// The tower's panel, top to bottom: what is being built, as a title, or a sentence when
+        /// nothing is; what it needs; and the alarm. A row with nothing to say takes no room.
+        /// </summary>
+        private void ShowTower(string title, string sentence, string needs, string alarm)
+        {
+            ShowRow(_headline, title);
+            ShowRow(_sentence, sentence);
+            ShowRow(_demand, needs);
+            ShowRow(_starved, alarm);
+        }
+
+        private static void ShowRow(Label row, string text)
+        {
+            row.Visible = text.Length > 0;
+            if (row.Text != text)
+            {
+                row.Text = text;
+            }
         }
     }
 }

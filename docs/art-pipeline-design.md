@@ -527,6 +527,11 @@ no lettering (invariant 12); the code draws "Close", "Save" and the rest in the 
   (`docs/history/unity-implementation-plan.md`) and the Phase 1 design docs that mention the
   pack keep their wording; they record what was true then.
 
+**The HUD's own plates were redrawn on 2026-12-15** (`hud-design.md` §4), by the same script:
+`hud_panel_bolted.png` is a brass edge around a dark wood face, in the palette's colours and drawn
+untinted, and `hud_panel_slim.png` (24 × 24, 9-slice 5) is the same without rivets, for one line of text.
+`HudStyle` is the only reader of both. The table and the next paragraph record S6 as it landed.
+
 **Pack swap done (decision 22).** `Tools/Art/generate_hud_art.py` draws the seven as pixel art
 in the Workbench's palette, each in the pack piece's tone range so the code's tints land as
 before: dark-brown plates with a bevel and an inset groove (the bolted one's bolts only in its

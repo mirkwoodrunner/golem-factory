@@ -1,0 +1,90 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using GolemFactory.Compat;
+using GolemFactory.UI;
+
+namespace GolemFactory.Tests.EditMode
+{
+    /// <summary>
+    /// docs/hud-design.md invariants 3 and 5: the HUD's text can be read, and its plates and
+    /// buttons leave the reserved colours to the alarms.
+    /// </summary>
+    public class HudColoursTests
+    {
+        private const float Readable = 4.5f;
+
+        // What isn't written on a plate. Any other colour on HudColours is an ink, so one added
+        // later is checked without being named here.
+        private static readonly string[] NotInks =
+        {
+            nameof(HudColours.Plate), nameof(HudColours.ButtonFace), nameof(HudColours.Button),
+            nameof(HudColours.ButtonHover), nameof(HudColours.ButtonActive), nameof(HudColours.ButtonActiveText),
+        };
+
+        private static IEnumerable<(string name, Color colour)> Inks() =>
+            typeof(HudColours).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(Color) && !NotInks.Contains(f.Name))
+                .Select(f => (f.Name, (Color)f.GetValue(null)));
+
+        private static Color Tinted(Color tint) =>
+            new Color(HudColours.ButtonFace.r * tint.r, HudColours.ButtonFace.g * tint.g, HudColours.ButtonFace.b * tint.b);
+
+        [Test]
+        public void EveryInk_ReadsOnAPlate_WhateverIsBehindIt()
+        {
+            // White is brighter than anything in the world, so it's the worst a plate can sit on.
+            Color plate = Contrast.Over(HudColours.Plate, Color.white, HudColours.PlateAlpha);
+
+            Assert.That(Inks().Count(), Is.GreaterThanOrEqualTo(6));
+            foreach ((string name, Color ink) in Inks())
+            {
+                Assert.That(Contrast.Ratio(ink, plate), Is.GreaterThanOrEqualTo(Readable), name);
+            }
+        }
+
+        [Test]
+        public void AButtonsText_ReadsOnIt_InEveryState()
+        {
+            Assert.That(Contrast.Ratio(HudColours.Text, Tinted(HudColours.Button)), Is.GreaterThanOrEqualTo(Readable), "at rest");
+            Assert.That(Contrast.Ratio(HudColours.Text, Tinted(HudColours.ButtonHover)), Is.GreaterThanOrEqualTo(Readable), "pointed at");
+            Assert.That(Contrast.Ratio(HudColours.Title, Tinted(HudColours.Button)), Is.GreaterThanOrEqualTo(Readable), "a tile's key");
+            Assert.That(Contrast.Ratio(HudColours.ButtonActiveText, Tinted(HudColours.ButtonActive)), Is.GreaterThanOrEqualTo(Readable), "lit");
+        }
+
+        [Test]
+        public void TheLitButton_StandsOutByBrightness_NotByHueAlone()
+        {
+            Assert.That(Contrast.Ratio(Tinted(HudColours.ButtonActive), Tinted(HudColours.Button)), Is.GreaterThan(2f));
+        }
+
+        [Test]
+        public void OnlyAlarm_IsRed_AndNothingIsSteelBlue()
+        {
+            // palette.json's reserved ranges (docs/art-style-bible.md §5.3).
+            foreach (FieldInfo f in typeof(HudColours).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.FieldType == typeof(Color)))
+            {
+                (float hue, float saturation, float lightness) = Hsl((Color)f.GetValue(null));
+                bool red = (hue >= 345f || hue <= 15f) && saturation > 0.55f && lightness > 0.35f;
+                Assert.That(red, Is.EqualTo(f.Name == nameof(HudColours.Alarm)), f.Name + " is red");
+                Assert.That(hue >= 200f && hue <= 230f && saturation > 0.3f, Is.False, f.Name + " is steel blue");
+            }
+        }
+
+        private static (float hue, float saturation, float lightness) Hsl(Color c)
+        {
+            float max = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+            float min = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
+            float d = max - min;
+            float l = (max + min) / 2f;
+            if (d < 1e-5f)
+            {
+                return (0f, 0f, l);
+            }
+            float s = l > 0.5f ? d / (2f - max - min) : d / (max + min);
+            float h = max == c.r ? (c.g - c.b) / d + (c.g < c.b ? 6f : 0f) : max == c.g ? (c.b - c.r) / d + 2f : (c.r - c.g) / d + 4f;
+            return (h * 60f, s, l);
+        }
+    }
+}

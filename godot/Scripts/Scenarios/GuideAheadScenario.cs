@@ -125,9 +125,9 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return $"the plate {plate} covers the lever or the vault";
                 }
-                if (CoveredSocket() is string covered)
+                if ((CoveredSocket() ?? HudCheck.Problem(Tree)) is string wrong)
                 {
-                    return covered;
+                    return wrong;
                 }
                 ScenarioCapture.Shot(Runner.GetViewport(), "guide-ahead");
                 Log($"over the new Hauler's Workbench, with the guide on '{Sandbox.Tutorial.Current?.Id}': '{Panel.TitleText}' docked at {plate.Position}");

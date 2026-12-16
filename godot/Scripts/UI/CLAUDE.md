@@ -2,6 +2,17 @@ Folder rules for full screens and UI layout. The root `CLAUDE.md` has the projec
 Paths here are relative to `godot/` unless they say otherwise. The screens' Core side
 (`ScreenCoordinator`, `CrateScreenReadout`) is in `Core/UI/`.
 
+# The HUD's look
+
+**Every HUD plate, button and title comes from `HudStyle`**, and every ink from Core's `HudColours`, whose
+test holds it at 4.5:1 against what is behind it (`docs/hud-design.md` §3, §4). A title, a time or a count
+is `HudStyle.Title`, in Jersey 10 at 19 px. The font drops strokes at any other size. A sentence is in the
+project font at `HudStyle.SentenceSize` (13 px) or more. A new plate joins `HudOverlay.Pieces`, or the
+`hud` scenario doesn't check that it's clear of the others.
+
+**A wrapped label's height is the one measured at its last width.** After setting `Size`, call
+`UpdateMinimumSize()` before `GetCombinedMinimumSize()` (`TutorialPanel.HeightAt`).
+
 # The HUD's top-right column
 
 The tower's panel, the contract's line, the golem order's, then the guide's plate, which is on a

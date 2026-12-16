@@ -233,7 +233,8 @@ namespace GolemFactory.Nodes.Scenarios
                     return null;
                 });
                 Do($"{entry.DisplayName} row is lit", () =>
-                    _world.Build.ActivePrefab == captured.Prefab ? null : "the row click did not pick it up");
+                    _world.Build.ActivePrefab != captured.Prefab ? "the row click did not pick it up"
+                    : _menu.Rows.Single(r => _menu.IsLit(r.row)).prefab == captured.Prefab ? null : "another row is lit");
 
                 if (captured.Key == "DepotPrefab")
                 {
@@ -444,7 +445,7 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "still holding a tool";
                 }
-                return _menu.Rows.Any(r => r.row.SelfModulate.R > 0.5f) ? "a row is still lit" : null;
+                return _menu.Rows.Any(r => _menu.IsLit(r.row)) ? "a row is still lit" : null;
             });
         }
 

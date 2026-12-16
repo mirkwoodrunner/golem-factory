@@ -2,6 +2,7 @@ using GolemFactory.Settings;
 using System.Linq;
 using Godot;
 using GolemFactory.Tutorial;
+using GolemFactory.UI;
 
 namespace GolemFactory.Nodes
 {
@@ -20,8 +21,10 @@ namespace GolemFactory.Nodes
     public partial class TutorialPanel : CanvasLayer
     {
         private static readonly Color Amber = new Color(0.95f, 0.72f, 0.33f, 1f);
-        private static readonly Color Ink = new Color(0.93f, 0.89f, 0.80f, 1f);
-        private static readonly Color Dim = new Color(0.70f, 0.66f, 0.58f, 1f);
+        private static readonly Color TitleInk = Ugui.ToGodot(HudColours.Title);
+        private static readonly Color Ink = Ugui.ToGodot(HudColours.Text);
+        private static readonly Color Dim = Ugui.ToGodot(HudColours.Quiet);
+
         private const float PlateWidth = 340f;
         private const float PlateHeight = 178f;
 
@@ -117,26 +120,26 @@ namespace GolemFactory.Nodes
             root.AddChild(_spot);
             root.MoveChild(_spot, 0);
 
-            _plate = Ugui.Image("GuidePlate", Ugui.NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10), new Color(0.10f, 0.08f, 0.06f, 0.95f));
-            _plate.MouseFilter = Control.MouseFilterEnum.Ignore; // only its buttons take clicks
+            _plate = HudStyle.Plate("GuidePlate"); // only its buttons take clicks
             root.AddChild(_plate);
 
             var column = Ugui.Fill(new VBoxContainer { Name = "Column", MouseFilter = Control.MouseFilterEnum.Ignore });
-            column.OffsetLeft = 14f;
-            column.OffsetRight = -14f;
+            column.OffsetLeft = HudStyle.Inset;
+            column.OffsetRight = -HudStyle.Inset;
             column.OffsetTop = 10f;
             column.OffsetBottom = -8f;
             column.AddThemeConstantOverride("separation", 3);
             _plate.AddChild(column);
 
-            _counter = Wrap(Ugui.Text("Counter", "", 12, Dim)); // the rack's narrower dock wraps it
-            _title = Ugui.Text("Title", "", 17, Amber, bold: true);
-            _body = Ugui.Text("Body", "", 13, Ink);
+            _counter = Wrap(Ugui.Text("Counter", "", HudStyle.SentenceSize, Dim)); // the rack's narrower dock wraps it
+            _title = HudStyle.Title("Title", "", TitleInk);
+            _body = Ugui.Text("Body", "", HudStyle.SentenceSize, Ink);
             Wrap(_body);
             _body.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
             _body.VerticalAlignment = VerticalAlignment.Top;
             // The step's goods wrap too: a long list ended in an ellipsis (the Phase 2 playtest).
-            _progress = Wrap(Ugui.Text("Progress", "", 14, Amber, bold: true));
+            _progress = Wrap(HudStyle.Title("Progress", "", TitleInk));
+            _progress.AddThemeConstantOverride("line_spacing", -4); // Jersey's lines are tall: a recipe's read as separate rows
             column.AddChild(_counter);
             column.AddChild(_title);
             column.AddChild(_body);
@@ -156,13 +159,14 @@ namespace GolemFactory.Nodes
             // is in the way never squeezes the step text in a fixed-height plate. It grows to
             // its lines. Only build and golem-tile steps raise one, and none of those is shown
             // over the Workbench, so it never hangs over the lever.
-            _noticePlate = Ugui.Image("GuideNotice", Ugui.NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10), new Color(0.30f, 0.10f, 0.07f, 0.95f));
-            _noticePlate.MouseFilter = Control.MouseFilterEnum.Ignore;
+            // Red, since something is in the way and the player has to clear it.
+            _noticePlate = HudStyle.Plate("GuideNotice");
+            _noticePlate.SelfModulate *= Ugui.ToGodot(HudColours.Alarm);
             _noticePlate.Visible = false;
             _plate.AddChild(_noticePlate);
-            _notice = Wrap(Ugui.Text("Notice", "", 13, Ink));
-            _notice.CustomMinimumSize = new Vector2(PlateWidth - 28f, 0f);
-            _notice.Position = new Vector2(14f, 8f);
+            _notice = Wrap(Ugui.Text("Notice", "", HudStyle.SentenceSize, Ink));
+            _notice.CustomMinimumSize = new Vector2(PlateWidth - 2f * HudStyle.Inset, 0f);
+            _notice.Position = new Vector2(HudStyle.Inset, 8f);
             _noticePlate.AddChild(_notice);
 
             Dock(false);
@@ -184,23 +188,29 @@ namespace GolemFactory.Nodes
         /// </summary>
         private void FitPlate()
         {
-            float inner = _plateWidth - 28f;
+            float inner = _plateWidth - 2f * HudStyle.Inset;
             float buttons = (_skip.Visible ? _skip.CustomMinimumSize.X + 4f : 0f) + (_finish.Visible ? _finish.CustomMinimumSize.X + 4f : 0f);
-            _counter.Size = new Vector2(inner, 0f);
-            _body.Size = new Vector2(inner, 0f);
-            _progress.Size = new Vector2(inner - buttons, 0f);
             float height = 10f + 8f + 3f * 3f
-                + _counter.GetCombinedMinimumSize().Y
+                + HeightAt(_counter, inner)
                 + _title.GetCombinedMinimumSize().Y
-                + _body.GetCombinedMinimumSize().Y
-                + Mathf.Max(_progress.GetCombinedMinimumSize().Y, 18f);
+                + HeightAt(_body, inner)
+                + Mathf.Max(HeightAt(_progress, inner - buttons), 18f);
             _plate.OffsetBottom = _plate.OffsetTop + Mathf.Max(PlateHeight, height);
+        }
+
+        private static float HeightAt(Label wrapped, float width)
+        {
+            wrapped.Size = new Vector2(width, 0f);
+            // A new width alone leaves the height measured at the last one: in the chassis rack,
+            // narrower than the column, the plate was too short for its text.
+            wrapped.UpdateMinimumSize();
+            return wrapped.GetCombinedMinimumSize().Y;
         }
 
         private static Button FooterButton(string name, string text)
         {
             var button = new Button { Name = name, Flat = true, FocusMode = Control.FocusModeEnum.None };
-            button.AddChild(Ugui.Fill(Ugui.Text("Label", text, 12, Dim, align: 4)));
+            button.AddChild(Ugui.Fill(Ugui.Text("Label", text, HudStyle.SentenceSize, Dim, align: 4)));
             button.CustomMinimumSize = new Vector2(text.Length * 7f + 8f, 18f);
             return button;
         }
@@ -366,7 +376,7 @@ namespace GolemFactory.Nodes
             {
                 _notice.Text = notice;
             }
-            _notice.Size = new Vector2(PlateWidth - 28f, 0f);
+            _notice.Size = new Vector2(PlateWidth - 2f * HudStyle.Inset, 0f);
             float height = _notice.GetCombinedMinimumSize().Y + 16f;
             _noticePlate.Position = new Vector2(0f, _plate.Size.Y + 4f);
             _noticePlate.Size = new Vector2(PlateWidth, height);

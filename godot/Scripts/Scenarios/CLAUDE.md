@@ -25,7 +25,8 @@ broadly inside a step to get past one: return a failure string instead.
 | `inventory` | the Pack and Crate screens with real keys and clicks |  |
 | `moods` | grey, red and blue on `StreetFixture`'s street, badges, collecting progress, the alerts strip |  |
 | `hover` | the pointer's hover card, tiles and arrows, the feeder line |  |
-| `font-glyphs` | the font covers printable Latin-1 plus → ≥ █ ░ |  |
+| `hud` | the HUD in every state: nothing over another, nothing cut off, its fonts at their sizes | `hud-design.md` §6 |
+| `font-glyphs` | the fonts cover printable Latin-1 plus → ≥ █ ░ |  |
 | `perf` | the endgame profile: its frame budget, and the garbage a frame makes | `performance-report-template.md` §4 |
 | `art` | the art against `Tools/Art/art_manifest.json` | `art-pipeline-design.md` §7.1 |
 | `audio` | every sound slot loads and is requested at its trigger, counted, never heard | `audio-design.md` §7 |

@@ -6723,12 +6723,9 @@
     "pivot": "ui",
     "footRow": null,
     "owner": "generated:generate_hud_art.py",
-    "palette": "legacy",
+    "palette": "bible",
     "readers": [
-      "HudOverlay",
-      "BuildMenuNode",
-      "TutorialPanel",
-      "PlaytestNode"
+      "HudStyle"
     ],
     "nineSlice": [
       12,
@@ -6736,6 +6733,22 @@
       12,
       10
     ]
+  },
+  "UI/Hud/hud_panel_slim.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      24,
+      24
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudStyle"
+    ],
+    "nineSlice": 5
   },
   "UI/Hud/hud_panel_plain.png": {
     "set": "S6",
@@ -6767,7 +6780,7 @@
     "owner": "generated:generate_hud_art.py",
     "palette": "legacy",
     "readers": [
-      "BuildMenuNode",
+      "HudStyle",
       "AssemblyLineTab",
       "ConstructionPanelNode",
       "ManagementScreen",
@@ -6788,7 +6801,7 @@
     "owner": "generated:generate_hud_art.py",
     "palette": "legacy",
     "readers": [
-      "BuildMenuNode",
+      "HudStyle",
       "WorkbenchScreen"
     ],
     "nineSlice": 8
