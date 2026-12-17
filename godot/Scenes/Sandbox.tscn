@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://Scripts/WorldNode.cs" id="1_world"]
 [ext_resource type="Script" path="res://Scripts/FloorLayer.cs" id="2_floor"]
@@ -32,6 +32,7 @@
 [ext_resource type="Script" path="res://Scripts/UI/DressingScreen.cs" id="30_dressing"]
 [ext_resource type="Script" path="res://Scripts/World/CityLayer.cs" id="31_city"]
 [ext_resource type="Script" path="res://Scripts/World/WorkshopRoofLayer.cs" id="32_roof"]
+[ext_resource type="Script" path="res://Scripts/World/LanternLayer.cs" id="33_lanterns"]
 
 [node name="Sandbox" type="Node2D"]
 
@@ -68,6 +69,9 @@ OwnCamera = false
 
 [node name="WorkshopRoof" type="Node2D" parent="."]
 script = ExtResource("32_roof")
+
+[node name="Lanterns" type="Node2D" parent="."]
+script = ExtResource("33_lanterns")
 
 [node name="TickVisuals" type="Node2D" parent="."]
 script = ExtResource("28_tickfx")

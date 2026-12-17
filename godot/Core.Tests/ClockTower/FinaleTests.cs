@@ -308,6 +308,147 @@ namespace GolemFactory.Tests.EditMode
             Assert.AreEqual(CityLights.Rings, Lights.RingsLit);
         }
 
+        // --- The lanterns and the music ------------------------------------------------------------------
+
+        [Test]
+        public void ALanternRises_ForEachGolemOnTheFloor_AndTheyGoOutAtTheEnd()
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                _world.AdoptGolem(new GolemFactory.Golems.GolemEntity());
+            }
+            Finish(_world);
+            Run(Frame);
+            PlayTo(Finale.LanternsAt - 0.1f);
+            Assert.AreEqual(0f, Finale.LanternLight);
+            PlayTo(Finale.LanternsAt + 0.1f);
+            Assert.AreEqual(5, Finale.Lanterns);
+            Assert.AreEqual(1f, Finale.LanternLight);
+            _world.AdoptGolem(new GolemFactory.Golems.GolemEntity());
+            PlayTo(Finale.Length - 0.1f);
+            Assert.AreEqual(5, Finale.Lanterns, "no lantern appears in the sky halfway");
+            Run(0.5f);
+            Assert.That(Finale.LanternLight, Is.GreaterThan(0f).And.LessThan(1f));
+            Run(1f);
+            Assert.AreEqual(0f, Finale.LanternLight);
+        }
+
+        [Test]
+        public void ItHasTheMusicToItself_UntilItsPieceIsOver()
+        {
+            Finish(_world);
+            Run(Frame);
+            Run(Frame);
+            Assert.IsTrue(_world.Audio.LayersRest);
+            PlayTo(Finale.MusicAt + 0.1f);
+            Assert.AreEqual(1, _world.Audio.Requested(AudioRules.FinaleMusic));
+            PlayOut();
+            Assert.IsTrue(_world.Audio.LayersRest, "it rings on");
+            Assert.IsEmpty(_world.Audio.DrainFading());
+            Run(Finale.MusicAt + Finale.MusicSeconds - Finale.Length + 0.2f);
+            Assert.IsFalse(_world.Audio.LayersRest);
+        }
+
+        [Test]
+        public void ASkipOrALoad_StopsItsMusic_AndItCanPlayAgain()
+        {
+            _world.Audio.SetLength(AudioRules.FinaleMusic, Finale.MusicSeconds);
+            Finish(_world);
+            Run(Frame);
+            PlayTo(10f);
+            Finale.SkipHeld = true;
+            Run(Finale.SkipSeconds + 0.1f);
+            CollectionAssert.AreEqual(new[] { AudioRules.FinaleMusic }, _world.Audio.DrainFading());
+            Assert.IsFalse(_world.Audio.LayersRest);
+            Assert.AreEqual(0f, Finale.LanternLight);
+            Finale.SkipHeld = false;
+
+            Finish(_world);
+            Run(Frame);
+            PlayTo(10f);
+            Assert.AreEqual(2, _world.Audio.Requested(AudioRules.FinaleMusic));
+            Finale.Restore(false, 0);
+            CollectionAssert.AreEqual(new[] { AudioRules.FinaleMusic }, _world.Audio.DrainFading());
+        }
+
+        [Test]
+        public void TheLanterns_LeaveTheSquareOneByOne_Climb_AndSpread()
+        {
+            const int count = 112;
+            float[] lows = new float[count];
+            int lit = 0;
+            for (float t = 0f; t <= LanternFlight.ReleaseSeconds + 1f; t += 0.5f)
+            {
+                int now = 0;
+                for (int i = 0; i < count; i++)
+                {
+                    LanternFlight.At(i, count, t, false, out Vector2 at, out float light);
+                    now += light > 0f ? 1 : 0;
+                    if (light == 0f)
+                    {
+                        Assert.IsTrue(TownSquare.Contains(new Vector2Int(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.y))), $"{i} waits at {at}");
+                        lows[i] = at.y;
+                    }
+                    else
+                    {
+                        Assert.GreaterOrEqual(at.y, lows[i], "it only goes up");
+                        lows[i] = at.y;
+                    }
+                }
+                Assert.GreaterOrEqual(now, lit);
+                Assert.LessOrEqual(now, count * t / LanternFlight.ReleaseSeconds + 1f, "one by one");
+                lit = now;
+            }
+            Assert.AreEqual(count, lit);
+            var spots = new HashSet<(int, int)>();
+            float west = 0f, east = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                LanternFlight.At(i, count, 10f, false, out Vector2 at, out float _);
+                spots.Add((Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.y)));
+                west = Math.Min(west, at.x);
+                east = Math.Max(east, at.x);
+            }
+            Assert.Greater(spots.Count, 90, "they don't climb in a bunch");
+            Assert.Less(west, -15f);
+            Assert.Greater(east, 15f);
+        }
+
+        [Test]
+        public void ALantern_NeverJumps_WhileItBurns()
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                LanternFlight.At(i, 20, 0f, false, out Vector2 before, out float was);
+                for (float t = Frame; t < 60f; t += Frame)
+                {
+                    LanternFlight.At(i, 20, t, false, out Vector2 at, out float light);
+                    Assert.Less(Math.Abs(light - was), 0.05f, "nothing flashes");
+                    if (light > 0.05f && was > 0.05f)
+                    {
+                        Assert.Less((at - before).magnitude, 0.12f, $"{i} at {t}");
+                    }
+                    (before, was) = (at, light);
+                }
+            }
+        }
+
+        [Test]
+        public void WithReducedMotion_TheyHangStill_ApartAndInView()
+        {
+            var spots = new HashSet<(int, int)>();
+            for (int i = 0; i < 112; i++)
+            {
+                LanternFlight.At(i, 112, 2f, true, out Vector2 at, out float light);
+                LanternFlight.At(i, 112, 9f, true, out Vector2 later, out float _);
+                Assert.AreEqual(at, later);
+                Assert.AreEqual(1f, light);
+                Assert.Less(Math.Abs(at.x), Finale.FarSize * 16f / 9f);
+                spots.Add((Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.y)));
+            }
+            Assert.Greater(spots.Count, 108);
+        }
+
         [Test]
         public void ASaveFromBefore_WithTheTowerDone_NeverPlaysIt()
         {

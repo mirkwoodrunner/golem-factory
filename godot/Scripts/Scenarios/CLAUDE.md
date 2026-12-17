@@ -45,7 +45,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `city` | the city past the walls: no unpainted pixel, darker than the street, out of the game's way; windows lit by contracts and the tower | `city-backdrop-design.md` §6 |
 | `roof` | the workshop's roof from the street and the dimmed city from inside: walked out and in, what shows under the roof, what takes it off | `city-backdrop-design.md` §2a |
 | `day-night` | the hour's light indoors and out, the clock's hands, the street's lamps and the carts' lanterns at dusk and dawn, the tower's clock and its strike, the setting that keeps it day, a save at its own hour | `day-night-design.md` |
-| `finale` | what finishing the Clock Tower plays: waiting for a screen, the sweep to 8 PM, eight strokes and the city's windows, the held skip, a save in the middle | `finale-design.md` |
+| `finale` | what finishing the Clock Tower plays: waiting for a screen, the sweep to 8 PM, eight strokes and the city's windows, a lantern for each golem and its own music, the held skip, a save in the middle | `finale-design.md` |
 | `golem-sales` | golem orders at the City Office, sold by hand | `golem-sales-design.md` |
 | `gamepad` | every verb by pad, joypad events only | `steam-deck-design.md` D4 |
 | `guide-ahead` | the guide's program step over the Workbench ahead of the guide | `guide-chapters-design.md` §9 |

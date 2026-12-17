@@ -1,6 +1,6 @@
 # The finale
 
-**Status: approved 2026-12-17.** The user took the recommendations in §8, and changed the skip to a hold (decision 4). Steps 1 and 2 of §7 are built. The mockups are `mock-1-strike.png`,
+**Status: approved 2026-12-17.** The user took the recommendations in §8, and changed the skip to a hold (decision 4). Steps 1 to 3 of §7 are built. The mockups are `mock-1-strike.png`,
 `mock-2-lanterns.png` and `mock-3-end-card.png` in `public/images/finale/` (kept locally). The first is a real game frame. The
 other two are real frames with the lanterns and the card painted over by a script.
 
@@ -118,7 +118,7 @@ Each one is shown to the user in frames before it's committed.
 2. **The strike:** the event waits for a screen, the hands sweep, dusk falls, the rings light and the camera draws back (§1 to §3). A save
    made in the middle plays it again on load. Two fields: `finaleDue`, and `longNightUntil`, the city's time at which the long night ends. Built 2026-12-17.
 3. **The lanterns and the music.** One small picture, drawn by script like the cart's lantern, in one batch as the chimney smoke is. Two
-   sounds from the script that makes today's music: one stroke of the bell (built with step 2), and a slow piece of about 25 seconds built on the fanfare's tune.
+   sounds from the script that makes today's music: one stroke of the bell (built with step 2), and a slow piece of about 25 seconds built on the fanfare's tune. Built 2026-12-17.
 4. **The card, and watching again** (§4).
 
 **How it's checked:** Core tests for the timetable, the hour, the rings, the held skip and letting go early, the wait and the save. A `finale` scenario feeds the last
@@ -144,9 +144,23 @@ Core's `ClockTower/Finale` holds the timetable, and it's one of `SandboxWorld.Sc
 - **The hands start fast and slow down into 8 PM,** so from any hour the dusk takes most of the sweep.
 - **The bell's stroke came forward from step 3:** `amb.tower-stroke`, a placeholder from `synth_music.py`.
 - **A save between the strokes** loads with the city unlit, and plays the finale from its start.
-- **Until steps 3 and 4,** it ends at 19.5 seconds with a banner, "The Clockwork Metropolis", and the line that points at the City Office.
+- **Until step 4,** it ends at 22 seconds under a banner, "The Clockwork Metropolis", with the line that points at the City Office.
 - **Measured,** windowed, with the endgame factory running and every window lit: 95% of frames take 15.7 ms or less, where the dressed city from the widest
-  zoom takes 15.4. The limit is 16.6, so step 3's lanterns have about 1 ms.
+  zoom takes 15.4. The limit is 16.6.
+
+### Step 3 as built (2026-12-17)
+
+- **The lanterns** are counted as the first is let go, at 15.5 seconds. All have left the square 3.5 seconds later, and by 22 they're over the
+  street and the factory's roof. Core's `LanternFlight` says where each one is. When its climb is over, another leaves in its place, for the
+  card in step 4. They go out together in 0.8 seconds when the finale ends, so none is left over the factory.
+- **One draw for all of them** (`LanternLayer`, `paper_lantern.gdshader`). The light round each is added to what's behind it. They're drawn in
+  real seconds, not on the factory's clock, because the finale is.
+- **With Reduced motion** they hang over the whole view, apart from each other, and don't move.
+- **The music** is `music.finale`, 28 seconds in the fanfare's D major, a placeholder from `synth_music.py`. It starts with the hands, at 60 beats a
+  minute, so every stroke of the tower falls on a beat. The factory's layers fade out for it (`AudioDirector.LayersRest`) and come back
+  when it's over. It rings on for 9.5 seconds after the finale's end. Skipping fades it out in a second.
+- **Measured** at the cap of 112 golems, with 112 lanterns: 95% of frames take 16.1 to 16.5 ms in four runs of five, and one run with the PC
+  busy took 22.5. Without the lanterns it was 16.1 to 17.4, so they cost nothing that can be measured. The far view is close to the limit on its own.
 
 ## 8. Decisions (the user's, 2026-12-17)
 

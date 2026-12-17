@@ -19,11 +19,11 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>The last stage's goods arrive while Management is open: nothing plays, and the city doesn't tell. Escape
     ///   closes it, and the finale begins with that Escape still down, which skips nothing.</item>
     ///   <item>The tower shows its last stage, the hands sweep on to 8 PM, and eight strokes light the city while the camera
-    ///   draws back past the widest zoom. Walking, Space and Tab do nothing, and a tap of Escape only starts the circle.</item>
+    ///   draws back past the widest zoom. Then a lantern rises for each golem, to the finale's own music. Walking, Space and Tab do nothing, and a tap of Escape only starts the circle.</item>
     ///   <item>It ends with the HUD back, the player's zoom, and the whole city lit, which a save and a load keep.</item>
     ///   <item>At 8 in the morning the city goes back to what the player has lit.</item>
     ///   <item>A save in the middle plays it again on a load, and Escape held until the circle is full skips it.</item>
-    ///   <item>Reduced motion cuts to the view, and lights the city in one go; the pad's B, held, skips too.</item>
+    ///   <item>Reduced motion cuts to the view, and lights the city in one go, and hangs the lanterns still; the pad's B, held, skips too.</item>
     /// </list>
     /// Writes only <c>user://scenario-saves</c>.
     /// </summary>
@@ -37,6 +37,14 @@ namespace GolemFactory.Nodes.Scenarios
         private HudOverlay Hud => Tree.Root.FindChild("Hud", true, false) as HudOverlay;
         private TowerClock Clock => Tree.Root.FindChild("TowerClock", true, false) as TowerClock;
 
+        private LanternLayer Lanterns => Tree.GetFirstNodeInGroup(LanternLayer.GroupName) as LanternLayer;
+        private AudioNode Audio => AudioNode.Find(Runner);
+        private int OnTheFloor => Sandbox.Golems.Count(g => g != null && !g.IsRemoved);
+
+        /// <summary>The factory it plays over, in golems.</summary>
+        private const int Floor = 40;
+
+        private Vector2 _middle;
         private int _lit, _before;
         private float _size;
         private CoreVector3 _stood;
@@ -46,6 +54,7 @@ namespace GolemFactory.Nodes.Scenarios
             Do("the tower on its last stage, nearly built; 1 for a depot", () =>
             {
                 Sandbox.Tutorial?.Dismiss();
+                EndgameLoad.Build(Sandbox, EndgameLoadSpec.ForGolems(Floor));
                 Sandbox.TechTree.Ledger.RecordChassis(SandboxWorld.ZeppelinChassis);
                 Tower.RestoreProgress(Tower.StageCount - 1, 0L, false);
                 Tower.RestoreProgress(Tower.StageCount - 1, Tower.ActiveStage.RequiredProgressUnits() - 1, false);
@@ -135,16 +144,34 @@ namespace GolemFactory.Nodes.Scenarios
                     return Shot("stroke-" + n);
                 });
             }
+            Until("the lanterns are up, one for each golem", 7, () =>
+            {
+                if (Finale.Seconds < Finale.LanternsAt + 1.5f)
+                {
+                    _middle = Lanterns.Middle;
+                }
+                return Lanterns.Alight == OnTheFloor && OnTheFloor >= Floor ? null : $"{Lanterns.Alight} for {OnTheFloor} golems";
+            });
+            Do("higher than they were, over the square, to the finale's own music", () =>
+                Lanterns.Middle.Y > _middle.Y - GridConversions.CellPixels ? $"from {_middle} to {Lanterns.Middle}"
+                    : Math.Abs(Lanterns.Middle.X) > 4f * GridConversions.CellPixels ? $"off to one side, {Lanterns.Middle}"
+                    : !Audio.IsPlaying(AudioRules.FinaleMusic) ? "its music isn't playing"
+                    : Audio.LayerLevel(1) > 0f ? "the factory's music plays under it" : Shot("lanterns"));
             Until("the end's banner", 3, () => Hud.BannerText == TitleMenu.Subtitle && Hud.BannerNext.Length > 0 ? null : $"'{Hud.BannerText}'");
             Do("every window, at 8 PM, from past the widest zoom", () =>
             {
                 Log($"{City.LitWindows} windows at 8 PM, from {_before}; the view {Camera.OrthographicSize:0.0} cells");
+                Log($"{Lanterns.Alight} lanterns for {OnTheFloor} golems");
                 return City.LitWindows != CityLights.All.Count ? $"{City.LitWindows} of {CityLights.All.Count}"
                     : Math.Abs(Sandbox.Sky.Hour - 20f) > 0.3f ? $"it's {Sandbox.Sky.Hour:0.0}"
                     : Camera.OrthographicSize < CameraRigRules.MaxOrthographicSize + 3f ? $"the view is {Camera.OrthographicSize:0.0} cells" : Shot("end");
             });
+            Until("the lanterns are over the roofs", 5, () => Finale.Seconds > Finale.Length - 0.3f ? null : "not yet");
+            Do("look at them", () => Shot("lanterns-high"));
             Until("over, and the HUD is back", 5, () => !Finale.Playing && Hud.Showing && Hud.Finale.Prompt == "" && Hud.BannerText == "" ? null : "not over");
             Until("the camera is back at the player's zoom", 4, () => Camera.OrthographicSize < CameraDirector.ZoomLevels[CameraDirector.DefaultZoomLevel] + 0.05f ? null : $"{Camera.OrthographicSize:0.0}");
+            Until("the lanterns are out, the music rings on", 1, () =>
+                Lanterns.Alight > 0 ? $"{Lanterns.Alight} lanterns left" : Audio.IsPlaying(AudioRules.FinaleMusic) ? null : "the music stopped");
             Do("no key got through: they stand where they stood, and the factory ran", () =>
             {
                 CoreVector3 at = Sandbox.Interactor.Position;
@@ -212,6 +239,8 @@ namespace GolemFactory.Nodes.Scenarios
                     ? $"due {Finale.Due}, {Sandbox.Sky.Hour:0.0}, {Sandbox.CityLights.LitCount()} windows"
                     : Sandbox.Screens.AnyOpen ? "Escape opened something" : null;
             });
+            Until("its music goes out, and the factory's comes back", 8, () =>
+                Audio.IsPlaying(AudioRules.FinaleMusic) ? "still playing" : Audio.LayerLevel(1) < 1f ? "no factory music" : null);
         }
 
         private void PlanReduced()
@@ -229,6 +258,14 @@ namespace GolemFactory.Nodes.Scenarios
             Do("the whole city, from the far view, at once", () =>
                 City.LitWindows == CityLights.All.Count && Math.Abs(Camera.OrthographicSize - Finale.FarSize) < 0.01f ? Shot("reduced")
                     : $"{City.LitWindows} windows from {Camera.OrthographicSize:0.0} cells");
+            Until("the lanterns", 10, () => Finale.Seconds > Finale.LanternsAt + 1f ? null : "not yet");
+            Do("they hang over the roofs, all lit", () =>
+            {
+                _middle = Lanterns.Middle;
+                return Lanterns.Alight == OnTheFloor ? Shot("reduced-lanterns") : $"{Lanterns.Alight} for {OnTheFloor} golems";
+            });
+            Wait(1);
+            Do("and don't move", () => Lanterns.Middle == _middle ? null : $"from {_middle} to {Lanterns.Middle}");
             Do("the pad's B, held", () => { PadB(true); return null; });
             Wait(0.5);
             Do("the words are the pad's, the circle filling", () =>

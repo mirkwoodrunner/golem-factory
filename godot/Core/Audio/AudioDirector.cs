@@ -70,6 +70,34 @@ namespace GolemFactory.Audio
         /// <summary>How many music layers play (<see cref="AudioRules.MusicLayers"/>).</summary>
         public int MusicLayers { get; private set; } = 1;
 
+        /// <summary>The finale has the music: no layer plays, and <see cref="MusicLayers"/> are back when it's over.</summary>
+        public bool LayersRest { get; set; }
+
+        /// <summary>The sounds told to stop, until <see cref="DrainFading"/>.</summary>
+        private readonly List<string> _fading = new List<string>();
+
+        /// <summary>
+        /// A sound that isn't at a place fades out, if it's playing, and may be started again at once.
+        /// </summary>
+        public void FadeOut(string slot)
+        {
+            _endsBySlot.Remove(slot);
+            _pending.RemoveAll(r => r.Slot == slot);
+            _fading.Add(slot);
+        }
+
+        /// <summary>The sounds to fade out, once each.</summary>
+        public IReadOnlyList<string> DrainFading()
+        {
+            if (_fading.Count == 0)
+            {
+                return Array.Empty<string>();
+            }
+            string[] fading = _fading.ToArray();
+            _fading.Clear();
+            return fading;
+        }
+
         /// <summary>The sounds to start, oldest first, until <see cref="Drain"/>.</summary>
         public IReadOnlyList<AudioRequest> Pending => _pending;
 

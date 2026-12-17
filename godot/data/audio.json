@@ -154,5 +154,11 @@
     "bus": 0,
     "volumeDb": -4.0,
     "maxCopies": 1
+  },
+  "music.finale": {
+    "path": "res://audio/music.finale.wav",
+    "bus": 0,
+    "volumeDb": -5.0,
+    "maxCopies": 1
   }
 }

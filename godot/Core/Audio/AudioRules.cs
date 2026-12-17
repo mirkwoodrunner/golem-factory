@@ -27,6 +27,9 @@ namespace GolemFactory.Audio
         /// <summary>One stroke of the same bell: the finale's eight (docs/finale-design.md).</summary>
         public const string TowerStroke = "amb.tower-stroke";
 
+        /// <summary>The finale's own piece, which the factory's layers rest for.</summary>
+        public const string FinaleMusic = "music.finale";
+
         /// <summary>The music layers, quietest first: <c>music.layer.1</c> to <c>.4</c>.</summary>
         public static string MusicLayer(int layer) => "music.layer." + layer;
 
@@ -55,6 +58,12 @@ namespace GolemFactory.Audio
 
         /// <summary>How long a layer takes to fade in or out, in seconds.</summary>
         public const float LayerFadeSeconds = 4f;
+
+        /// <summary>How long the layers take to make way for the finale.</summary>
+        public const float RestFadeSeconds = 2f;
+
+        /// <summary>How long a sound told to stop takes to go (<see cref="AudioDirector.FadeOut"/>).</summary>
+        public const float FadeOutSeconds = 1f;
 
         /// <summary>
         /// How many layers play for <paramref name="golems"/>, given <paramref name="current"/>

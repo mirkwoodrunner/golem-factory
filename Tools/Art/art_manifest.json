@@ -1825,6 +1825,20 @@
       "TowerClock"
     ]
   },
+  "paper_lantern.png": {
+    "set": "reference",
+    "kind": "tile",
+    "size": [
+      40,
+      48
+    ],
+    "footRow": null,
+    "owner": "generated:generate_finale_art.py",
+    "palette": "bible",
+    "readers": [
+      "LanternLayer"
+    ]
+  },
   "clock_tower_stage4.png": {
     "set": "reference",
     "kind": "standing",

@@ -40,7 +40,13 @@ namespace GolemFactory.Nodes
         private static readonly string[] LayerNames = MakeLayerNames();
         private readonly List<string> _missing = new List<string>();
         private readonly float[] _layerLevels = new float[AudioRules.MusicLayerCount];
+        // The sounds on their way out, and how loud each still is, 0 to 1.
+        private readonly Dictionary<string, float> _fading = new Dictionary<string, float>();
         private AudioDirector _director;
+
+        /// <summary>How loud a music layer is, 0 to 1, and whether an unplaced sound is playing. For scenarios.</summary>
+        public float LayerLevel(int layer) => _layerLevels[layer - 1];
+        public bool IsPlaying(string slot) => _flat.TryGetValue(slot, out AudioStreamPlayer player) && player.Playing;
         private float _hiss;
 
         /// <summary>Master, Music and Effects, 0 to 1 (§5, decision 4). Effects covers ambience and UI too.</summary>
@@ -224,6 +230,14 @@ namespace GolemFactory.Nodes
             float seconds = (float)delta;
             UpdateView();
             UpdateLoops(seconds);
+            foreach (string slot in _director.DrainFading())
+            {
+                if (_flat.TryGetValue(slot, out AudioStreamPlayer player) && player.Playing)
+                {
+                    _fading[slot] = 1f;
+                }
+            }
+            FadeOut(seconds);
             foreach (AudioRequest request in _director.Drain())
             {
                 Start(request);
@@ -247,10 +261,10 @@ namespace GolemFactory.Nodes
         private void UpdateLoops(float seconds)
         {
             _hiss = Mathf.MoveToward(_hiss, _director.SteamHiss, HissFollowRate * seconds);
-            float fade = seconds / AudioRules.LayerFadeSeconds;
+            float fade = seconds / (_director.LayersRest ? AudioRules.RestFadeSeconds : AudioRules.LayerFadeSeconds);
             for (int i = 0; i < _layerLevels.Length; i++)
             {
-                _layerLevels[i] = Mathf.MoveToward(_layerLevels[i], i < _director.MusicLayers ? 1f : 0f, fade);
+                _layerLevels[i] = Mathf.MoveToward(_layerLevels[i], i < _director.MusicLayers && !_director.LayersRest ? 1f : 0f, fade);
             }
 
             foreach (KeyValuePair<string, AudioStreamPlayer> entry in _loops)
@@ -275,6 +289,27 @@ namespace GolemFactory.Nodes
             }
         }
 
+        private void FadeOut(float seconds)
+        {
+            if (_fading.Count == 0)
+            {
+                return;
+            }
+            foreach (string slot in new List<string>(_fading.Keys))
+            {
+                float level = _fading[slot] -= seconds / AudioRules.FadeOutSeconds;
+                AudioStreamPlayer player = _flat[slot];
+                if (level > 0f)
+                {
+                    player.VolumeDb = _director.Slots[slot].volumeDb + AudioRules.SliderToDb(level);
+                    continue;
+                }
+                player.Stop();
+                player.VolumeDb = _director.Slots[slot].volumeDb;
+                _fading.Remove(slot);
+            }
+        }
+
         private void Start(AudioRequest request)
         {
             if (!_streams.TryGetValue(request.Slot, out AudioStream stream))
@@ -285,6 +320,10 @@ namespace GolemFactory.Nodes
             {
                 if (_flat.TryGetValue(request.Slot, out AudioStreamPlayer flat))
                 {
+                    if (_fading.Remove(request.Slot))
+                    {
+                        flat.VolumeDb = _director.Slots[request.Slot].volumeDb;
+                    }
                     flat.Play();
                 }
                 return;

@@ -10,7 +10,7 @@ namespace GolemFactory.ClockTower
     /// <summary>
     /// What finishing the Clock Tower plays (docs/finale-design.md): the camera at the tower, the last stage shown, the
     /// hands swept on to 8 in the evening, and eight strokes that light the city ring by ring while the camera draws
-    /// back. In real seconds, with the factory running throughout. Looks only: no rule reads it, and it moves the
+    /// back. Then a paper lantern for each golem rises from the square. In real seconds, with the factory running throughout. Looks only: no rule reads it, and it moves the
     /// city's hour once.
     ///
     /// <para>
@@ -27,7 +27,16 @@ namespace GolemFactory.ClockTower
         public const float SecondsAStroke = 1f;
         public const int Strokes = 8;
         public const float StruckAt = StrikeAt + Strokes * SecondsAStroke;
-        public const float Length = StruckAt + 4f;
+        public const float LanternsAt = StruckAt;
+        public const float EndShownAt = 18f;
+        public const float Length = 22f;
+
+        /// <summary>When its music starts, with the hands, and how long that is. It ends under the card.</summary>
+        public const float MusicAt = SweepAt;
+        public const float MusicSeconds = 28f;
+
+        /// <summary>How long the lanterns take to go out when it's over.</summary>
+        private const float LanternsOutSeconds = 0.8f;
 
         /// <summary>The hour the hands sweep to, and the one the long night ends at.</summary>
         public const int StrikeHour = 20;
@@ -54,14 +63,19 @@ namespace GolemFactory.ClockTower
         private readonly CityLights _lights;
         private readonly MotionPreference _motion;
         private readonly Action<string> _play;
+        private readonly Action<string> _fadeOut;
+        private readonly Func<int> _golems;
+        private float _musicLeft;
 
         private bool _skipReady;
         private bool _swept;
+        private bool _scored;
         private long _from, _to, _clock;
         private float _lookFrom;
         private float _untilDouse;
 
-        public Finale(ClockTowerStageDefinition lastStage, CameraDirector camera, WorldSky sky, CityLights lights, MotionPreference motion, Action<string> play)
+        public Finale(ClockTowerStageDefinition lastStage, CameraDirector camera, WorldSky sky, CityLights lights, MotionPreference motion,
+            Action<string> play, Action<string> fadeOut, Func<int> golems)
         {
             _camera = camera;
             StageBanner = TowerBanner.Text(lastStage?.stageNumber ?? 0, lastStage?.stageName);
@@ -69,6 +83,8 @@ namespace GolemFactory.ClockTower
             _lights = lights;
             _motion = motion;
             _play = play;
+            _fadeOut = fadeOut;
+            _golems = golems;
         }
 
         /// <summary>The tower is finished and the finale hasn't played to its end. Saved, so a load in the middle plays it.</summary>
@@ -95,7 +111,19 @@ namespace GolemFactory.ClockTower
 
         /// <summary>The last stage's banner is up, and then the closing one.</summary>
         public bool ShowsStage => Playing && Seconds >= RevealAt && Seconds < SweepAt + 1f;
-        public bool ShowsEnd => Playing && Seconds >= StruckAt;
+        public bool ShowsEnd => Playing && Seconds >= EndShownAt;
+
+        /// <summary>How many lanterns rise: the golems on the floor as the first is let go.</summary>
+        public int Lanterns { get; private set; }
+
+        /// <summary>Real seconds since the first lantern was let go.</summary>
+        public float LanternSeconds { get; private set; }
+
+        /// <summary>How brightly they all burn, 0 to 1: they go out together when it's over, before the camera is home.</summary>
+        public float LanternLight { get; private set; }
+
+        /// <summary>It has the music to itself: the factory's own layers rest until its piece is over.</summary>
+        public bool HasTheMusic => Playing || _musicLeft > 0f;
 
         /// <summary>"Stage 4 complete · The Chronometer".</summary>
         public string StageBanner { get; }
@@ -117,6 +145,12 @@ namespace GolemFactory.ClockTower
         public void Advance(float seconds, long clock, bool free)
         {
             _clock = clock;
+            _musicLeft = Math.Max(0f, _musicLeft - seconds);
+            if (LanternLight > 0f)
+            {
+                LanternSeconds += seconds;
+                LanternLight = Playing ? 1f : Math.Max(0f, LanternLight - seconds / LanternsOutSeconds);
+            }
             if (Due && !Playing && free)
             {
                 Begin();
@@ -149,6 +183,8 @@ namespace GolemFactory.ClockTower
             SkipFill = 0f;
             _skipReady = false;
             _swept = false;
+            _scored = false;
+            LanternLight = 0f;
             _from = -1;
             _camera.BeginFinale(NearSize);
             _play(AudioRules.TowerFanfare);
@@ -156,6 +192,12 @@ namespace GolemFactory.ClockTower
 
         private void Play(long clock)
         {
+            if (!_scored && Seconds >= MusicAt)
+            {
+                _scored = true;
+                _musicLeft = MusicSeconds;
+                _play(AudioRules.FinaleMusic);
+            }
             if (Seconds >= SweepAt)
             {
                 Sweep((Seconds - SweepAt) / (StrikeAt - SweepAt), clock);
@@ -170,6 +212,12 @@ namespace GolemFactory.ClockTower
             {
                 float out01 = _motion.CameraGlides ? Smooth((Seconds - StrikeAt) / (StruckAt - StrikeAt)) : 1f;
                 _camera.HeldSize = Mathf.Lerp(NearSize, FarSize, out01);
+            }
+            if (LanternLight == 0f && Seconds >= LanternsAt)
+            {
+                Lanterns = _golems();
+                LanternSeconds = 0f;
+                LanternLight = 1f;
             }
         }
 
@@ -228,7 +276,17 @@ namespace GolemFactory.ClockTower
             {
                 Strike(Strokes);
             }
+            StopMusic();
             End();
+        }
+
+        private void StopMusic()
+        {
+            if (_musicLeft > 0f)
+            {
+                _musicLeft = 0f;
+                _fadeOut(AudioRules.FinaleMusic);
+            }
         }
 
         private void End()
@@ -272,6 +330,8 @@ namespace GolemFactory.ClockTower
             {
                 End();
             }
+            StopMusic();
+            LanternLight = 0f;
             Due = due;
             Struck = 0;
             // One that still has to play lights the city itself, whatever stroke the save was made at.

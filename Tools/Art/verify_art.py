@@ -33,6 +33,7 @@ GENERATORS = [
     "generate_tech_tree_art.py",
     "generate_clock_tower_art.py",
     "generate_tower_glow_art.py",
+    "generate_finale_art.py",
     "generate_hud_art.py",
     "generate_supply_art.py",
     "generate_office_art.py",

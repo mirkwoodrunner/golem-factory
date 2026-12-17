@@ -384,7 +384,8 @@ namespace GolemFactory.World
                 cell => Grid.IsOccupied(cell) || GolemOn(cell), free: Creative);
             CityLights = new CityLights(Contracts, StagesBuilt, Creative);
             WorkshopView = new WorkshopView(Bounds);
-            Finale = new Finale(ClockTower?.Site?.LastStage, Camera, Sky, CityLights, Motion, slot => Audio.Play(slot));
+            Finale = new Finale(ClockTower?.Site?.LastStage, Camera, Sky, CityLights, Motion,
+                slot => Audio.Play(slot), slot => Audio.FadeOut(slot), () => LiveGolems().Count);
             Screens.Register(Finale);
 
             if (setup.starterStation != null)
@@ -1673,6 +1674,7 @@ namespace GolemFactory.World
             Sky.Advance(Clock.CurrentTick, WorkshopView?.CityDim ?? 0f);
             StrikeTheHour();
             Tutorial?.Update();
+            Audio.LayersRest = Finale?.HasTheMusic == true;
             Audio.Update(seconds, Clock, _golems, Steam.LastEvaluatedWorkingCount);
         }
 

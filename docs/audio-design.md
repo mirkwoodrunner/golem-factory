@@ -66,6 +66,7 @@ The roadmap's list, as slots. "Trigger" is the one place in code that asks for i
 | `music.tower-fanfare` | Music | `ClockTowerStageCompletedEvent` | ducks the layers while it plays |
 | `amb.tower-bell` | Ambience | 8 AM and 8 PM, once the tower is finished (`day-night-design.md` §7) | the fanfare's bell, low, struck twice |
 | `amb.tower-stroke` | Ambience | each of the finale's eight strokes (`finale-design.md` §1) | the same bell, one stroke, with longer to ring |
+| `music.finale` | Music | as the finale's hands start to move (`finale-design.md` §1); the layers rest for it | 28 s in the fanfare's D major, at the pace of the strokes |
 
 A work sound lands once per stroke at the motion's `SoundPhase` (the stamp bottoming out, the
 tug's yank, the heave's lift, the lunge's thrust, the hop), counted from step progress, so it is

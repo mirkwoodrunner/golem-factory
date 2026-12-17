@@ -217,8 +217,8 @@ namespace GolemFactory.Nodes.Scenarios
         }
 
         /// <summary>
-        /// The finale at its widest (docs/finale-design.md §0.9): the dressed city from its far view, every window lit, and
-        /// the HUD hidden as the finale's own screen hides it. Last, as the HUD stays hidden.
+        /// The finale at its widest (docs/finale-design.md §0.9): the dressed city from its far view, every window lit, a lantern
+        /// for each of the most golems there can be, and the HUD hidden as the finale's own screen hides it. Last, as the HUD stays hidden.
         /// </summary>
         private void TheFinalesView()
         {
@@ -226,6 +226,7 @@ namespace GolemFactory.Nodes.Scenarios
             _world.CityLights.LightRings(CityLights.Rings);
             _world.Camera.BeginFinale(ClockTower.Finale.FarSize);
             _world.Screens.Register(new AnOpenScreen());
+            (_player.GetTree().GetFirstNodeInGroup(LanternLayer.GroupName) as LanternLayer).Rehearsed = 112;
         }
 
         private void ZoomFarthest()
