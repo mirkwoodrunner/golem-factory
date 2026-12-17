@@ -141,8 +141,72 @@ namespace GolemFactory.World
             _ => null,
         };
 
+        // --- The whole city, for the finale's one night (docs/finale-design.md §3) ------------------------
+
+        /// <summary>The rings round the Clock Tower that its strokes light, one a stroke.</summary>
+        public const int Rings = 8;
+
+        // Rings in the shape of the screen, round the middle of the finale's view.
+        private const float ScreenShape = 16f / 9f;
+
+        private static int[] _ringOfHouse;
+
+        /// <summary>How many rings are lit whatever the player has done: none but on the finale's night.</summary>
+        public int RingsLit { get; private set; }
+
+        public void LightRings(int rings)
+        {
+            if (rings != RingsLit)
+            {
+                RingsLit = rings;
+                Version++;
+            }
+        }
+
+        /// <summary>
+        /// The ring a window is in, from 0 at the square. The windows in the finale's view are shared out evenly, a whole
+        /// house at a time, so every stroke lights as many. Those past its edge come with the last.
+        /// </summary>
+        public static int RingOf(CityLight light)
+        {
+            _ringOfHouse ??= BuildRings();
+            return _ringOfHouse[light.House];
+        }
+
+        private static int[] BuildRings()
+        {
+            var windows = new int[CityBackdrop.Houses.Count];
+            foreach (CityLight light in All)
+            {
+                windows[light.House]++;
+            }
+            var away = new double[windows.Length];
+            var inView = new List<int>();
+            for (int i = 0; i < windows.Length; i++)
+            {
+                CityHouse house = CityBackdrop.Houses[i];
+                float across = Math.Abs(house.X + house.Width / 2f - TownSquare.TowerCentre.x) / ScreenShape;
+                float up = Math.Abs(house.Y + house.Depth / 2f - TownSquare.TowerCentre.y);
+                away[i] = Math.Sqrt(across * across + up * up);
+                if (Math.Max(across, up) < ClockTower.Finale.FarSize)
+                {
+                    inView.Add(i);
+                }
+            }
+            inView.Sort((a, b) => away[a] != away[b] ? away[a].CompareTo(away[b]) : a.CompareTo(b));
+
+            int[] rings = Enumerable.Repeat(Rings - 1, windows.Length).ToArray();
+            int total = inView.Sum(i => windows[i]), before = 0;
+            foreach (int i in inView)
+            {
+                rings[i] = Math.Min(before * Rings / total, Rings - 1);
+                before += windows[i];
+            }
+            return rings;
+        }
+
         public bool IsLit(CityLight light) =>
-            _everything || light.Window.Rank < Mathf.RoundToInt(_shownRank)
+            _everything || (RingsLit > 0 && RingOf(light) < RingsLit) || light.Window.Rank < Mathf.RoundToInt(_shownRank)
             || (light.Order >= 0 && light.Order < Mathf.RoundToInt(_shownByWard[(int)light.Ward]));
 
         public int LitCount()

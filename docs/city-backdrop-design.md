@@ -140,7 +140,7 @@ the view is.
   first, so each contract lights some windows
   in view of the workshop, the street or the square. Lit evenly over the whole part, only one or two would be.
 - What lights a window is fixed with the city, so the order of contracts and stages makes no difference, and no
-  window goes out in play. About a fifth stay dark near the player, and more farther off.
+  window goes out in play, except after the finale's one night with every window lit (`finale-design.md` §3). About a fifth stay dark near the player, and more farther off.
 - The contracts of endless play light nothing more: the city that the player finished stays as it was.
 - Creative Mode has no contracts and no tower, so its city is fully lit.
 - Chapters 1 to 4 don't change the windows. Their rewards are the first golems.

@@ -294,7 +294,14 @@ namespace GolemFactory.Audio
             EventBus.CivicStageCompleted -= OnCivicStage;
         }
 
-        private void OnStageCompleted(ClockTowerStageCompletedEvent e) => Play(AudioRules.TowerFanfare);
+        // The last stage's is the finale's, which may have to wait for a screen to close.
+        private void OnStageCompleted(ClockTowerStageCompletedEvent e)
+        {
+            if (!e.IsFinalStage)
+            {
+                Play(AudioRules.TowerFanfare);
+            }
+        }
 
         // A civic stage built rings the claim chime too, from the same slot: the tower's fanfare
         // stays the tower's.

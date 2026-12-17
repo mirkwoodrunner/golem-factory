@@ -53,6 +53,9 @@ namespace GolemFactory.Nodes
         public string BannerNext => _banner.Visible && _bannerSub.Visible ? _bannerSub.Text : "";
 
         private Label _bannerSub;
+
+        /// <summary>The finale's way to skip it.</summary>
+        public HudFinale Finale { get; private set; }
         public Button PlayPauseButton => Clock.PlayPause;
         public Button SpeedButton(int i) => Clock.Speed(i);
 
@@ -94,7 +97,8 @@ namespace GolemFactory.Nodes
             Alerts = new HudAlerts(_root, () => _world.Sandbox.FocusNextAlert());
 
             // The Clock Tower's stage banner, while its event plays (§3).
-            _banner = Ugui.Place(HudStyle.Plate("TowerBanner"), 0.5f, 0.5f, 0.5f, 0.5f, 0f, 200f, 520f, 64f, 0.5f, 0.5f);
+            _banner = HudStyle.Plate("TowerBanner");
+            PlaceBanner(StageBannerUp);
             _bannerText = Ugui.Fill(HudStyle.Banner("BannerText", TitleInk));
             _banner.AddChild(_bannerText);
             // The last stage's banner is the game's end screen: under it, where the game goes on
@@ -105,7 +109,11 @@ namespace GolemFactory.Nodes
             _bannerSub.Visible = false;
             _banner.AddChild(_bannerSub);
             _banner.Visible = false;
-            _root.AddChild(_banner);
+            // Not on the HUD's own root, which hides while the finale has the screen.
+            Control over = Ugui.Fill(new Control { Name = "Over", MouseFilter = Control.MouseFilterEnum.Ignore });
+            AddChild(over);
+            over.AddChild(_banner);
+            Finale = new HudFinale(over);
 
             City = new HudColumn(_root);
             Pack = new HudPack(_root, () => _world.Sandbox.Interactor.OpenPack());
@@ -134,6 +142,61 @@ namespace GolemFactory.Nodes
             }
         }
 
+        // How far over the screen's middle: the finished tower stands taller than the stages before it, and the finale
+        // has no clock or alert strip to keep clear of.
+        private const float StageBannerUp = 200f, FinaleBannerUp = 285f;
+        private float _bannerUp;
+
+        private void PlaceBanner(float up)
+        {
+            if (up != _bannerUp)
+            {
+                _bannerUp = up;
+                Ugui.Place(_banner, 0.5f, 0.5f, 0.5f, 0.5f, 0f, up, 520f, 64f, 0.5f, 0.5f);
+            }
+        }
+
+        // A stage's banner while its event plays, and the finale's two: the last stage's, and the end's.
+        private void ShowBanner(bool screen)
+        {
+            Player.CameraDirector camera = _world.Sandbox.Camera;
+            ClockTower.Finale finale = _world.Sandbox.Finale;
+            string text = null;
+            bool end = false;
+            if (finale?.Playing == true)
+            {
+                finale.SkipHeld = Input.IsActionPressed(BuildCursorNode.CancelAction);
+                end = finale.ShowsEnd;
+                text = end ? Menus.TitleMenu.Subtitle : finale.ShowsStage ? finale.StageBanner : null;
+            }
+            else if (!screen && camera.TowerPhase != Player.TowerEventPhase.None && camera.TowerRevealed)
+            {
+                text = Player.TowerBanner.Text(camera.TowerStageNumber, camera.TowerStageName);
+            }
+            if (finale != null)
+            {
+                Finale.Show(finale);
+            }
+            _banner.Visible = text != null;
+            PlaceBanner(finale?.Playing == true ? FinaleBannerUp : StageBannerUp);
+            if (text != null)
+            {
+                _bannerText.Text = text;
+                _bannerSub.Visible = end;
+                _bannerText.OffsetBottom = end ? -24f : 0f;
+            }
+        }
+
+        /// <summary>While the finale plays, every key and button stops here: the one that skips it is read by polling.</summary>
+        public override void _Input(InputEvent e)
+        {
+            if (_world?.Sandbox?.Finale?.Playing == true && e is InputEventKey or InputEventMouseButton or InputEventJoypadButton or InputEventJoypadMotion)
+            {
+                InputDevices.Observe(e); // what watches for it doesn't get it after this
+                GetViewport().SetInputAsHandled();
+            }
+        }
+
         /// <summary>
         /// Pause (Space or the pad's Back) does the clock's pause button; the pad's d-pad right
         /// does a click on the alert strip (docs/steam-deck-design.md D4). Neither over a full screen.
@@ -159,7 +222,9 @@ namespace GolemFactory.Nodes
         public override void _Process(double delta)
         {
             using var perf = NodePerf.Measure("node.hud");
-            _root.Visible = !ModalScreens.AnyOpen(GetTree());
+            bool screen = ModalScreens.AnyOpen(GetTree());
+            ShowBanner(screen);
+            _root.Visible = !screen;
             if (!_root.Visible)
             {
                 return;
@@ -174,16 +239,6 @@ namespace GolemFactory.Nodes
             Pack.Show(_world.Sandbox, pointedAt, (float)delta);
             PlaceRegion(Clock.Hint.Visible ? under + Clock.Hint.Size.Y + 4f : under, _regionWidth);
             Steam.Show(_world.Sandbox, (float)delta);
-            Player.CameraDirector camera = _world.Sandbox.Camera;
-            _banner.Visible = camera.TowerPhase != Player.TowerEventPhase.None && camera.TowerRevealed;
-            if (_banner.Visible)
-            {
-                _bannerText.Text = Player.TowerBanner.Text(camera.TowerStageNumber, camera.TowerStageName);
-                bool last = camera.TowerStageNumber >= _world.Sandbox.ClockTower.Site.StageCount;
-                _bannerSub.Visible = last;
-                _bannerText.OffsetBottom = last ? -24f : 0f;
-            }
-
             // The column and the region's name refresh on Unity's 0.25 s interval rather than every frame.
             _untilRefresh -= (float)delta;
             if (_untilRefresh > 0f)

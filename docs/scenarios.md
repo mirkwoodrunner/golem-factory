@@ -320,6 +320,14 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   light. The Day and night setting, clicked off at midnight, gives the day's light while the hour stays, and gives the night back. A save
   from dusk, loaded at dawn, opens at dusk. Captures `day-night-<hour>`, `day-night-<hour>-indoors`, `day-night-<hour>-clock`, `day-night-midnight-cart` and `-square`, `day-night-tower-*`, `day-night-setting-off` and
   `-on`.
+- `finale` (Sandbox): what finishing the Clock Tower plays (`docs/finale-design.md`), with real keys. The last stage's goods are
+  delivered with Management open: nothing plays, and no window comes on. Escape closes it, and the finale begins with that Escape still
+  down, which skips nothing. The HUD is gone, and the tower wears the stage before until its banner. Walking, Tab and Space do nothing.
+  Partway through the sweep the hands point at the sky's hour, and a tap of Escape starts the circle, which empties again. Each of the eight
+  strokes sounds, lights more windows and draws the camera back, to 21 cells with every window lit at 8 PM. It ends with the HUD
+  back, the player's zoom, the tool still in hand and the player where they stood. A save and a load keep the long night, which ends at
+  8 AM. A save in the middle plays it from the start, and Escape held for the whole circle skips it to the same hour and city.
+  With Reduced motion the far view and every window come at the first stroke, and the pad's B, held, skips with its own words. Captures `finale-*`.
 - `roof` (Sandbox): the workshop from inside and from the street (`docs/city-backdrop-design.md` §2a), over
   `StreetFixture`'s golems. Inside, the roof is off and the city dimmed. S walks the player out of the shop front: the
   roof fades on, the city isn't dimmed, and as many windows are lit. With the wheel out, a stopped golem's badge is on

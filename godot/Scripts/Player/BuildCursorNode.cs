@@ -49,6 +49,9 @@ namespace GolemFactory.Nodes
 
         private BuildModeController Build => _world.Sandbox.Build;
 
+        // A tool in hand stays in hand, and out of the picture.
+        private bool InFinale => _world.Sandbox.Finale?.Playing == true;
+
         // The pad's cursor (docs/steam-deck-design.md D5.1, built with D4 so a pad can place):
         // an offset from the player's cell, so it walks with them, stepped by the right stick.
         /// <summary>How far, in cells, the pad's cursor may stray from the player.</summary>
@@ -208,7 +211,7 @@ namespace GolemFactory.Nodes
         {
             using var perf = NodePerf.Measure("node.cursor");
             _time += delta;
-            bool active = Build.IsBuildToolActive;
+            bool active = Build.IsBuildToolActive && !InFinale;
             _ghost.Visible = active;
             if (!active)
             {
@@ -218,7 +221,7 @@ namespace GolemFactory.Nodes
                 }
                 _wasActive = false;
                 _padPlacing = false;
-                Layout.Show(Build.Layouts, overUi: false, (float)_time);
+                Layout.Show(Build.Layouts, overUi: InFinale, (float)_time);
                 LookAround(delta);
                 return;
             }

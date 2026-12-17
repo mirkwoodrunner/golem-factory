@@ -947,12 +947,13 @@ namespace GolemFactory.Nodes.Scenarios
                 EventBus.Publish(new ClockTowerStageCompletedEvent(Tower.StageCount, Stages.Last().stageName, true, Sandbox.Clock.CurrentTick));
                 return null;
             });
-            Until("its banner", 15, () => Hud.BannerText.Length > 0 && Hud.BannerNext.Length > 0 ? null : "no banner");
+            Until("the finale's last banner", 20, () => Hud.BannerText.Length > 0 && Hud.BannerNext.Length > 0 ? null : "no banner");
             Do("it shows whole, clear of everything", () =>
             {
                 Shot("hud-banner");
                 return HudCheck.Problem(Tree);
             });
+            Until("the finale is over", 10, () => Sandbox.Finale.Playing ? "still playing" : null);
         }
 
         // --- The guide in the Workbench ---------------------------------------------------------------

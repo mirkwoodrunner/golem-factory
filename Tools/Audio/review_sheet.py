@@ -16,7 +16,7 @@ ORDER = [
     "ui.stall-chime",
     "work.stamp", "work.fast-stamp", "work.tug", "work.heave", "work.lunge", "work.launch",
     "amb.clock", "amb.workshop", "amb.steam",
-    "music.tower-fanfare", "amb.tower-bell",
+    "music.tower-fanfare", "amb.tower-bell", "amb.tower-stroke",
 ]
 LOOP_SECONDS = {"amb.workshop": 8.0, "amb.steam": 8.0}
 

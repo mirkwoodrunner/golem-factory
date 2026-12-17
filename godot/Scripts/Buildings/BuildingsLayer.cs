@@ -389,6 +389,7 @@ namespace GolemFactory.Nodes
             Player.CameraDirector camera = _world.Sandbox?.Camera;
             bool hold = camera != null && !camera.TowerRevealed &&
                 (camera.TowerPhase == Player.TowerEventPhase.GlideIn || camera.TowerPhase == Player.TowerEventPhase.Reveal);
+            hold |= _world.Sandbox?.Finale?.HoldsTower == true;
             bool revealing = _heldBack && !hold;
             _heldBack = hold;
             if (revealing)

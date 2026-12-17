@@ -209,7 +209,7 @@ namespace GolemFactory.Nodes.Scenarios
                 EventBus.Publish(new ClockTowerStageCompletedEvent(tower.StageCount, "The Chronometer", true, Sandbox.Clock.CurrentTick));
                 return null;
             });
-            Until("its banner, the end screen, points at the office", 15, () =>
+            Until("the finale's last banner points at the office", 20, () =>
             {
                 var hud = Tree.Root.FindChild("Hud", true, false) as HudOverlay;
                 if (hud.BannerNext != Contracts.ContractText.EndlessInvitation)
@@ -219,8 +219,7 @@ namespace GolemFactory.Nodes.Scenarios
                 return null;
             });
             Do("look at it", () => { ScenarioCapture.Shot(Runner.GetViewport(), "endless-won"); return null; });
-            Until("the banner has gone", 20, () =>
-                (Tree.Root.FindChild("Hud", true, false) as HudOverlay).BannerText == "" ? null : "still showing");
+            Until("the finale is over", 20, () => Sandbox.Finale.Playing ? "still playing" : null);
             Do("Tab", () => { Tap(Key.Tab); return null; });
             Do("click Overview", () => { Click(Management.TabButtons[ManagementTab.Overview]); return null; });
             Until("the running totals, over the whole game", 1, () =>

@@ -143,6 +143,12 @@
     "volumeDb": -14.0,
     "maxCopies": 1
   },
+  "amb.tower-stroke": {
+    "path": "res://audio/amb.tower-stroke.wav",
+    "bus": 1,
+    "volumeDb": -9.0,
+    "maxCopies": 6
+  },
   "music.tower-fanfare": {
     "path": "res://audio/music.tower-fanfare.wav",
     "bus": 0,

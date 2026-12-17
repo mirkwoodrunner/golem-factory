@@ -1,6 +1,6 @@
 # The finale
 
-**Status: approved 2026-12-17.** The user took the recommendations in §8, and changed the skip to a hold (decision 4). Step 1 of §7 is built. The mockups are `mock-1-strike.png`,
+**Status: approved 2026-12-17.** The user took the recommendations in §8, and changed the skip to a hold (decision 4). Steps 1 and 2 of §7 are built. The mockups are `mock-1-strike.png`,
 `mock-2-lanterns.png` and `mock-3-end-card.png` in `public/images/finale/` (kept locally). The first is a real game frame. The
 other two are real frames with the lanterns and the card painted over by a script.
 
@@ -61,9 +61,9 @@ When the card closes, the camera goes back to the player in under a second and t
 
 ## 2. The hour
 
-- Between 5 AM and 8 PM, the hands run **forward** to 8 PM, and the city's time moves with them. The player loses some of one day's light and
+- Between 4 AM, when the night starts to lift, and 8 PM, the hands run **forward** to 8 PM, and the city's time moves with them. The player loses some of one day's light and
   nothing else, because no rule reads the hour.
-- Between 8 PM and 5 AM it's already night. The hands stay where they are, and the tower strikes eight all the same.
+- Between 8 PM and 4 AM it's already night. The hands stay where they are, and the tower strikes eight all the same.
 - Either way, the player comes back to a factory at night, with its city lit. If the hands moved, night lasts nine more minutes at 1x.
 - With the "keep it day" setting on, the finale borrows a night and gives the day back when the card closes.
 
@@ -116,9 +116,9 @@ Each one is shown to the user in frames before it's committed.
 
 1. **The tower tells the time** (§6). Built 2026-12-17.
 2. **The strike:** the event waits for a screen, the hands sweep, dusk falls, the rings light and the camera draws back (§1 to §3). A save
-   made in the middle plays it again on load. Two fields: `finaleDue`, and the city's time at which the long night ends.
+   made in the middle plays it again on load. Two fields: `finaleDue`, and `longNightUntil`, the city's time at which the long night ends. Built 2026-12-17.
 3. **The lanterns and the music.** One small picture, drawn by script like the cart's lantern, in one batch as the chimney smoke is. Two
-   sounds from the script that makes today's music: one stroke of the bell, and a slow piece of about 25 seconds built on the fanfare's tune.
+   sounds from the script that makes today's music: one stroke of the bell (built with step 2), and a slow piece of about 25 seconds built on the fanfare's tune.
 4. **The card, and watching again** (§4).
 
 **How it's checked:** Core tests for the timetable, the hour, the rings, the held skip and letting go early, the wait and the save. A `finale` scenario feeds the last
@@ -131,6 +131,22 @@ the far view with 112 lanterns. If it doesn't fit in 16.6 ms, the camera stops n
 - Fireworks. They flash, and they're loud in a quiet game.
 - A prize. The tower already opens the endless rungs, civic works and city dressing.
 - A finale in Creative Mode, which has no tower to finish.
+
+### Step 2 as built (2026-12-17)
+
+Core's `ClockTower/Finale` holds the timetable, and it's one of `SandboxWorld.Screens`. That keeps the player still and hides the HUD for free.
+
+- **The HUD goes at once** rather than fading, as it does for any screen. `HudOverlay` draws the banner and the skip's circle (`HudFinale`) on a
+  layer that stays, and stops every key and button while the finale plays.
+- **The key that closed the last screen doesn't start the circle.** It has to come up first.
+- **The windows in view are shared evenly between the strokes,** a whole house at a time (`CityLights.RingOf`), because rings of one width had some
+  with no house in them. The windows past the edge of the view come on with the last stroke.
+- **The hands start fast and slow down into 8 PM,** so from any hour the dusk takes most of the sweep.
+- **The bell's stroke came forward from step 3:** `amb.tower-stroke`, a placeholder from `synth_music.py`.
+- **A save between the strokes** loads with the city unlit, and plays the finale from its start.
+- **Until steps 3 and 4,** it ends at 19.5 seconds with a banner, "The Clockwork Metropolis", and the line that points at the City Office.
+- **Measured,** windowed, with the endgame factory running and every window lit: 95% of frames take 15.7 ms or less, where the dressed city from the widest
+  zoom takes 15.4. The limit is 16.6, so step 3's lanterns have about 1 ms.
 
 ## 8. Decisions (the user's, 2026-12-17)
 

@@ -38,7 +38,7 @@ Read the docs before making design calls, not just the code:
 - `docs/city-dressing-design.md` -- vouchers dress the square and street after the tower. §0: invariants.
 - `docs/layouts-design.md` -- copying a line and stamping it down again, outlines, pick and undo. §0: invariants.
 - `docs/day-night-design.md` -- the hour on the factory's clock, in the light only (built). §0: invariants.
-- `docs/finale-design.md` -- what finishing the Clock Tower plays, and its end card (step 1 built). §0: invariants.
+- `docs/finale-design.md` -- what finishing the Clock Tower plays, and its end card (steps 1 and 2 built). §0: invariants.
 - `docs/crossings-design.md` -- a steam pipe passing under a belt, two buildings on one tile. §0: invariants.
 - `docs/region-design.md` -- the second region, the Docks: east of the street, from chapter 9.
 - `docs/golem-sales-design.md` -- golem orders at the City Office from chapter 5; the Golem Foundry.
@@ -110,7 +110,7 @@ opens straight on a new game. It is the only scene.
 **Scenarios** (`Scripts/Scenarios/`) are the scene-level checks. `ScenarioRunner` is a node in the scene; `--
 --scenario <name>` runs one to a verdict, prints `[scenario <name>] PASS|FAIL …` and exits 0/1. An unknown name fails
 and lists the known ones. Current scenarios: `world`, `build`, `interact`, `golems`, `golem-motion`, `workbench`,
-`management`, `save`, `tutorial`, `playtest-kit`, `inventory`, `moods`, `hover`, `hud`, `font-glyphs`, `perf`, `art`, `audio`, `feel`, `settings`, `accessibility`, `title`, `slots`, `overview`, `creative`, `supply`, `contracts`, `endless`, `dressing`, `docks`, `golem-sales`, `gamepad`, `guide-ahead`, `gamepad-ui`, `tick-visuals`, `city`, `roof`, `day-night`, `layouts`, `crossings`; a line on
+`management`, `save`, `tutorial`, `playtest-kit`, `inventory`, `moods`, `hover`, `hud`, `font-glyphs`, `perf`, `art`, `audio`, `feel`, `settings`, `accessibility`, `title`, `slots`, `overview`, `creative`, `supply`, `contracts`, `endless`, `dressing`, `docks`, `golem-sales`, `gamepad`, `guide-ahead`, `gamepad-ui`, `tick-visuals`, `city`, `roof`, `day-night`, `finale`, `layouts`, `crossings`; a line on
 each is in `godot/Scripts/Scenarios/CLAUDE.md`, and what each checks in full is in `docs/scenarios.md`.
 
 To add a scenario, implement `IScenario` and register it in `ScenarioRunner.Scenarios`. `--demo` (alias `--spike-demo`)

@@ -24,6 +24,9 @@ namespace GolemFactory.Audio
         public const string TowerFanfare = "music.tower-fanfare";
         public const string TowerBell = "amb.tower-bell";
 
+        /// <summary>One stroke of the same bell: the finale's eight (docs/finale-design.md).</summary>
+        public const string TowerStroke = "amb.tower-stroke";
+
         /// <summary>The music layers, quietest first: <c>music.layer.1</c> to <c>.4</c>.</summary>
         public static string MusicLayer(int layer) => "music.layer." + layer;
 

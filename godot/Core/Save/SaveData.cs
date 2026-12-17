@@ -82,6 +82,12 @@ namespace GolemFactory.Save
         /// </summary>
         public long skyTicks;
 
+        /// <summary>The Clock Tower is finished and its finale hasn't played to the end (docs/finale-design.md). False in an older save.</summary>
+        public bool finaleDue;
+
+        /// <summary>The city's time, in ticks, at which the finale's long night is over. 0 with none, and in an older save.</summary>
+        public long longNightUntil;
+
         /// <summary>
         /// What a save slot shows about this save (docs/menus-design.md §7): when it was written,
         /// where the guide was, how big the factory is. Null in a save from before slots; a slot

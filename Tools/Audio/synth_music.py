@@ -135,6 +135,11 @@ def tower_bell():
     return mix(*strokes)
 
 
+def tower_stroke():
+    """One stroke of the tower's bell for the finale's eight: its D, struck harder, with longer to ring."""
+    return at(scale(tone(146.83, 5.0, attack=0.003, decay=1.5, partials=BELL, detune=0.001), 0.5), 0.0, 5.0)
+
+
 def normalized(x, peak_db=-3.0):
     return scale(x, 10 ** (peak_db / 20))
 
@@ -151,7 +156,8 @@ def main():
         write_wav(os.path.join(out_dir, f"music.layer.{i}.wav"), [v * gain for v in layer])
     write_wav(os.path.join(out_dir, "music.tower-fanfare.wav"), normalized(fanfare()))
     write_wav(os.path.join(out_dir, "amb.tower-bell.wav"), normalized(tower_bell()))
-    print(f"wrote 4 layers, the fanfare and the tower's bell to {out_dir}")
+    write_wav(os.path.join(out_dir, "amb.tower-stroke.wav"), normalized(tower_stroke()))
+    print(f"wrote 4 layers, the fanfare, the tower's bell and its stroke to {out_dir}")
 
 
 if __name__ == "__main__":

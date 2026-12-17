@@ -34,6 +34,7 @@
     "music.layer.3": {"generator": "synth_music.py", "loop": true},
     "music.layer.4": {"generator": "synth_music.py", "loop": true},
     "music.tower-fanfare": {"generator": "synth_music.py"},
-    "amb.tower-bell": {"generator": "synth_music.py"}
+    "amb.tower-bell": {"generator": "synth_music.py"},
+    "amb.tower-stroke": {"generator": "synth_music.py"}
   }
 }

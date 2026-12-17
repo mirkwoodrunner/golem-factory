@@ -1,3 +1,4 @@
+using System;
 using GolemFactory.Compat;
 
 namespace GolemFactory.World
@@ -74,6 +75,14 @@ namespace GolemFactory.World
 
         private const int MinutesPerDay = 60 * HoursPerDay;
 
+        /// <summary>The first time at or after <paramref name="ticks"/> that it's <paramref name="hour"/> o'clock.</summary>
+        public static long NextAt(long ticks, int hour)
+        {
+            const long day = TicksPerHour * HoursPerDay;
+            long first = (hour - FirstHour + HoursPerDay) % HoursPerDay * TicksPerHour;
+            return first + Math.Max(0, (ticks - first + day - 1) / day) * day;
+        }
+
         // Minutes of the city's time since the midnight before a new game's first morning.
         private static long MinutesAt(long ticks) => (ticks < 0 ? 0 : ticks) / TicksPerStep + FirstHour * 60;
 
@@ -143,6 +152,9 @@ namespace GolemFactory.World
         /// <summary>Ticks since the first morning. Saved, because the clock's own count starts again at a load.</summary>
         public long Ticks => _tick + _offset;
 
+        /// <summary>The finale's own hour for the light alone (docs/finale-design.md §2), over the setting that keeps it day. Null without.</summary>
+        public float? LookHour { get; set; }
+
         /// <summary>The city's hour, 0 up to 24, whatever the setting says of the light.</summary>
         public float Hour => DayCycle.HourAt(Ticks);
 
@@ -179,7 +191,7 @@ namespace GolemFactory.World
         public void Advance(long tick, float indoors)
         {
             _tick = tick;
-            float hour = AlwaysDay ? DayCycle.Noon : Hour;
+            float hour = LookHour ?? (AlwaysDay ? DayCycle.Noon : Hour);
             if (hour == _hour && indoors == _indoors)
             {
                 return;

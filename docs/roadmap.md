@@ -40,7 +40,7 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
   took every recommendation (its §8). All three steps of its §7 are built: the sky, the clock and the lamps,
   and the small things that live by the hour. Not yet played by hand.
 - **The finale** (`finale-design.md`, approved 2026-12-17): what finishing the Clock Tower plays, and the end card that was never
-  built. Step 1 of its §7, the tower telling the time, is built. Step 2, the strike, is next.
+  built. Steps 1 and 2 of its §7, the tower telling the time and the strike, are built. Step 3, the lanterns and the music, is next.
 - **Open questions for play**, from the design pass. Whether the city's plots
   (`city-dressing-design.md`, built 2026-12-15) are worth a voucher beside a cart's rungs, and which
   of their placeholder pieces to redraw. Whether chapters 1 and 3 still crank too long (the boiler's 10 Plate

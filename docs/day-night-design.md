@@ -147,7 +147,8 @@ Each step ends with the Core tests, every scenario, `perf` and frames to look at
      teal ones, so it gets none.
    - **The City Office's windows** are as bright at night as the city's: `city_office_glow.png` is its lit glass alone, drawn over it.
    - **The finished Clock Tower strikes twice, quietly, at 8 AM and 8 PM.** It's a new sound slot, `amb.tower-bell`, made from the
-     fanfare's bell. A load never strikes, and neither does an unfinished tower.
+     fanfare's bell. A load never strikes, and neither does an unfinished tower. While the finale plays, its own strokes are
+     the only ones.
 
 The `art` check, the `city` scenario and any frame comparison have to say which hour they mean. Scenarios start at 8 AM like any new game.
 

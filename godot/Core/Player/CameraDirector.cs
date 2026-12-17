@@ -92,8 +92,33 @@ namespace GolemFactory.Player
         /// </summary>
         public World.MotionPreference Motion { get; set; } = new World.MotionPreference();
 
-        /// <summary>The size the camera glides to.</summary>
-        public float TargetSize => ZoomLevels[ZoomLevel];
+        /// <summary>The size the camera glides to: the finale's, while it plays.</summary>
+        public float TargetSize => HeldSize ?? ZoomLevels[ZoomLevel];
+
+        /// <summary>The finale's view (docs/finale-design.md §1), which may be farther out than <see cref="ZoomLevels"/> go.</summary>
+        public float? HeldSize { get; set; }
+
+        /// <summary>The finale has the camera: nothing else sends it anywhere.</summary>
+        public bool InFinale => HeldSize != null;
+
+        /// <summary>The camera goes to the Clock Tower and stays until <see cref="EndFinale"/>.</summary>
+        public void BeginFinale(float size)
+        {
+            TowerPhase = TowerEventPhase.None;
+            Focus = CameraFocus.TowerEvent;
+            HeldSize = size;
+            _alertGolem = null;
+        }
+
+        /// <summary>The camera goes back to the player, at the zoom they had.</summary>
+        public void EndFinale()
+        {
+            if (InFinale)
+            {
+                HeldSize = null;
+                Focus = CameraFocus.Player;
+            }
+        }
 
         public CameraFocus Focus { get; private set; } = CameraFocus.Player;
 
@@ -156,6 +181,10 @@ namespace GolemFactory.Player
         /// </summary>
         public bool ZoomStep(int notches)
         {
+            if (InFinale)
+            {
+                return false;
+            }
             int next = Mathf.Clamp(ZoomLevel - Math.Sign(notches), 0, ZoomLevels.Length - 1);
             bool changed = next != ZoomLevel;
             ZoomLevel = next;
@@ -187,7 +216,7 @@ namespace GolemFactory.Player
         /// </summary>
         public string NextAlert(IReadOnlyList<string> stoppedWorstFirst)
         {
-            if (TowerPhase == TowerEventPhase.GlideIn || TowerPhase == TowerEventPhase.Reveal ||
+            if (TowerPhase == TowerEventPhase.GlideIn || TowerPhase == TowerEventPhase.Reveal || InFinale ||
                 Focus == CameraFocus.Showcase || stoppedWorstFirst == null || stoppedWorstFirst.Count == 0)
             {
                 return null;
@@ -207,7 +236,7 @@ namespace GolemFactory.Player
         /// </summary>
         public bool LookAt(string golemId)
         {
-            if (TowerPhase == TowerEventPhase.GlideIn || TowerPhase == TowerEventPhase.Reveal ||
+            if (TowerPhase == TowerEventPhase.GlideIn || TowerPhase == TowerEventPhase.Reveal || InFinale ||
                 Focus == CameraFocus.Showcase || string.IsNullOrEmpty(golemId))
             {
                 return false;
@@ -227,7 +256,7 @@ namespace GolemFactory.Player
         /// </summary>
         public bool LookAtPlace(Vector2 point)
         {
-            if (TowerPhase == TowerEventPhase.GlideIn || TowerPhase == TowerEventPhase.Reveal || Focus == CameraFocus.Showcase)
+            if (TowerPhase == TowerEventPhase.GlideIn || TowerPhase == TowerEventPhase.Reveal || InFinale || Focus == CameraFocus.Showcase)
             {
                 return false;
             }
@@ -270,7 +299,7 @@ namespace GolemFactory.Player
         /// </summary>
         public void BeginTowerEvent(int stageNumber, string stageName)
         {
-            if (Focus == CameraFocus.Showcase)
+            if (Focus == CameraFocus.Showcase || InFinale)
             {
                 return;
             }

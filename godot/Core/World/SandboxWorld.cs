@@ -107,7 +107,7 @@ namespace GolemFactory.World
         /// The City Office is drawn see-through: what the view is on is behind it, or a build tool is out, which
         /// also takes the workshop's roof off, so every cell can be seen.
         /// </summary>
-        public bool OfficeSeeThrough => Build.IsBuildToolActive || TownSquare.IsBehindOffice(ViewPoint());
+        public bool OfficeSeeThrough => (Build.IsBuildToolActive && Finale?.Playing != true) || TownSquare.IsBehindOffice(ViewPoint());
 
         /// <summary>What the view is on, in cells: the player, or what the camera was sent to.</summary>
         private Vector2 ViewPoint()
@@ -136,8 +136,11 @@ namespace GolemFactory.World
         private int StagesBuilt() => ClockTower.Site.IsComplete ? ClockTower.Site.StageCount : ClockTower.Site.StageIndex;
 
         // The tower's new lights wait for its bell, and any wait for a full screen to close: the player sees them.
-        private bool CityHidden => Screens.AnyOpen || Camera.TowerPhase == TowerEventPhase.GlideIn
+        private bool CityHidden => Finale?.HoldsCity == true || (Screens.AnyOpen && Finale?.Playing != true) || Camera.TowerPhase == TowerEventPhase.GlideIn
             || (Camera.TowerPhase == TowerEventPhase.Reveal && !Camera.TowerRevealed);
+
+        /// <summary>What finishing the Clock Tower plays (docs/finale-design.md). Null on the bare (slice) world.</summary>
+        public Finale Finale { get; private set; }
 
         /// <summary>The City Office's notice: its lines and rows, and what a click does.</summary>
         public ContractPanel ContractPanel => _contractPanel ??= new ContractPanel(Contracts, GolemOrders, Dressing);
@@ -381,6 +384,8 @@ namespace GolemFactory.World
                 cell => Grid.IsOccupied(cell) || GolemOn(cell), free: Creative);
             CityLights = new CityLights(Contracts, StagesBuilt, Creative);
             WorkshopView = new WorkshopView(Bounds);
+            Finale = new Finale(ClockTower?.Site?.LastStage, Camera, Sky, CityLights, Motion, slot => Audio.Play(slot));
+            Screens.Register(Finale);
 
             if (setup.starterStation != null)
             {
@@ -636,7 +641,14 @@ namespace GolemFactory.World
         {
             if (!Restoring)
             {
-                Camera.BeginTowerEvent(e.StageNumber, e.StageName);
+                if (e.IsFinalStage && Finale != null)
+                {
+                    Finale.TowerFinished();
+                }
+                else
+                {
+                    Camera.BeginTowerEvent(e.StageNumber, e.StageName);
+                }
                 // A stage is tens of minutes of the factory's output: worth an autosave
                 // (docs/menus-design.md §7). Taken by the scene between frames, not mid-tick.
                 if (SaveFolder != null)
@@ -784,6 +796,8 @@ namespace GolemFactory.World
             data.outlines = Build.Outlines.Capture();
             data.savedLayouts = SavedLayouts.Capture();
             data.skyTicks = Sky.Ticks;
+            data.finaleDue = Finale?.Due == true;
+            data.longNightUntil = Finale?.LongNightUntil ?? 0;
             data.meta = CaptureMeta(live.Count, data.buildings.Count, autosaveReason);
             data.creative = Creative;
             SaveFileIO.WriteToFile(data, path);
@@ -892,6 +906,7 @@ namespace GolemFactory.World
             WorkshopView?.Settle();
             Sky.Restore(data.skyTicks, Clock.CurrentTick);
             _strikes = DayCycle.StrikesBy(Sky.Ticks);
+            Finale?.Restore(data.finaleDue, data.longNightUntil);
 
             IGolemRespawner respawner = _stationTemplate != null ? new StationGolemRespawner(_stationTemplate) : null;
             SaveLoadService.RestoreReport report = SaveLoadService.RestoreState(
@@ -1650,10 +1665,11 @@ namespace GolemFactory.World
             // every frame, so goods put in by hand count while the clock is paused.
             Contracts?.Settle();
             GolemOrders?.Settle();
+            Finale?.Advance(seconds, Clock.CurrentTick, free: !Screens.AnyOpen && Camera.Focus != CameraFocus.Showcase);
             CityLights?.Advance(seconds, held: CityHidden, atOnce: Motion.Reduced);
             Build.Layouts.Advance(seconds);
             Build.Outlines.Advance(seconds);
-            WorkshopView?.Advance(seconds, ViewPoint(), building: Build.IsBuildToolActive, atOnce: Motion.Reduced);
+            WorkshopView?.Advance(seconds, ViewPoint(), building: Build.IsBuildToolActive && Finale?.Playing != true, atOnce: Motion.Reduced);
             Sky.Advance(Clock.CurrentTick, WorkshopView?.CityDim ?? 0f);
             StrikeTheHour();
             Tutorial?.Update();
@@ -1666,7 +1682,7 @@ namespace GolemFactory.World
         private void StrikeTheHour()
         {
             long strikes = DayCycle.StrikesBy(Sky.Ticks);
-            if (strikes > _strikes && ClockTower?.Site?.IsComplete == true)
+            if (strikes > _strikes && ClockTower?.Site?.IsComplete == true && Finale?.Due != true) // the finale strikes its own
             {
                 Audio.Play(AudioRules.TowerBell);
             }

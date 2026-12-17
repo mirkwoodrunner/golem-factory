@@ -45,6 +45,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `city` | the city past the walls: no unpainted pixel, darker than the street, out of the game's way; windows lit by contracts and the tower | `city-backdrop-design.md` §6 |
 | `roof` | the workshop's roof from the street and the dimmed city from inside: walked out and in, what shows under the roof, what takes it off | `city-backdrop-design.md` §2a |
 | `day-night` | the hour's light indoors and out, the clock's hands, the street's lamps and the carts' lanterns at dusk and dawn, the tower's clock and its strike, the setting that keeps it day, a save at its own hour | `day-night-design.md` |
+| `finale` | what finishing the Clock Tower plays: waiting for a screen, the sweep to 8 PM, eight strokes and the city's windows, the held skip, a save in the middle | `finale-design.md` |
 | `golem-sales` | golem orders at the City Office, sold by hand | `golem-sales-design.md` |
 | `gamepad` | every verb by pad, joypad events only | `steam-deck-design.md` D4 |
 | `guide-ahead` | the guide's program step over the Workbench ahead of the guide | `guide-chapters-design.md` §9 |
@@ -56,7 +57,7 @@ broadly inside a step to get past one: return a failure string instead.
 - `perf` also takes `--perf-golems=N` (a load of N golems in the endgame's proportions) and
   `--perf-load=endless` (160), for measuring the golem cap (`docs/performance-report-endless.md`),
   `--perf-gc` (a line for each garbage collection, its pause and the engine objects it finalized),
-  `--perf-phase=layout` (one phase alone), and `--perf-dressed` (every plot in the city dressed, and the city's view dressed and bare).
+  `--perf-phase=layout` (one phase alone), and `--perf-dressed` (every plot in the city dressed, the city's view dressed and bare, and the finale's far view).
 
 **A scenario that reloads the scene** implements `IReloadingScenario` (or derives from
 `StepScenario`, which does): the runner of the new scene hands it back (`Resumed`), and it finds

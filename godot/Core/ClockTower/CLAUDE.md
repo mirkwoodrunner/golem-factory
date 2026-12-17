@@ -4,6 +4,9 @@ hand-replaced sprites, `ClockTowerArt.CanvasHeight`) is covered in `Tools/Art/CL
 
 # The Clock Tower
 
+**The last stage plays `Finale`** (docs/finale-design.md), not the camera's stage event. It's one of `SandboxWorld.Screens`, so what must keep
+drawing during it (the banner, the city's lights) asks `Finale.Playing` as well as `Screens.AnyOpen`.
+
 **The Clock Tower is a fixture** (`PlaceableBuilding.IsFixture`,
 `BuildModeController.RegisterFixture`): it stands from the start on a 3×3 footprint in the
 town square (`Core/World/TownSquare`), is not in the build menu (`SandboxWorld.Placeables`

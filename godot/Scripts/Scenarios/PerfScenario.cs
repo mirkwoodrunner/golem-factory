@@ -164,6 +164,7 @@ namespace GolemFactory.Nodes.Scenarios
                 Dress(true);
                 _phases.Add(new Phase { Name = "city-dressed", Enter = () => OverTheCity(true) });
                 _phases.Add(new Phase { Name = "city-bare", Enter = () => OverTheCity(false) });
+                _phases.Add(new Phase { Name = "finale", Enter = TheFinalesView });
             }
             if (OnlyPhase is string only)
             {
@@ -205,6 +206,26 @@ namespace GolemFactory.Nodes.Scenarios
             Flowing(1f);
             _player.TeleportTo(new CoreVector3(0f, -20f, 0f));
             ZoomFarthest();
+        }
+
+        private sealed class AnOpenScreen : UI.IClosableScreen
+        {
+            public bool IsOpen => true;
+            public void Close()
+            {
+            }
+        }
+
+        /// <summary>
+        /// The finale at its widest (docs/finale-design.md §0.9): the dressed city from its far view, every window lit, and
+        /// the HUD hidden as the finale's own screen hides it. Last, as the HUD stays hidden.
+        /// </summary>
+        private void TheFinalesView()
+        {
+            OverTheCity(true);
+            _world.CityLights.LightRings(CityLights.Rings);
+            _world.Camera.BeginFinale(ClockTower.Finale.FarSize);
+            _world.Screens.Register(new AnOpenScreen());
         }
 
         private void ZoomFarthest()

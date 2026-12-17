@@ -600,7 +600,7 @@ at 25 % speed, and cannot touch any 2-, 3- or 4-input recipe at all. Stage 4 nee
 
 ### Win state
 
-Stage 4 completion chimes the tower and shows a "Clockwork Metropolis" end screen, then **leaves
+Stage 4 completion chimes the tower and shows a "Clockwork Metropolis" end screen (`finale-design.md`), then **leaves
 the save running** — consistent with the implementation plan's "open-ended sandbox, no forced end
 condition." The Clock Tower is a win, not a game-over.
 
