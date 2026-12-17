@@ -1289,6 +1289,9 @@ namespace GolemFactory.World
             Build.ConfigureStationWiring(this);
             Build.ConfigureGolemRoster(() => _golems);
             Build.History.Suspended = () => Restoring || Tutorial?.KitRunning == true;
+            Build.Authored = () => _authoredBuildings;
+            Interactor.HoldRefresh = () => Build.IsBatching;
+            Build.Layouts.OpenWhen = () => Creative || Patents.Blueprints.Count > 0;
             Build.BuildingPlaced += OnBuildingPlaced;
             Build.BuildingRemoved += OnBuildingRemoved;
         }
@@ -1340,6 +1343,10 @@ namespace GolemFactory.World
             if (!station.HasBuildRoster && _stationTemplate != null && _stationTemplate != station)
             {
                 station.ConfigureBuildRoster(_stationTemplate.ChassisRoster, _stationTemplate.GolemSource);
+            }
+            if (_stationTemplate != null)
+            {
+                station.ConfigureNumbering(_stationTemplate);
             }
 
             // The Workbench session is the target a new golem is handed to, as Unity's station
@@ -1419,6 +1426,18 @@ namespace GolemFactory.World
             BuildHistory.Result result = Build.History.Undo();
             Interactor.Announce(result.Text, refused: !result.Done);
             return result;
+        }
+
+        /// <summary>
+        /// The copy key and its tile (docs/layouts-design.md §2): the copy tool out, or put down. Before
+        /// the player's first patent it says what opens it.
+        /// </summary>
+        public void ToggleCopyTool()
+        {
+            if (!Build.Layouts.Take())
+            {
+                Interactor.Announce(Layouts.LayoutTool.Closed, refused: true);
+            }
         }
 
         /// <summary>The pick key: what's on <paramref name="cell"/>, unless the workshop's roof hides it (city-backdrop-design §2a).</summary>
@@ -1596,6 +1615,7 @@ namespace GolemFactory.World
             Contracts?.Settle();
             GolemOrders?.Settle();
             CityLights?.Advance(seconds, held: CityHidden, atOnce: Motion.Reduced);
+            Build.Layouts.Advance(seconds);
             WorkshopView?.Advance(seconds, ViewPoint(), building: Build.IsBuildToolActive, atOnce: Motion.Reduced);
             Tutorial?.Update();
             Audio.Update(seconds, Clock, _golems, Steam.LastEvaluatedWorkingCount);
@@ -1669,7 +1689,7 @@ namespace GolemFactory.World
         public PackGlance Glance { get; } = new PackGlance();
 
         /// <summary>Looks at the pack for the HUD, the tool in hand's price first. Creative charges none.</summary>
-        public void LookInPack() => Glance.Look(Wallet.Pack, Wallet.CostsWaived ? null : Build.ActivePrefab?.Cost);
+        public void LookInPack() => Glance.Look(Wallet.Pack, Wallet.CostsWaived ? null : Build.Layouts.Stamp?.Price ?? Build.ActivePrefab?.Cost);
 
         /// <summary>The full screens, one up at a time.</summary>
         public ScreenCoordinator Screens { get; } = new ScreenCoordinator();

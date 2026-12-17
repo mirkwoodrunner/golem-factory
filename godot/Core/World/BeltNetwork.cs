@@ -221,12 +221,32 @@ namespace GolemFactory.World
             }
         }
 
+        private int _batches;
+        private bool _relinkDue;
+
+        /// <summary>Many belts are laid or lifted as one act: they're linked once, at its end. No tick runs in between.</summary>
+        internal void BeginBatch() => _batches++;
+
+        internal void EndBatch()
+        {
+            _batches--;
+            if (_batches == 0 && _relinkDue)
+            {
+                Relink();
+            }
+        }
+
         // Recomputed wholesale rather than patched incrementally, matching the "always
         // re-render from data" idiom WorkbenchController.RebuildUI and BeltSegmentVisual use.
         // A belt run is tiny and this runs only on place/remove, so the simplicity is free --
         // and it makes a stale link structurally impossible rather than a case to remember.
         private void Relink()
         {
+            _relinkDue = _batches > 0;
+            if (_relinkDue)
+            {
+                return;
+            }
             foreach (PlacedBelt belt in _belts.Values)
             {
                 belt.Segment.ClearOutputs();

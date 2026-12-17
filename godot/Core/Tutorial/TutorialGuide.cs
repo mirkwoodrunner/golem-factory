@@ -1666,7 +1666,8 @@ namespace GolemFactory.Tutorial
             new TutorialStep(
                 "scav2", "Build one from the patent",
                 $"At the station, under From a patent, click your patent: a Scavenger ({Price(ChassisCost("ClockworkScavenger"))}) arrives already "
-                + "programmed.",
+                + "programmed. Patents also open the copy tool, [[copy]], which copies a whole line. [[pick]] takes the tool for "
+                + "what you point at, and [[undo]] undoes.",
                 w => SecondScavenger != null,
                 w => ScrapFirst(ScavengerScrap, Station),
                 w => Count(ItemType.Scrap, ScavengerScrap)),

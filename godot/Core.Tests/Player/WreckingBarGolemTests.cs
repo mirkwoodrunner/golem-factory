@@ -35,6 +35,8 @@ namespace GolemFactory.Tests.EditMode
                 refusalReason = Succeeds ? "" : Refusal;
                 return Succeeds;
             }
+
+            public IReadOnlyList<RecipeIngredient> RefundFor(GolemEntity golem) => new List<RecipeIngredient>();
         }
 
 

@@ -36,6 +36,15 @@ namespace GolemFactory.Layouts
             };
         }
 
+        /// <summary>The same building to build on another cell, facing another way.</summary>
+        public BuildingCopy At(Vector2Int cell, Facing facing)
+        {
+            var moved = (BuildingCopy)MemberwiseClone();
+            moved.Cell = cell;
+            moved.Facing = facing;
+            return moved;
+        }
+
         /// <summary>Puts the copy's labels on the crate of <paramref name="building"/>.</summary>
         public void Label(PlaceableBuilding building)
         {

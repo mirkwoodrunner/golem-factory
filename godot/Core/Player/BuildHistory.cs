@@ -129,6 +129,10 @@ namespace GolemFactory.Player
             }
         }
 
+        /// <summary>A golem a stamp built: part of the stamp's step, with its buildings.</summary>
+        internal void GolemStamped(GolemEntity golem) =>
+            Note(new Piece { Built = true, Golem = golem, GolemCopy = GolemCopy.Of(golem) });
+
         private void Note(Piece piece)
         {
             if (_undoing || Suspended?.Invoke() == true)
@@ -168,9 +172,10 @@ namespace GolemFactory.Player
                 _undoing = true;
                 try
                 {
-                    // A golem is always a step of its own, so a step is one golem or only buildings.
-                    string refusal = step[0].GolemCopy != null
-                        ? UndoGolem(step[0], refunded, charged) : UndoBuildings(step, refunded, charged);
+                    // A golem is a step of its own, or part of a stamp, where everything was built.
+                    string refusal = step.Count == 1 && step[0].GolemCopy != null ? UndoGolem(step[0], refunded, charged)
+                        : step.Any(p => p.GolemCopy != null) ? UndoStamp(step, refunded)
+                        : UndoBuildings(step, refunded, charged);
                     if (refusal != null)
                     {
                         return new Result(false, refusal);
@@ -214,6 +219,39 @@ namespace GolemFactory.Player
                 }
             }
             return refusal;
+        }
+
+        // Everything a stamp built, taken back at once: the room for all of it is asked first.
+        private string UndoStamp(List<Piece> step, List<RecipeIngredient> refunded)
+        {
+            GolemEntity held = step.Select(p => p.Golem).FirstOrDefault(g => g != null && g.IsHeld);
+            if (held != null)
+            {
+                return $"Can't undo: put {GolemNames.Short(held)} down first";
+            }
+            List<RecipeIngredient> refund = BuildModeController.Totals(step.SelectMany(p =>
+                p.Golem != null ? _build.RefundFor(p.Golem) : BuildModeController.RefundFor(p.Building)));
+            string misfit = _build.Wallet?.FirstMisfit(refund);
+            if (misfit != null)
+            {
+                return $"Can't undo: pack full of {ItemTiers.DisplayName(misfit)}";
+            }
+            _build.Batch(() =>
+            {
+                foreach (Piece p in step)
+                {
+                    if (p.Golem != null)
+                    {
+                        _build.TakeBack(p.Golem, new List<RecipeIngredient>());
+                    }
+                    else
+                    {
+                        _build.TakeBack(p.Building);
+                    }
+                }
+            });
+            refunded.AddRange(refund);
+            return null;
         }
 
         // Everything is asked before anything moves, so a refused step leaves the world as it was.
@@ -274,7 +312,12 @@ namespace GolemFactory.Player
         // "Took back 5 Belts", "Put back Scavenger #4", "Put back 12 buildings".
         private static string Describe(List<Piece> step)
         {
-            if (step[0].GolemCopy != null)
+            int golems = step.Count(p => p.GolemCopy != null);
+            if (golems > 0 && step.Count > 1)
+            {
+                return "Took back " + FactoryLayout.Describe(golems, step.Count - golems);
+            }
+            if (golems > 0)
             {
                 return (step[0].Built ? "Took back " : "Put back ") + GolemNames.Short(step[0].Golem);
             }

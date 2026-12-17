@@ -385,9 +385,16 @@ namespace GolemFactory.Player
         // of truth about what exists.
         private void OnWorldInteractablesChanged(WorldInteractablesChangedEvent e) => RefreshInteractables();
 
+        /// <summary>True while a layout is being built piece by piece: one more event follows the last piece.</summary>
+        public Func<bool> HoldRefresh { get; set; }
+
         /// <summary>Re-reads what exists from the providers.</summary>
         public void RefreshInteractables()
         {
+            if (HoldRefresh?.Invoke() == true)
+            {
+                return;
+            }
             _nodeMarkers = Snapshot(_markerSource);
             _golems = Snapshot(_golemSource);
             // A spot that can't take a cart yet (the Docks' quay while shut) is no target.
@@ -537,7 +544,7 @@ namespace GolemFactory.Player
 
         /// <summary>
         /// The R key, shared three ways and decided by context rather than by a mode: with a
-        /// placeable in hand it turns the ghost (build mode takes it), standing at a bench it
+        /// placeable or a layout in hand it turns the ghost (build mode takes it), standing at a bench it
         /// changes what the bench makes, and otherwise it turns the golem you are next to.
         ///
         /// <para>
@@ -547,7 +554,7 @@ namespace GolemFactory.Player
         /// </summary>
         public bool RotateKey()
         {
-            if (_buildMode != null && _buildMode.IsPlacementActive)
+            if (_buildMode != null && _buildMode.TakesRotateKey)
             {
                 return false;
             }

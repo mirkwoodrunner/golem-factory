@@ -85,7 +85,36 @@ namespace GolemFactory.Nodes
             }
         }
 
-        private void OnGolemSpawned(GolemEntity golem) => GetParent().AddChild(GolemNode.Host(golem));
+        // A stamped layout's golems step out a few a frame, as its buildings land (BuildingsLayer).
+        private const int GolemsPerFrame = 3;
+        private readonly Queue<GolemEntity> _arriving = new Queue<GolemEntity>();
+        private int _arrived;
+
+        private void OnGolemSpawned(GolemEntity golem)
+        {
+            if (_world.Sandbox.Restoring || (_arriving.Count == 0 && _arrived++ < GolemsPerFrame))
+            {
+                GetParent().AddChild(GolemNode.Host(golem));
+            }
+            else
+            {
+                _arriving.Enqueue(golem);
+            }
+        }
+
+        public override void _Process(double delta)
+        {
+            using var perf = NodePerf.Measure("node.landing");
+            while (_arrived < GolemsPerFrame && _arriving.TryDequeue(out GolemEntity golem))
+            {
+                if (!golem.IsRemoved)
+                {
+                    _arrived++;
+                    GetParent().AddChild(GolemNode.Host(golem));
+                }
+            }
+            _arrived = 0;
+        }
     }
 
     /// <summary>The starter Hand-Crank Bench, drawn: its wheel turns while it makes progress.</summary>

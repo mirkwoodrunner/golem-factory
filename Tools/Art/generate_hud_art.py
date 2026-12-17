@@ -558,6 +558,20 @@ def make_tool_wrecking_bar() -> Image.Image:
     return img
 
 
+def make_tool_copy() -> Image.Image:
+    """hud_tool_copy: 37x37, the copy tool: a tile, and the copy of it with a plus. The copy is paper, so
+    the two read apart on the lit tile and the plain one."""
+    img = Image.new("RGBA", (37, 37), TRANSPARENT)
+    d = ImageDraw.Draw(img)
+    d.rectangle([1, 1, 22, 22], fill=MAHOGANY_DEEP, outline=OUTLINE_WARM)
+    d.rectangle([2, 2, 21, 21], outline=BRASS)
+    d.rectangle([13, 13, 35, 35], fill=STEAM, outline=OUTLINE_WARM)
+    d.rectangle([14, 14, 34, 34], outline=BRASS)
+    d.rectangle([22, 18, 26, 30], fill=OUTLINE_WARM)
+    d.rectangle([18, 22, 30, 26], fill=OUTLINE_WARM)
+    return img
+
+
 # --- The instruments (docs/hud-design.md sections 2.1 to 2.3) ------------------------------------
 
 PAPER = (222, 214, 204, 255)  # a lit dial: the steam ramp, its shaded half the bone ramp
@@ -703,6 +717,7 @@ def main() -> None:
     for sprite in TOOLS:
         save(make_tool(sprite), f"hud_tool_{sprite}.png")
     save(make_tool_wrecking_bar(), "hud_tool_wrecking_bar.png")
+    save(make_tool_copy(), "hud_tool_copy.png")
     save(make_dial_steam(), "hud_dial_steam.png")
     save(make_dial_clock(), "hud_dial_clock.png")
     save(make_icon_pause(), "hud_icon_pause.png")

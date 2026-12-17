@@ -674,6 +674,7 @@ namespace GolemFactory.Nodes.Scenarios
         {
             Vector2 at = control.GetGlobalRect().GetCenter();
             _tree.Root.WarpMouse(at);
+            at *= _tree.Root.ContentScaleFactor; // an event is in window pixels; WarpMouse scales its own
             Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
             Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at });
             Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at });

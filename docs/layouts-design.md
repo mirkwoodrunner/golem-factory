@@ -1,6 +1,6 @@
 # Layouts: copy a line and stamp it down again
 
-**Status: approved 2026-12-16.** The user took every recommendation (§8). Step 1 of §7, pick and undo, is built. The mockups are
+**Status: approved 2026-12-16.** The user took every recommendation (§8). Steps 1 and 2 of §7, pick, undo, copy and stamp, are built. The mockups are
 `mock-copy.png`, `mock-stamp.png` and `mock-outlines.png` in `public/images/blueprints/` (kept locally): a real
 chapter 6 frame with the tool painted over it by a script.
 
@@ -78,6 +78,27 @@ street; the Clock Tower; and anything that stood there when the game began.
 
 **A Zeppelin** takes the nearest mast to its new spot, as one built at the station does.
 
+**As built** (2026-12-16, `Core/Layouts` and `Scripts/Player/LayoutGhost`):
+- **A crossing comes along** (`crossings-design.md`). A layout's belt can also cross a pipe that already stands, and its pipe a
+  belt, where the crossing rules allow it by hand.
+- **A facing counts only where it does something**: on a belt and a Golem Station. A depot, a pipe or a splitter of the same
+  kind is shared whichever way it was set down.
+- **The same golem, with the same program and facing, is shared too.** So a second click on the same spot finishes a line the
+  pack couldn't pay for at once, and charges only for what's missing.
+- **The ghost is each piece's own picture in one colour**, over what stands. A piece that's already there isn't drawn.
+- **The plate's price is for what isn't standing yet**, and changes as the ghost moves. Over a finished line it says
+  "Already built here".
+- **The tile is on a plate of its own** past the rack, dim until copying opens. Its card, and the C key, say what opens it.
+- **A box with nothing to copy** says so and keeps the tool out.
+- **The pieces land a few a frame**, buildings and golems together, over about a third of a second for the largest layout.
+  Only their pictures wait: everything stands and works from the click. What's worked out from the whole factory (belt links,
+  pictures, what the player can use) is worked out once, when the last piece is in (`BuildModeController.Batch`).
+- **The largest layout** found in the 96-golem endgame is 61 golems and 160 buildings. Built piece by
+  piece in one frame, it stopped the game for 0.4 s. A stamp's frames have a limit of their own in `perf`, 50 ms against 33
+  for any other.
+- **Carrying a layout draws it once.** A new cell moves the picture, and the shader pulses the red. It's drawn again only when a
+  piece's state changes (`LayoutGhost.Redraws`).
+
 ## 3. When the pack can't pay for all of it
 
 This is the decision that shapes the rest. A pack holds 100 of each good at first and 250 by the end of the
@@ -97,6 +118,9 @@ E is pressed each time because a factory that quietly took goods from the pack w
 for something else.
 
 The cap works the same way: at 112 golems, the rest stay outlines, and the prompt says why.
+
+**Until outlines are built** (step 3), what a click can't pay for isn't built, and nothing marks its place. The layout stays
+in hand, so a second click on the same spot builds the rest. If one building is short, every golem waits for it.
 
 ## 4. The pick key and undo
 
@@ -120,9 +144,11 @@ saved, and a load clears it. There's no redo.
   +4 Scrap". Nothing floats over the tiles as well, where the two would overlap.
 - **A golem built at the station counts**, as a step of its own. A golem put back keeps its number.
 - **The playtest kit's building isn't noted**, so undo never takes back what F9 built.
-- **Q does nothing over a golem** until step 2, when there is a layout to hold. It also ignores what the workshop's
+- **Q over a golem says what opens copying** before the first patent. It ignores what the workshop's
   roof hides and what's under a HUD plate.
-- **The Demolish card names the undo key.** Nothing in the guide mentions either key yet. Step 2's line does.
+- **The Demolish card names the undo key**, and the guide names all three keys when the first patent is made.
+- **Undoing a stamp is whole or nothing.** If the pack can't hold the whole refund, nothing comes down. A golem reprogrammed
+  since stays, and the rest goes.
 - **A settings file from before these keys** keeps every key the player chose. If Q or Z is taken, the new
   action gets the first free letter.
 

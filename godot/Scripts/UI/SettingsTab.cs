@@ -232,6 +232,7 @@ namespace GolemFactory.Nodes
             "build_rotate" => "Turn",
             "build_pick" => "Pick building",
             "build_undo" => "Undo",
+            "build_copy" => "Copy a layout",
             _ => action,
         };
 

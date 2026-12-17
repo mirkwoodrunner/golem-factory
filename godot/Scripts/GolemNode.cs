@@ -70,12 +70,47 @@ namespace GolemFactory.Nodes
             _badge?.QueueFree(); // on the shared layer, not under this node
         }
 
+        // Undoing a stamp can remove 60 golems at once. All of them are out of sight that frame, and their
+        // nodes, 14 each, are freed a few a frame: together they took longer than a frame has.
+        private const int FreedPerFrame = 4;
+        private static ulong _freeingFrame;
+        private static int _freed;
+        private bool _left;
+
+        private void Leave()
+        {
+            if (!_left)
+            {
+                _left = true;
+                Visible = false;
+                _badge.Visible = false;
+                All.Remove(this);
+            }
+            ulong frame = Engine.GetProcessFrames();
+            if (frame != _freeingFrame)
+            {
+                _freeingFrame = frame;
+                _freed = 0;
+            }
+            if (_freed++ < FreedPerFrame)
+            {
+                QueueFree();
+            }
+        }
+
+        // A string makes an engine object a call, and a stamp builds 60 golems.
+        private static readonly StringName PanelStyle = "panel";
+        private static readonly StringName FontName = "font";
+        private static readonly StringName FontSize = "font_size";
+        private static readonly StringName FontColour = "font_color";
+        private static readonly StringName StripesName = "Stripes";
+
         public override void _Process(double delta)
         {
             using var perf = NodePerf.Measure("node.golems");
             if (Entity.IsRemoved)
             {
-                QueueFree();
+                Leave();
                 return;
             }
             _time += (float)delta;
@@ -247,7 +282,7 @@ namespace GolemFactory.Nodes
             _targetTile = MakeTile(TargetTint);
             _sourceArrow = MakeTileArrow(_sourceTile);
             _targetArrow = MakeTileArrow(_targetTile);
-            _sourceStripes = new Sprite2D { Name = "Stripes", Texture = StripeTexture(), Visible = false };
+            _sourceStripes = new Sprite2D { Name = StripesName, Texture = StripeTexture(), Visible = false };
             _sourceTile.AddChild(_sourceStripes);
             _sourceTile.MoveChild(_sourceStripes, 0); // under the arrow
 
@@ -260,13 +295,13 @@ namespace GolemFactory.Nodes
             _badgeLayer = SharedBadgeLayer();
             _badgeStyle = new StyleBoxFlat { ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 3, ContentMarginBottom = 3 };
             _badge = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
-            _badge.AddThemeStyleboxOverride("panel", _badgeStyle);
+            _badge.AddThemeStyleboxOverride(PanelStyle, _badgeStyle);
             _badgeLabel = new Label { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
-            _badgeLabel.AddThemeFontSizeOverride("font_size", 12);
-            _badgeLabel.AddThemeColorOverride("font_color", Colors.White);
+            _badgeLabel.AddThemeFontSizeOverride(FontSize, 12);
+            _badgeLabel.AddThemeColorOverride(FontColour, Colors.White);
             _badge.AddChild(_badgeLabel);
             _badgeLayer.AddChild(_badge);
-            _badgeLabel.AddThemeFontOverride("font", _badgeFont ??= new FontVariation { BaseFont = _badgeLabel.GetThemeDefaultFont(), VariationEmbolden = 0.6f });
+            _badgeLabel.AddThemeFontOverride(FontName, _badgeFont ??= new FontVariation { BaseFont = _badgeLabel.GetThemeDefaultFont(), VariationEmbolden = 0.6f });
 
             // Stalls from here on shake the golem; the ones before its view existed don't.
             _stallIncidentsSeen = Entity.StallIncidents;
@@ -382,6 +417,9 @@ namespace GolemFactory.Nodes
             }
             return sprite;
         }
+
+        /// <summary>A <paramref name="chassis"/> at rest, facing <paramref name="facing"/>, for a ghost of one.</summary>
+        public static Texture2D PictureOf(ChassisDefinition chassis, Facing facing) => Body(ResolveFrame(chassis?.chassisSprite, GolemFrameKey.Base(facing)));
 
         private static Texture2D Body(string sprite)
         {

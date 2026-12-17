@@ -129,6 +129,7 @@ namespace GolemFactory.Nodes
 
         public override void _Process(double delta)
         {
+            using var perf = NodePerf.Measure("node.fx");
             float cell = GridConversions.CellPixels;
             for (int i = _live.Count - 1; i >= 0; i--)
             {

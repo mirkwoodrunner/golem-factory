@@ -218,17 +218,18 @@ namespace GolemFactory.Tests.EditMode
         public void EveryActionIsRebindableIncludingTurn()
         {
             CollectionAssert.AreEquivalent(
-                new[] { "move_left", "move_right", "move_up", "move_down", "interact", "golem_carry", "inventory", "build_rotate", "build_pick", "build_undo" },
+                new[] { "move_left", "move_right", "move_up", "move_down", "interact", "golem_carry", "inventory", "build_rotate", "build_pick", "build_undo", "build_copy" },
                 KeyBindings.Actions().ToArray());
         }
 
         [Test]
         public void AFileFromBeforeAnAction_KeepsThePlayersKeys_AndGivesTheNewOneASpare()
         {
-            // Saved before Pick (Q) and Undo (Z) existed, by a player who had put Use on Q and Carry on Z.
+            // Saved before Pick (Q), Undo (Z) and Copy (C) existed, by a player who had put Use on Q and Carry on Z.
             var pairs = new GameSettings().ToPairs();
             pairs.Remove("key.build_pick");
             pairs.Remove("key.build_undo");
+            pairs.Remove("key.build_copy");
             pairs["key.interact"] = "Q";
             pairs["key.golem_carry"] = "Z";
 
@@ -236,8 +237,9 @@ namespace GolemFactory.Tests.EditMode
 
             CollectionAssert.AreEqual(new[] { "Q" }, keys.Get("interact"));
             CollectionAssert.AreEqual(new[] { "Z" }, keys.Get("golem_carry"));
-            CollectionAssert.AreEqual(new[] { "C" }, keys.Get("build_pick"));
-            CollectionAssert.AreEqual(new[] { "V" }, keys.Get("build_undo"));
+            CollectionAssert.AreEqual(new[] { "V" }, keys.Get("build_pick"));
+            CollectionAssert.AreEqual(new[] { "B" }, keys.Get("build_undo"));
+            CollectionAssert.AreEqual(new[] { "C" }, keys.Get("build_copy"), "its own key was free");
         }
 
         [Test]

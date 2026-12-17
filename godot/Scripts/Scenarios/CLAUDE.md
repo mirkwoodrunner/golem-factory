@@ -48,14 +48,14 @@ broadly inside a step to get past one: return a failure string instead.
 | `gamepad` | every verb by pad, joypad events only | `steam-deck-design.md` D4 |
 | `guide-ahead` | the guide's program step over the Workbench ahead of the guide | `guide-chapters-design.md` §9 |
 | `gamepad-ui` | the screens by pad, joypad events only | `steam-deck-design.md` D6 |
-| `layouts` | the pick key and undo, by key, mouse and pad | `layouts-design.md` §4 |
+| `layouts` | picking, undo, and copying and stamping a line, by key, mouse and pad | `layouts-design.md` |
 | `crossings` | a steam pipe under a belt, by key, mouse and pad | `crossings-design.md` |
 | `tick-visuals` | the shaders on the factory's clock and the tile batches |  |
 
 - `perf` also takes `--perf-golems=N` (a load of N golems in the endgame's proportions) and
   `--perf-load=endless` (160), for measuring the golem cap (`docs/performance-report-endless.md`),
   `--perf-gc` (a line for each garbage collection, its pause and the engine objects it finalized),
-  and `--perf-dressed` (every plot in the city dressed, and the city's view dressed and bare).
+  `--perf-phase=layout` (one phase alone), and `--perf-dressed` (every plot in the city dressed, and the city's view dressed and bare).
 
 **A scenario that reloads the scene** implements `IReloadingScenario` (or derives from
 `StepScenario`, which does): the runner of the new scene hands it back (`Resumed`), and it finds

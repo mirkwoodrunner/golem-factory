@@ -40,7 +40,7 @@ over another. A scenario that checks a piece brings the guide back first and ask
 # The tool rack (bottom centre)
 
 `BuildMenuNode` is the rack: a tile is its key and `PlaceableEntry.ToolPicture`, dimmed while
-`SandboxWorld.Wallet` can't pay. `HudHeldTool`, the plate over it, says Core's `HeldTool`. **Nothing is at
+`SandboxWorld.Wallet` can't pay. The copy tool's tile is on a plate beside it (`CopyPlate`). `HudHeldTool`, the plate over it, says Core's `HeldTool`. **Nothing is at
 a fixed height over the rack:** the plate comes and goes, so a panel above it asks
 `BuildMenuNode.Top`, and what must clear the bench's panel too asks `HandCrankPanelNode.Top`. The
 column's fullest state ends 4 px over the rack: a taller piece in either fails the `hud` scenario.

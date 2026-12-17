@@ -7343,6 +7343,21 @@
       "BuildMenuNode"
     ]
   },
+  "UI/Hud/hud_tool_copy.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      37,
+      37
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
   "UI/Hud/hud_tool_wrecking_bar.png": {
     "set": "S6",
     "kind": "ui",

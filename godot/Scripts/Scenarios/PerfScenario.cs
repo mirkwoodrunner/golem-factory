@@ -47,6 +47,8 @@ namespace GolemFactory.Nodes.Scenarios
         private const int StarveFramesMax = 1200;
 
         private const double FrameP95Budget = 16.6, FrameMaxBudget = 33.3, CoreP95Budget = 6.0;
+        /// <summary>The worst frame of stamping or undoing the largest layout, 221 pieces, and of the new golems' first tick.</summary>
+        private const double StampFrameBudget = 50.0;
         private const double GarbageBudgetKb = 40.0, EngineObjectsBudget = 4.0;
 
         private sealed class Phase
@@ -153,13 +155,27 @@ namespace GolemFactory.Nodes.Scenarios
             // The farthest zoom, the most of the factory on screen at once: what bounds the golem
             // cap once off-screen nodes skip their presentation (docs/region-design.md §4).
             _phases.Add(new Phase { Name = "flowing-far", Enter = () => { DrawWorld(true); Flowing(1f); ZoomFarthest(); } });
+            // The copy tool with the largest layout in hand, moved over the factory, then stamped and undone.
+            _phases.Add(new Phase { Name = "layout", Enter = () => { _player.TeleportTo(Standing); HoldLayout(); } });
             if (Dressed)
             {
                 Dress(true);
                 _phases.Add(new Phase { Name = "city-dressed", Enter = () => OverTheCity(true) });
                 _phases.Add(new Phase { Name = "city-bare", Enter = () => OverTheCity(false) });
             }
+            if (OnlyPhase is string only)
+            {
+                _phases.RemoveAll(p => p.Name != only);
+                if (_phases.Count == 0)
+                {
+                    _failure = "no phase called " + only;
+                }
+            }
         }
+
+        /// <summary><c>--perf-phase=layout</c>: that phase alone, while working on what it measures.</summary>
+        private static string OnlyPhase =>
+            OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--perf-phase="))?.Substring("--perf-phase=".Length);
 
         // --- Phases -------------------------------------------------------------------------
 
@@ -219,6 +235,97 @@ namespace GolemFactory.Nodes.Scenarios
             }
             CoreVector2Int cell = _hovered.Cell;
             _pointer = () => _viewport.GetCanvasTransform() * GridConversions.CellToWorld(cell);
+        }
+
+        private CoreVector2Int? _room;
+
+        /// <summary>The busiest box the copy tool can draw, in hand and free, and a place it can be stamped.</summary>
+        private void HoldLayout()
+        {
+            Flowing(1f);
+            ZoomFarthest(); // how a big line is placed
+            Layouts.LayoutTool tool = _world.Build.Layouts;
+            tool.OpenWhen = () => true;
+            _world.Buffers.CostsWaived = true;
+            _world.AssemblyBay.ConfigureCap(_world.AssemblyBay.GolemCap + 256);
+            int side = Layouts.LayoutTool.MaxSide - 1;
+            var from = new CoreVector2Int();
+            int most = 0;
+            foreach (CoreVector2Int corner in _load.Golems.Select(g => g.Cell))
+            {
+                int held = _world.Build.Buildings.Count(b => b.Cell.x >= corner.x && b.Cell.x <= corner.x + side && b.Cell.y >= corner.y && b.Cell.y <= corner.y + side);
+                if (held > most)
+                {
+                    (most, from) = (held, corner);
+                }
+            }
+            tool.Take();
+            _world.Build.Click(from, false);
+            _world.Build.Hover(from + new CoreVector2Int(side, side));
+            _world.Build.Release();
+            for (int y = -40; y <= 60 && _room == null; y++)
+            {
+                for (int x = -60; x <= 60 && _room == null; x++)
+                {
+                    var at = new CoreVector2Int(x, y);
+                    _world.Build.Hover(at);
+                    _room = tool.Stamp.Refusal == null ? at : null;
+                }
+            }
+            if (_room == null)
+            {
+                _failure = $"layout: nowhere to stamp {tool.Held.Summary}";
+                return;
+            }
+            // Across the factory a cell every few frames, as a hand would: each cell is a new plan and picture.
+            _pointer = () => _viewport.GetCanvasTransform() * GridConversions.CellToWorld(new CoreVector2Int(_frame / 6 % 24 - 12, 12));
+        }
+
+        // With the stamp standing, the factory has 157 golems and 160 more buildings. The p95 budget is for the
+        // endgame's 96, so those frames, up to the last piece's coming down, are timed apart: held to the
+        // stamp's own budget, and their p95 printed.
+        private readonly FrameTimeStats _stampStanding = new FrameTimeStats(MeasureFrames);
+        private bool _isStamped;
+        private BuildingsLayer _pieces;
+        private int _stampedAt = -1;
+        private bool _hasStamped;
+        private bool _undone;
+        private double _worstStamp;
+
+        private void StampAndUndo()
+        {
+            // Twice: the first stamp of a game is the slower, and the second finds what the first left behind.
+            int at8 = (_frame - WarmupFrames) * 8 / MeasureFrames;
+            bool stamp = at8 == 2 || at8 == 5;
+            if (_phases[_phase].Name != "layout" || (_frame - WarmupFrames) % (MeasureFrames / 8) != 0 || (!stamp && at8 != 4 && at8 != 7))
+            {
+                return;
+            }
+            Layouts.LayoutTool tool = _world.Build.Layouts;
+            int before = _world.Build.Buildings.Count + _world.Golems.Count;
+            ulong at = Time.GetTicksUsec();
+            string did;
+            if (stamp)
+            {
+                _world.Build.Hover(_room.Value);
+                _world.Build.Click(_room.Value, false);
+                _world.Build.Release();
+                did = $"stamped {tool.Held.Summary}";
+            }
+            else
+            {
+                did = _world.Undo().Text;
+            }
+            _isStamped = true;
+            _undone = !stamp;
+            _pieces ??= (BuildingsLayer)_tree.GetFirstNodeInGroup(BuildingsLayer.GroupName);
+            _stampedAt = _frame;
+            _hasStamped = true;
+            _lines.Add(FormattableString.Invariant($"[perf] {did} in {(Time.GetTicksUsec() - at) / 1000.0:F1} ms"));
+            if (_world.Build.Buildings.Count + _world.Golems.Count == before)
+            {
+                _failure = $"layout: nothing {(stamp ? "stamped" : "undone")} ({_world.Build.LastStatusMessage})";
+            }
         }
 
         /// <summary>
@@ -307,7 +414,7 @@ namespace GolemFactory.Nodes.Scenarios
             Phase phase = _phases[_phase];
             _load.Maintain();
 
-            if (_phase == 2 && _starveWait > 0)
+            if (phase.Name == "starved" && _starveWait > 0)
             {
                 // Starving takes the lines a few cycles; measuring starts once ≥ 60 have stalled.
                 _starveWait = _load.Stalled >= 60 ? 0 : _starveWait - 1;
@@ -320,6 +427,7 @@ namespace GolemFactory.Nodes.Scenarios
             }
 
             _frame++;
+            StampAndUndo();
             if (_phase == 0 && _frame == WarmupFrames / 2)
             {
                 // What building the load left behind isn't the factory's running: counted, it hid what was. Well
@@ -344,13 +452,23 @@ namespace GolemFactory.Nodes.Scenarios
             else if (_frame > WarmupFrames)
             {
                 phase.Frames++;
-                phase.FrameMs.Add(frameMs);
+                // This step starts where the last frame ends, so that's the frame this time is of.
+                if (_stampedAt >= 0 && _frame == _stampedAt + 1)
+                {
+                    _worstStamp = Math.Max(_worstStamp, frameMs);
+                    _lines.Add(FormattableString.Invariant($"[perf] that frame took {frameMs:F1} ms"));
+                }
+                else
+                {
+                    _isStamped &= !_undone || _pieces.Waiting > 0;
+                    (_isStamped ? _stampStanding : phase.FrameMs).Add(frameMs);
+                }
                 if (frameMs > 33.3 && _spikes < SpikesLogged)
                 {
                     _spikes++;
                     Rid vp = _viewport.GetViewportRid();
                     string heavy = string.Join(" ", _perf.Sections.Where(s => s.LastFrameMs > 2.0).Select(s => $"{s.Name}={s.LastFrameMs:F1}"));
-                    GD.Print($"[perf] spike phase={phase.Name} frame={phase.Frames} ms={frameMs:F1} process={Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0:F1} "
+                    _lines.Add($"[perf] spike phase={phase.Name} frame={phase.Frames} ms={frameMs:F1} process={Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0:F1} "
                         + $"render_cpu={RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp):F1} "
                         + $"gc={GC.CollectionCount(0) - _gcSeen[0]}/{GC.CollectionCount(1) - _gcSeen[1]}/{GC.CollectionCount(2) - _gcSeen[2]} "
                         + $"gc_pause={(GC.GetTotalPauseDuration() - _gcPauseSeen).TotalMilliseconds:F1} {heavy}");
@@ -370,12 +488,13 @@ namespace GolemFactory.Nodes.Scenarios
                 if (_logCollections)
                 {
                     GCMemoryInfo info = GC.GetGCMemoryInfo(GCKind.Any);
-                    _collections.Add($"[perf] collection phase={phase.Name} frame={_frame - WarmupFrames} gen={info.Generation} ms={frameMs:F1} "
+                    _lines.Add($"[perf] collection phase={phase.Name} frame={_frame - WarmupFrames} gen={info.Generation} ms={frameMs:F1} "
                         + $"pause={(GC.GetTotalPauseDuration() - _gcPauseSeen).TotalMilliseconds:F1} after={_sinceCollection} to_finalize={info.FinalizationPendingCount} "
                         + $"promoted_kb={info.PromotedBytes / 1024} pinned={info.PinnedObjectsCount} heap_mb={info.HeapSizeBytes / 1048576.0:F1} "
                         + $"background={info.Concurrent} compacted={info.Compacted}");
                 }
-                if (_frame > WarmupFrames)
+                // An undone layout's 60 golems are 1,000 engine objects to clear away, once. That isn't what a frame makes.
+                if (_frame > WarmupFrames && !_hasStamped)
                 {
                     phase.EngineObjects = Math.Max(phase.EngineObjects,
                         GC.GetGCMemoryInfo(GCKind.Any).FinalizationPendingCount / (double)_sinceCollection);
@@ -417,7 +536,7 @@ namespace GolemFactory.Nodes.Scenarios
         private readonly int[] _gcSeen = new int[3];
         private TimeSpan _gcPauseSeen;
         private readonly bool _logCollections = LogCollections;
-        private readonly List<string> _collections = new List<string>(); // printed when the phase ends: a print takes milliseconds
+        private readonly List<string> _lines = new List<string>(); // printed when the phase ends: a print takes milliseconds
 
         private double Last(string section) => _perf.Has(section) ? _perf.Get(section).LastFrameMs : 0.0;
 
@@ -468,8 +587,8 @@ namespace GolemFactory.Nodes.Scenarios
                     phase.PerCall[s.Name] = (s.CallMs.Count, s.CallMs.P50, s.CallMs.P95, s.CallMs.Max);
                 }
             }
-            _collections.ForEach(line => GD.Print(line));
-            _collections.Clear();
+            _lines.ForEach(line => GD.Print(line));
+            _lines.Clear();
             GD.Print(Line(phase));
             GD.Print("[perf]   sections p95 ms/frame: " + Sections(phase));
         }
@@ -536,7 +655,15 @@ namespace GolemFactory.Nodes.Scenarios
                     }
                 }
             }
-            if (!_headless)
+            if (!_headless && _hasStamped && _stampStanding.Max > StampFrameBudget)
+            {
+                failures.Add(FormattableString.Invariant($"with the largest layout stamped, max={_stampStanding.Max:F1} > {StampFrameBudget}"));
+            }
+            if (!_headless && _worstStamp > StampFrameBudget)
+            {
+                failures.Add(FormattableString.Invariant($"stamping or undoing the largest layout took a frame of {_worstStamp:F1} ms > {StampFrameBudget}"));
+            }
+            if (!_headless && OnlyPhase == null)
             {
                 // Medians: two phases' p95s also differ by what other programs did meanwhile, and
                 // read from +0.4 to +2.9 ms for the same lighting.
@@ -546,9 +673,16 @@ namespace GolemFactory.Nodes.Scenarios
                     failures.Add(FormattableString.Invariant($"lighting render CPU p50 +{lighting:F2} ms > {LightingRenderBudget}"));
                 }
             }
-            WriteReport(failures);
+            if (OnlyPhase == null)
+            {
+                WriteReport(failures); // its tables compare the phases
+            }
             string summary = string.Join("; ", _phases.Select(p => FormattableString.Invariant(
                 $"{p.Name} p95 {p.FrameMs.P95:F1} max {p.FrameMs.Max:F1} core {p.CoreMs.P95:F2}")));
+            if (_hasStamped)
+            {
+                summary += FormattableString.Invariant($"; the largest layout stamped and undone, worst frame {_worstStamp:F1}, with it standing p95 {_stampStanding.P95:F1} max {_stampStanding.Max:F1}");
+            }
             return failures.Count == 0
                 ? new ScenarioResult(true, (_headless ? "headless (Core budget): " : "windowed: ") + summary)
                 : new ScenarioResult(false, string.Join("; ", failures));

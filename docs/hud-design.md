@@ -145,6 +145,9 @@ a long step (631). The tool rack starts at 636. Step 3 made that room: its piece
   plate's place, and so does the held tool by pad, which has no pointer.
 - **The bench's panel and the guide's arrow** stand above whatever is at the foot of the screen, the rack or the plate.
 - Demolish is a drawn wrecking bar.
+- **The copy tool has a plate of its own** past the rack (`layouts-design.md`), 76 px square, because what it takes isn't one
+  building. Its tile is dim until the first patent. With it in hand, the held tool's plate has a second line under the name:
+  what to do, or what the box holds.
 
 ### 2.6 Pack glance (bottom left)
 

@@ -22,12 +22,16 @@ namespace GolemFactory.Settings
         public const string RotateAction = "build_rotate";
         public const string PickAction = "build_pick";
         public const string UndoAction = "build_undo";
+        public const string CopyAction = "build_copy";
 
         public const string InteractToken = "[[interact]]";
         public const string CarryToken = "[[carry]]";
         public const string InventoryToken = "[[inventory]]";
         public const string MoveToken = "[[move]]";
         public const string RotateToken = "[[rotate]]";
+        public const string PickToken = "[[pick]]";
+        public const string UndoToken = "[[undo]]";
+        public const string CopyToken = "[[copy]]";
 
         private static KeyBindings _bindings;
 
@@ -99,6 +103,9 @@ namespace GolemFactory.Settings
         public static string Pick => Pad ? PadLeft : First(PickAction, "Q");
         public static string Undo => Pad ? PadLeft : First(UndoAction, "Z");
 
+        /// <summary>The copy tool: a key, or the last stop of the pad's L1 along the rack.</summary>
+        public static string Copy => Pad ? PadL1 : First(CopyAction, "C");
+
         /// <summary>The menu's key: Tab, which is reserved, or the pad's Menu button.</summary>
         public static string Menu => Pad ? PadMenu : "Tab";
 
@@ -159,6 +166,9 @@ namespace GolemFactory.Settings
                     .Replace(InventoryToken, Inventory)
                     .Replace(MoveToken, Move)
                     .Replace(RotateToken, Rotate)
+                    .Replace(PickToken, Pick)
+                    .Replace(UndoToken, Undo)
+                    .Replace(CopyToken, Copy)
                     .Replace(MenuToken, Menu)
                     .Replace(CancelToken, Cancel)
                     .Replace(GuideToken, Guide);

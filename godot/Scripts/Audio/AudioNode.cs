@@ -216,6 +216,7 @@ namespace GolemFactory.Nodes
 
         public override void _Process(double delta)
         {
+            using var perf = NodePerf.Measure("node.audio");
             if (_director == null)
             {
                 return;

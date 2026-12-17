@@ -148,12 +148,15 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   fonts with it behind them (`HudStyle`). Those have plain text and the · of their own, and digits of one
   width.
 - `perf` (Sandbox): the endgame profile (`docs/performance-report-template.md` §4). Core's
-  `Diagnostics/EndgameLoad` builds 96 golems, 500 belt items and 12 boilers; seven phases of
+  `Diagnostics/EndgameLoad` builds 96 golems, 500 belt items and 12 boilers; eight phases of
   1,200 frames (flowing at 1× and 4×, starved, hover, unlit, world drawing hidden, and flowing at
-  the farthest zoom, where off-screen skipping saves least) are timed with
+  the farthest zoom, where off-screen skipping saves least,
+  and the largest layout in hand, stamped and undone twice) are timed with
   `SandboxWorld.Perf` (Core's sections) and `NodePerf` (the nodes'). Windowed it must hold frame
   p95 ≤ 16.6 ms and max ≤ 33.3 ms, and the lighting (flowing-1x less unlit median render CPU)
-  ≤ 1.0 ms; headless, Core's share p95 ≤ 6 ms. Either way a frame makes at most 40 KB of garbage and 4
+  ≤ 1.0 ms; headless, Core's share p95 ≤ 6 ms. From a stamp until
+  its undone pieces are down, the factory has up to 157 golems, not the endgame's 96: those frames are timed apart, held to a
+  worst frame of 50 ms, and their p95 is printed. Either way a frame makes at most 40 KB of garbage and 4
   engine objects (`performance-report-endless.md`, "Spikes"). One `[perf]` line a
   phase, and the report's tables in `user://perf-report.md`. About a minute headless. The last
   filled-in report is `docs/performance-report-phase3.md`.
@@ -382,13 +385,18 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   `pad-workbench-open`, `-lever`, `-dial`, `-haul`, `-scroll`, `pad-crate`, `pad-crate-picker`,
   `pad-pack`, `pad-management-settings`, `pad-supply`, `pad-contract`, `pad-title-load`. Clears
   the scenario saves at the end.
-- `layouts` (Sandbox): pick and undo (`layouts-design.md` §4), with real keys, the mouse and the pad. Q over a
+- `layouts` (Sandbox): pick, undo, copy and stamp (`layouts-design.md`), with real keys, the mouse and the pad. Q over a
   dragged run takes the belt, facing its way, and over bare ground puts it down. One Z takes the run of
   four back, and says so with its Scrap. The Demolish card names the key and shows whole. A labelled crate taken
   with the wrecking bar comes back labelled on Ctrl+Z, at its price. A Presser moving Gears, taken with the bar, comes
   back on Z with its name and program, is drawn, and moves Gears again. Z under the Pack screen does
   nothing. With nothing left, undo rebound to B says so. Left on the d-pad takes the Depot the
-  cursor is on, then takes back the one just built. Captures `layouts-*`.
+  cursor is on, then takes back the one just built.
+  Before a patent, C and its tile's card say what opens copying. After one, C, a dragged box and a release hold that line,
+  counted over the box and on the plate. It's refused over the line it came from. Turned by R and short of Scrap, it builds
+  its three buildings, then on a second click its golem, for the golem's price alone. The new line moves Gears. A third goes
+  in one Z. Q over the golem holds a copy of it, and the lit tile puts the tool down. By pad, L1's last stop, R2 with the
+  right stick, R1, R2, d-pad left and B do the same. `HudCheck` reads the HUD in each state. Captures `layouts-*`.
 - `crossings` (Sandbox): a steam pipe under a belt (`crossings-design.md`), with real keys, the mouse and the
   pad. The ghost over a belt is gold for a pipe and red for a boiler. One drag takes a pipe under two
   belts, drawn at their sides. A boiler on one side runs a Presser on the other, the pieces hot, while

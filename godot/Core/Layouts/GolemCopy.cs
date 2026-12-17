@@ -46,6 +46,15 @@ namespace GolemFactory.Layouts
             };
         }
 
+        /// <summary>The same golem to build on another cell, facing another way.</summary>
+        public GolemCopy At(Vector2Int cell, Facing facing)
+        {
+            var moved = (GolemCopy)MemberwiseClone();
+            moved.Cell = cell;
+            moved.Facing = facing;
+            return moved;
+        }
+
         /// <summary>Whether <paramref name="golem"/> still runs exactly this program.</summary>
         public bool SameProgram(GolemEntity golem)
         {

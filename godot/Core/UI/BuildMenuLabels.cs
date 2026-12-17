@@ -25,6 +25,8 @@ namespace GolemFactory.UI
         {
             ["GolemConstructionStationPrefab"] = "Golem Station",
             ["HandCrankBenchPrefab"] = "Hand-Crank Bench",
+            ["StarterConstructionStation"] = "Golem Station", // the workshop's own
+            ["StarterHandCrankBench"] = "Hand-Crank Bench",
         };
 
         private static readonly Dictionary<string, string> Descriptions = new Dictionary<string, string>
@@ -100,6 +102,16 @@ namespace GolemFactory.UI
 
         /// <summary>The price of what costs nothing to build.</summary>
         public const string Free = "Free";
+
+        public const string CopyName = "Copy a layout";
+        public const string CopyDescription =
+            "Copies a piece of your factory: buildings, crate labels, and golems with their programs. Drag a box over it, then "
+            + "click where you want another. [[rotate]] turns it, and [[cancel]] puts it away.";
+        public const string CopyPrice = "Each piece at its own price";
+        public const string CopyHint = "Drag a box over what you want to copy";
+        public const string LayoutName = "Layout";
+        public const string LayoutHint = "[[rotate]] turns it, [[cancel]] puts it away";
+        public const string LayoutBuilt = "Already built here";
 
         public const string DemolishName = "Demolish";
         public const string DemolishPrice = "Full refund";

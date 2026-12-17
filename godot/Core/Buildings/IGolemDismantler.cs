@@ -42,5 +42,8 @@ namespace GolemFactory.Buildings
             GolemEntity golem,
             out IReadOnlyList<RecipeIngredient> refunded,
             out string refusalReason);
+
+        /// <summary>What <see cref="TryDismantleGolem"/> would pay back now, for a caller taking several at once.</summary>
+        IReadOnlyList<RecipeIngredient> RefundFor(GolemEntity golem);
     }
 }

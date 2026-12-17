@@ -31,6 +31,9 @@ namespace GolemFactory.Nodes
         /// <summary>How far the last row reaches: what stands beside it asks if there is room.</summary>
         public float LastRowWidth { get; private set; }
 
+        /// <summary>How far the longest row reaches.</summary>
+        public float WidestRow { get; private set; }
+
         /// <summary>What is drawn, "Casing 34 of 35 · Lens 2 of 10", or "" while it's hidden; for scenarios.</summary>
         public string Text => !Visible ? "" : string.Join(" · ", _cells.Where(c => c.icon.Visible).Select(c => c.name.Text + " " + c.count.Text));
 
@@ -66,6 +69,7 @@ namespace GolemFactory.Nodes
             float x = 0f;
             float y = 0f;
             LastRowWidth = 0f;
+            WidestRow = 0f;
             for (int i = 0; i < _cells.Count; i++)
             {
                 (TextureRect icon, Label name, Label count) = _cells[i];
@@ -94,6 +98,7 @@ namespace GolemFactory.Nodes
                 count.Position = new Vector2(x + IconSize + IconGap, y + 14f);
                 count.Size = new Vector2(text, 0f);
                 LastRowWidth = x + natural;
+                WidestRow = Mathf.Max(WidestRow, LastRowWidth);
                 x += natural <= Columns ? Columns : natural + CellGap;
             }
             Size = new Vector2(_width, _goods.Count == 0 ? 0f : y + RowHeight);

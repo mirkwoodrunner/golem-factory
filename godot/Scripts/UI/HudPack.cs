@@ -102,10 +102,11 @@ namespace GolemFactory.Nodes
         public void Show(SandboxWorld world, Control pointedAt, float delta)
         {
             _untilRefresh -= delta;
-            if (_untilRefresh <= 0f || _tool != (object)world.Build.ActivePrefab)
+            object tool = (object)world.Build.Layouts.Stamp ?? world.Build.ActivePrefab;
+            if (_untilRefresh <= 0f || _tool != tool)
             {
                 _untilRefresh = Refresh;
-                _tool = world.Build.ActivePrefab;
+                _tool = tool;
                 world.LookInPack();
                 Draw(world.Glance);
             }

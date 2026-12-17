@@ -1,10 +1,14 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using GolemFactory.Blueprints;
 using GolemFactory.Buildings;
 using GolemFactory.Economy;
 using GolemFactory.Golems;
+using GolemFactory.Layouts;
 using GolemFactory.Player;
 using GolemFactory.PunchCards;
+using GolemFactory.UI;
 using GolemFactory.World;
 using CoreVector2Int = GolemFactory.Compat.Vector2Int;
 using CoreVector3 = GolemFactory.Compat.Vector3;
@@ -12,15 +16,19 @@ using CoreVector3 = GolemFactory.Compat.Vector3;
 namespace GolemFactory.Nodes.Scenarios
 {
     /// <summary>
-    /// The pick key and undo (docs/layouts-design.md §4), with real keys, the mouse and the pad:
+    /// The pick key, undo and the copy tool (docs/layouts-design.md), with real keys, the mouse and the pad:
     /// <list type="number">
     ///   <item>Q over a belt takes the belt, facing its way; over bare ground it puts it down.</item>
     ///   <item>A dragged run goes in one press of Z, and its Scrap comes back.</item>
     ///   <item>A labelled crate taken with the wrecking bar comes back labelled on Ctrl+Z.</item>
     ///   <item>A working golem taken with the wrecking bar comes back with its name and program, is
     ///   drawn, and runs.</item>
+    ///   <item>C says what opens copying, then copies that working line in a dragged box. Turned, it's
+    ///   refused over the line, built in two visits as the goods allow, and works; a second one goes
+    ///   in one press of Z. Q over the golem holds a copy of it.</item>
     ///   <item>Z does nothing with a screen open, says so with nothing left, and a rebound key works.</item>
-    ///   <item>On the pad, Left on the d-pad picks with empty hands and undoes with a tool in hand.</item>
+    ///   <item>On the pad, Left on the d-pad picks with empty hands and undoes with a tool in hand.
+    ///   L1's last stop is the copy tool: R2 and the right stick draw the box, R1 turns, R2 stamps.</item>
     /// </list>
     /// Writes only <c>user://scenario-settings.cfg</c>.
     /// </summary>
@@ -67,15 +75,21 @@ namespace GolemFactory.Nodes.Scenarios
             PlanRunAndPick();
             PlanCrate();
             PlanGolem();
+            PlanCopy();
             PlanRefusals();
             PlanPad();
+            PlanPadCopy();
         }
 
         protected override void Cleanup()
         {
-            foreach (JoyButton b in new[] { JoyButton.DpadLeft, JoyButton.B })
+            foreach (JoyButton b in new[] { JoyButton.DpadLeft, JoyButton.B, JoyButton.LeftShoulder, JoyButton.RightShoulder })
             {
                 Button(b, false);
+            }
+            foreach (JoyAxis a in new[] { JoyAxis.TriggerRight, JoyAxis.RightX, JoyAxis.RightY })
+            {
+                Axis(a, 0f);
             }
             InputDevices.Reset();
         }
@@ -199,6 +213,173 @@ namespace GolemFactory.Nodes.Scenarios
             Do("empty its crate", () => { CrateAt(To).Buffer.TryWithdraw(ItemType.Gear, CrateAt(To).Buffer.GetQuantity(ItemType.Gear)); return null; });
             Until("and it works again", 20, () => CrateAt(To).Buffer.GetQuantity(ItemType.Gear) > 0 ? null : "no Gear moved: " + _golem.Program.State);
             Do("picture: put back", () => { ScenarioCapture.Shot(Runner.GetViewport(), "layouts-golem-back"); Log("a wrecked golem came back as itself and works"); return null; });
+        }
+
+        private LayoutTool Tool => Build.Layouts;
+
+        private void Picture(string name) => Do("picture: " + name, () => { ScenarioCapture.Shot(Runner.GetViewport(), "layouts-" + name); return null; });
+
+        private string Plate(string name, string hint) =>
+            Menu.Held.Plate.IsVisibleInTree() && Menu.Held.NameText == name && Menu.Held.HintText == hint ? HudCheck.Problem(Tree)
+                : $"the plate, shown {Menu.Held.Plate.IsVisibleInTree()}: '{Menu.Held.NameText}', '{Menu.Held.HintText}'";
+
+        private int Gears(CoreVector2Int crate) => CrateAt(crate)?.Buffer.GetQuantity(ItemType.Gear) ?? -1;
+
+        private int _redraws;
+
+        private void PlanCopy()
+        {
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Do("C, before any patent", () => { _said = null; Tap(Key.C); return null; });
+            Do("it says what opens copying", () => _said == LayoutTool.Closed && !Build.IsBuildToolActive && Menu.IsDim(Menu.CopyRow)
+                ? null : $"said '{_said}', a tool in hand {Build.IsBuildToolActive}, dim {Menu.IsDim(Menu.CopyRow)}");
+            Do("point at its tile", () => { PointAt(Menu.CopyRow); return null; });
+            Wait(0.2);
+            Do("its card says so too", () => Menu.HoverCardName == "Copy a layout   [C]" && Menu.HoverCardCost == LayoutTool.Closed
+                ? null : $"'{Menu.HoverCardName}', '{Menu.HoverCardCost}'");
+            Picture("copy-closed");
+            Do("patent the Presser's program", () =>
+            {
+                GolemProgram p = _golem.Program;
+                return Sandbox.Patents.TryPatent(new Blueprint("Carrier", "LocalPlayer", p.chassis, p.logicCore, p.appendages.ToList())) ? null : "refused";
+            });
+            Do("away from the rack", () => { PointAtCell(From + new CoreVector2Int(-1, -1)); return null; });
+            Do("C", () => { Tap(Key.C); return null; });
+            Wait(0.3);
+            Do("the copy tool is out, its tile lit", () => !Tool.IsCopying || !Menu.IsLit(Menu.CopyRow) || Menu.IsDim(Menu.CopyRow) ? $"copying {Tool.IsCopying}, lit {Menu.IsLit(Menu.CopyRow)}"
+                : !Cursor.GhostVisible ? "no tile under the pointer" : Plate(BuildMenuLabels.CopyName, BuildMenuLabels.CopyHint));
+            Picture("copy-tool");
+            Do("at the line's corner", () => { PointAtCell(From); return null; });
+            Do("press", () => { Mouse(From, true); return null; });
+            Do("drag over the line", () => { PointAtCell(To + new CoreVector2Int(1, 0)); return null; });
+            Wait(0.3);
+            Do("the box says what it holds", () => Cursor.Layout.ShowsBox && Cursor.Layout.CountText == "1 golem, 3 buildings"
+                ? Plate(BuildMenuLabels.CopyName, "1 golem, 3 buildings") : $"box {Cursor.Layout.ShowsBox}, '{Cursor.Layout.CountText}'");
+            Picture("copy-box");
+            Do("let go", () => { Mouse(To + new CoreVector2Int(1, 0), false); return null; });
+            Do("the layout is in hand", () => Tool.Held?.Summary == "1 golem, 3 buildings" ? null : "holding " + (Tool.Held?.Summary ?? "nothing"));
+            Do("over the line it came from", () => { PointAtCell(From); return null; });
+            Wait(0.3);
+            Picture("copy-blocked");
+            Do("count the drawings", () => { _redraws = Cursor.Layout.Redraws; return null; });
+            Wait(0.3);
+            Do("the red pulses without one", () => Cursor.Layout.Redraws == _redraws ? null : $"{Cursor.Layout.Redraws - _redraws} drawings");
+            Do("click", () => { _before = Build.Buildings.Count; _said = null; ClickCell(From); return null; });
+            Do("refused, and nothing built", () => Tool.Stamp.Refusal != null && Build.Buildings.Count == _before ? null : $"refusal '{Tool.Stamp.Refusal}', {Build.Buildings.Count - _before} built");
+            Do("R, away from it", () => { Tap(Key.R); PointAtCell(NewLine); return null; });
+            Wait(0.3);
+            Do("turned, and paid for", () => Tool.Held.Size != new CoreVector2Int(3, 2) ? "not turned: " + Tool.Held.Size.x + " wide"
+                : Tool.Stamp.Count(StampState.Built) != 4 || Cursor.Layout.PiecesDrawn != 4 ? $"{Tool.Stamp.Count(StampState.Built)} to build, {Cursor.Layout.PiecesDrawn} drawn, refusal '{Tool.Stamp.Refusal}'"
+                : Plate(BuildMenuLabels.LayoutName, "R turns it, Escape puts it away"));
+            Picture("copy-ghost");
+            Do("a cell along", () => { _redraws = Cursor.Layout.Redraws; PointAtCell(NewLine + new CoreVector2Int(1, 0)); return null; });
+            Wait(0.3);
+            Do("it moved, and wasn't drawn again", () => Tool.Stamp.Corner == Tool.Held.CornerAt(NewLine + new CoreVector2Int(1, 0)) && Cursor.Layout.Redraws == _redraws
+                && Cursor.Layout.DrawnAt == GridConversions.CellToWorld(Tool.Stamp.Corner) ? null : $"{Cursor.Layout.Redraws - _redraws} drawings, at {Cursor.Layout.DrawnAt}");
+            Do("and back", () => { PointAtCell(NewLine); return null; });
+            Wait(0.3);
+            Do("too little Scrap for the golem", () =>
+            {
+                Sandbox.Wallet.Pack.TryWithdraw(ItemType.Scrap, Sandbox.Wallet.Pack.GetQuantity(ItemType.Scrap) - 60);
+                return null;
+            });
+            Wait(0.5);
+            Do("only it is grey", () => Tool.Stamp.Count(StampState.Built) == 3 && Tool.Stamp.Count(StampState.Short) == 1 ? HudCheck.Problem(Tree)
+                : $"{Tool.Stamp.Count(StampState.Built)} gold, {Tool.Stamp.Count(StampState.Short)} grey");
+            Picture("copy-short");
+            Do("click", () => { ClickCell(NewLine); return null; });
+            Do("its buildings stand, and it waits", () => CrateAt(NewFrom) != null && CrateAt(NewTo) != null && !Build.TryFindGolemAt(NewGolem, out _) ? null : "said '" + Build.LastStatusMessage + "'");
+            Wait(0.3);
+            Picture("copy-half");
+            Do("Scrap again", () => { Sandbox.Wallet.Pack.Deposit(ItemType.Scrap, 600); return null; });
+            Do("click the same spot", () => { _before = Scrap; ClickCell(NewLine); return null; });
+            Do("the golem is built, and only it paid for", () =>
+            {
+                int price = _golem.Program.chassis.cost.Where(c => c.itemType == ItemType.Scrap).Sum(c => c.quantity);
+                return !Build.TryFindGolemAt(NewGolem, out GolemEntity golem) ? "no golem: " + Build.LastStatusMessage
+                    : _before - Scrap != price ? $"{_before - Scrap} Scrap, not {price}"
+                    : GolemNode.All.Any(n => n.Entity == golem && n.IsVisibleInTree()) ? null : "it isn't drawn";
+            });
+            Do("goods and Coke for it", () =>
+            {
+                CrateAt(NewFrom).Buffer.Deposit(ItemType.Gear, 12);
+                Build.Buildings.First(b => !b.IsRemoved && b.Cell == NewBoiler).GetPart<PlaceableBoiler>().Boiler.SetCoke(50);
+                return null;
+            });
+            Wait(0.4);
+            Do("the plate says it's built", () => Menu.Held.PriceText == BuildMenuLabels.LayoutBuilt && Cursor.Layout.PiecesDrawn == 0 ? HudCheck.Problem(Tree)
+                : $"'{Menu.Held.PriceText}', {Cursor.Layout.PiecesDrawn} drawn");
+            Until("the stamped line works", 30, () => Gears(NewTo) >= 3 ? null : $"{Gears(NewTo)} Gears moved");
+            Picture("copy-works");
+            Do("at a third spot", () => { PointAtCell(Third); return null; });
+            Do("click", () => { _before = Scrap; ClickCell(Third); return null; });
+            Do("a third line", () => Build.TryFindGolemAt(Third + (NewGolem - NewLine), out _) ? null : "said '" + Build.LastStatusMessage + "'");
+            Wait(0.3);
+            Picture("copy-third");
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Do("Z", () => { Tap(Key.Z); return null; });
+            Do("all of it goes in one press", () => !Build.IsBuildToolActive && Scrap == _before && CrateAt(Third + (NewFrom - NewLine)) == null && !Build.TryFindGolemAt(Third + (NewGolem - NewLine), out _)
+                ? _said.StartsWith("Took back 1 golem, 3 buildings") ? null : "said '" + _said + "'" : $"{_before - Scrap} Scrap short, a tool in hand {Build.IsBuildToolActive}");
+            Do("at the golem", () => { PointAtCell(GolemCell); return null; });
+            Do("Q", () => { Tap(Key.Q); return null; });
+            Do("a copy of it is in hand", () => Tool.Held?.Summary == "1 golem" ? null : "holding " + (Tool.Held?.Summary ?? "nothing"));
+            Do("C", () => { Tap(Key.C); return null; });
+            Do("a new box to draw", () => Tool.IsCopying && Tool.Held == null ? null : "C kept the layout");
+            Do("click the lit tile", () => { Click(Menu.CopyRow); return null; });
+            Do("put down", () => { Log("a working line copied, turned, stamped in two visits, and it works; a third undone in one Z"); return Build.IsBuildToolActive ? "the tile kept the tool" : null; });
+        }
+
+        // Where the turned copy goes: three wide, two tall, its corner one west and one south of the pointer.
+        private static readonly CoreVector2Int NewLine = new CoreVector2Int(1, 5);
+        private static readonly CoreVector2Int NewFrom = NewLine + new CoreVector2Int(-1, 0);
+        private static readonly CoreVector2Int NewGolem = NewLine;
+        private static readonly CoreVector2Int NewTo = NewLine + new CoreVector2Int(1, 0);
+        private static readonly CoreVector2Int NewBoiler = NewLine + new CoreVector2Int(0, -1);
+        private static readonly CoreVector2Int Third = new CoreVector2Int(-8, 5);
+
+        private void PlanPadCopy()
+        {
+            void Push(JoyAxis axis, float value, int times)
+            {
+                for (int i = 0; i < times; i++)
+                {
+                    Do("the right stick", () => { Axis(axis, value); return null; });
+                    Do("back", () => { Axis(axis, 0f); return null; });
+                }
+            }
+            for (int i = 0; i <= Sandbox.Placeables.Count; i++)
+            {
+                Do("L1", () => { Button(JoyButton.LeftShoulder, true); return null; });
+                Do("up", () => { Button(JoyButton.LeftShoulder, false); return null; });
+            }
+            Wait(0.3);
+            Do("the copy tool, its card naming L1", () => Tool.IsCopying && Menu.HoverCardName == $"Copy a layout   [{Settings.KeyNames.PadL1}]" && Cursor.PadCell == To
+                ? null : $"copying {Tool.IsCopying}, card '{Menu.HoverCardName}', cursor {Cursor.PadCell}");
+            Picture("copy-pad-tool");
+            Do("R2", () => { Axis(JoyAxis.TriggerRight, 1f); return null; });
+            Push(JoyAxis.RightY, 1f, 2);
+            Push(JoyAxis.RightX, 1f, 1);
+            Wait(0.2);
+            Do("the box holds the line", () => Tool.IsBoxing && Tool.InBox.Summary == "1 golem, 3 buildings" ? null : Tool.InBox?.Summary ?? "no box");
+            Picture("copy-pad-box");
+            Do("let go of R2", () => { Axis(JoyAxis.TriggerRight, 0f); return null; });
+            Do("R1", () => { Button(JoyButton.RightShoulder, true); return null; });
+            Do("turned", () => { Button(JoyButton.RightShoulder, false); return Tool.Held?.Size == new CoreVector2Int(3, 2) ? null : "holding " + (Tool.Held?.Summary ?? "nothing"); });
+            Push(JoyAxis.RightX, -1f, 5);
+            Wait(0.3);
+            Do("a spot for it", () => Tool.Stamp.Count(StampState.Built) == 4 ? null : $"refusal '{Tool.Stamp.Refusal}' at {Cursor.PadCell}");
+            Picture("copy-pad-ghost");
+            Do("R2 stamps", () => { _before = Scrap; Axis(JoyAxis.TriggerRight, 1f); return null; });
+            Do("built", () => { Axis(JoyAxis.TriggerRight, 0f); return Build.TryFindGolemAt(Cursor.PadCell, out _) ? null : "said '" + Build.LastStatusMessage + "'"; });
+            Do("Left on the d-pad", () => { Button(JoyButton.DpadLeft, true); return null; });
+            Do("taken back", () => { Button(JoyButton.DpadLeft, false); return Scrap == _before ? null : $"{_before - Scrap} Scrap short"; });
+            Do("B", () => { Button(JoyButton.B, true); return null; });
+            Do("put away", () =>
+            {
+                Button(JoyButton.B, false);
+                Log("the pad copied, turned, stamped and undid the same line");
+                return Build.IsBuildToolActive ? "B kept the layout" : null;
+            });
         }
 
         private void PlanRefusals()

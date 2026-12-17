@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using GolemFactory.Belts;
 using GolemFactory.Buildings;
 using GolemFactory.ClockTower;
@@ -116,7 +117,14 @@ namespace GolemFactory.Player
         // and takes the tile back when the belt goes.
         private readonly Dictionary<Vector2Int, PlaceableBuilding> _pipesUnder = new Dictionary<Vector2Int, PlaceableBuilding>();
 
-        public BuildModeController() => History = new BuildHistory(this);
+        public BuildModeController()
+        {
+            History = new BuildHistory(this);
+            Layouts = new LayoutTool(this);
+        }
+
+        /// <summary>The copy tool, and the layout in hand (docs/layouts-design.md §2).</summary>
+        public LayoutTool Layouts { get; }
 
         /// <summary>What the player built and demolished, and the way back (docs/layouts-design.md §4).</summary>
         public BuildHistory History { get; }
@@ -181,7 +189,10 @@ namespace GolemFactory.Player
         /// <see cref="IsPlacementActive"/>, which arbitrates R: there is nothing to rotate while
         /// demolishing, so R must still reach a bench or a golem.
         /// </summary>
-        public bool IsBuildToolActive => IsPlacementActive || IsDemolishActive;
+        public bool IsBuildToolActive => IsPlacementActive || IsDemolishActive || Layouts.IsActive;
+
+        /// <summary>Whether R turns what's in hand, a placeable or a layout, rather than a bench or a golem.</summary>
+        public bool TakesRotateKey => IsPlacementActive || Layouts.Held != null;
 
         // Set by PlaceOrRemove on a failed cost check (and the other refusals), for the build
         // menu (or a test) to surface.
@@ -322,15 +333,16 @@ namespace GolemFactory.Player
             return FloorLayout.IsInsideWorld(cell, _placementHalfExtent, _placementStreetDepth);
         }
 
-        // --- The two tools ---------------------------------------------------------------------
+        // --- The three tools ---------------------------------------------------------------------
 
         /// <summary>
-        /// Picks up the wrecking bar, putting down any placeable first -- the two are one
+        /// Picks up the wrecking bar, putting down any placeable or layout first -- they are one
         /// cursor and cannot both be held.
         /// </summary>
         public void EnterDemolishMode()
         {
             _buildingPrefab = null;
+            Layouts.PutAway();
             IsDemolishActive = true;
             LastStatusMessage = "";
             EndDrag();
@@ -355,6 +367,7 @@ namespace GolemFactory.Player
         {
             _buildingPrefab = prefab;
             IsDemolishActive = false;
+            Layouts.PutAway();
             LastStatusMessage = "";
             // A run in progress belonged to the tool being put down, exactly as it does when the
             // bar is picked up.
@@ -374,12 +387,13 @@ namespace GolemFactory.Player
         /// </summary>
         public bool CancelPlacement()
         {
-            if (_buildingPrefab == null && !IsDemolishActive)
+            if (!IsBuildToolActive)
             {
                 return false;
             }
 
             _buildingPrefab = null;
+            Layouts.PutAway();
             EndDrag();
             // The wrecking bar leaves by the same doors the placeables do.
             IsDemolishActive = false;
@@ -391,24 +405,32 @@ namespace GolemFactory.Player
         public void RotatePlacement() => PlacementFacing = FacingUtility.RotateClockwise(PlacementFacing);
 
         /// <summary>
-        /// The R key. Turns the ghost only when a placeable is actually in hand; otherwise R
+        /// The R key. Turns the ghost only when a placeable or a layout is actually in hand; otherwise R
         /// belongs to the interactor, which turns the nearest golem. Returns whether build mode
         /// took the key.
         /// </summary>
         public bool RotateKey()
         {
-            if (!IsPlacementActive)
+            if (!TakesRotateKey)
             {
                 return false;
             }
-            RotatePlacement();
+            if (Layouts.Held != null)
+            {
+                Layouts.Turn();
+            }
+            else
+            {
+                RotatePlacement();
+            }
             return true;
         }
 
         /// <summary>
         /// The pick key (docs/layouts-design.md §4): takes the tool for the building on
-        /// <paramref name="cell"/>, facing the way it faces. Over bare ground it puts the tool down.
-        /// A golem, and a building that isn't in the menu, leave the hands as they are.
+        /// <paramref name="cell"/>, facing the way it faces, or a copy of the golem there, to set down
+        /// as a layout of one. Over bare ground it puts the tool down. A building that isn't in the menu
+        /// leaves the hands as they are.
         /// </summary>
         public void Pick(Vector2Int cell)
         {
@@ -422,9 +444,22 @@ namespace GolemFactory.Player
                 }
                 return;
             }
-            if (!TryFindGolemAt(cell, out _))
+            if (!TryFindGolemAt(cell, out GolemEntity golem))
             {
                 CancelPlacement();
+                return;
+            }
+            if (!Layouts.IsOpen)
+            {
+                Say(cell, LayoutTool.Closed);
+                return;
+            }
+            GolemCopy copy = GolemCopy.Of(golem);
+            if (copy != null)
+            {
+                _hoveredCell = cell;
+                Layouts.Hold(FactoryLayout.Of(copy, FindPrefab));
+                Layouts.Hover(cell);
             }
         }
 
@@ -437,6 +472,11 @@ namespace GolemFactory.Player
         public void Hover(Vector2Int cell)
         {
             _hoveredCell = cell;
+            if (Layouts.IsActive)
+            {
+                Layouts.Hover(cell);
+                return;
+            }
             ExtendDrag(cell);
         }
 
@@ -451,6 +491,11 @@ namespace GolemFactory.Player
             _hoveredCell = cell;
             if (!BuildClickPolicy.ShouldPlace(IsBuildToolActive, pointerOverUi))
             {
+                return;
+            }
+            if (Layouts.IsActive)
+            {
+                Layouts.Press(cell);
                 return;
             }
 
@@ -472,7 +517,11 @@ namespace GolemFactory.Player
         /// outlives its button -- a drag that kept laying belts wherever the cursor went is the
         /// one failure mode of this feature a player could not undo in a single gesture.
         /// </summary>
-        public void Release() => EndDrag();
+        public void Release()
+        {
+            Layouts.Release();
+            EndDrag();
+        }
 
         /// <summary>
         /// What the ghost should show over <paramref name="cell"/> -- the rule the Unity ghost
@@ -497,7 +546,7 @@ namespace GolemFactory.Player
         /// empty, or the two make a crossing, a belt straight over a pipe (docs/crossings-design.md §2).
         /// Otherwise <paramref name="why"/> is a few words for the cursor, or empty for a plain occupied tile.
         /// </summary>
-        private bool HasRoomFor(PlaceableBuilding prefab, Vector2Int cell, Facing facing, out string why)
+        internal bool HasRoomFor(PlaceableBuilding prefab, Vector2Int cell, Facing facing, out string why)
         {
             why = "";
             if (_gridMap == null || !_gridMap.TryGetOccupant(cell, out object there))
@@ -707,7 +756,7 @@ namespace GolemFactory.Player
         private readonly HashSet<Vector2Int> _dragPlacedCells = new HashSet<Vector2Int>();
 
         /// <summary>Whether a run is being laid right now.</summary>
-        public bool IsDragging => _dragActive;
+        public bool IsDragging => _dragActive || Layouts.IsBoxing;
 
         /// <summary>Starts a run at the cell the click just landed on.</summary>
         public void BeginDrag(Vector2Int anchor)
@@ -932,6 +981,10 @@ namespace GolemFactory.Player
         /// </summary>
         private void RefreshConnectedShapes()
         {
+            if (IsBatching)
+            {
+                return; // once, when the batch ends
+            }
             for (int i = 0; i < _buildings.Count; i++)
             {
                 PlaceableBuilding building = _buildings[i];
@@ -946,6 +999,36 @@ namespace GolemFactory.Player
             }
 
             ConnectedShapesChanged?.Invoke();
+        }
+
+        private int _batches;
+
+        /// <summary>
+        /// Many pieces are being built or taken back as one act. What's worked out from the whole
+        /// factory, the pictures of every belt and pipe and what the player can use, waits for the
+        /// last of them: worked out again for each, the largest stamp stopped the game for a third
+        /// of a second.
+        /// </summary>
+        public bool IsBatching => _batches > 0;
+
+        internal void Batch(Action work)
+        {
+            _batches++;
+            _beltNetwork?.BeginBatch();
+            try
+            {
+                work();
+            }
+            finally
+            {
+                _batches--;
+                _beltNetwork?.EndBatch();
+                if (!IsBatching)
+                {
+                    RefreshConnectedShapes();
+                    EventBus.Publish(new WorldInteractablesChangedEvent("a layout"));
+                }
+            }
         }
 
         // ===================================================================================
@@ -1103,8 +1186,9 @@ namespace GolemFactory.Player
                 DemolishBuilding(building, building.Cell, refund: false);
             }
 
-            // What the player did belongs to the world this one replaces.
+            // What the player did, and what they copied, belong to the world this one replaces.
             History.Clear();
+            Layouts.PutAway();
 
             return placed.Count;
         }
@@ -1383,6 +1467,84 @@ namespace GolemFactory.Player
             return totals;
         }
 
+        // --- A layout's doors (LayoutTool) ---------------------------------------------------------
+
+        internal PlaceableBuilding PipeUnder(Vector2Int cell) => _pipesUnder.TryGetValue(cell, out PlaceableBuilding pipe) ? pipe : null;
+
+        /// <summary>What the setup put in the world, which is on no tile of the grid: a box names it rather than copying it.</summary>
+        internal Func<IEnumerable<PlaceableBuilding>> Authored { get; set; }
+
+        internal IEnumerable<GolemEntity> Golems() => _golemRoster?.Invoke() ?? Array.Empty<GolemEntity>();
+
+        internal int GolemRoom => _golemRebuilder?.GolemRoom ?? 0;
+
+        /// <summary>A refusal, in a few words at <paramref name="cell"/>.</summary>
+        internal void Say(Vector2Int cell, string text)
+        {
+            LastStatusMessage = text;
+            Popup(cell, text, BuildPopupKind.Refused);
+        }
+
+        /// <summary>
+        /// Builds what <paramref name="stamp"/> says this click can, as one step for undo, and says at
+        /// <paramref name="pointer"/> what it took and how much is left to build. Blocked anywhere, it
+        /// builds nothing.
+        /// </summary>
+        internal void Stamp(LayoutStamp stamp, Vector2Int pointer)
+        {
+            if (stamp.Refusal != null)
+            {
+                Say(pointer, stamp.Refusal);
+                return;
+            }
+            if (stamp.ToBuild == 0)
+            {
+                Say(pointer, "already built here");
+                return;
+            }
+            string rest = stamp.WorkshopFull ? LayoutStamp.NoMoreGolems
+                : UI.ConstructionCostPolicy.FormatShortfall(_wallet, stamp.Price);
+            if (stamp.Builds == 0)
+            {
+                Say(pointer, rest);
+                return;
+            }
+
+            History.BeginGesture();
+            Batch(() =>
+            {
+                foreach (StampPiece piece in stamp.Pieces.Where(p => p.State == StampState.Built))
+                {
+                    if (piece.Building != null)
+                    {
+                        History.Placed(PutBack(piece.Building));
+                    }
+                    else if (_golemRebuilder.TryStampGolem(piece.Golem, out GolemEntity golem, out string refusal))
+                    {
+                        History.GolemStamped(golem);
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException("a stamp was told a golem could be built: " + refusal);
+                    }
+                }
+            });
+            History.EndGesture();
+
+            LastStatusMessage = "";
+            var said = new List<string>();
+            if (_wallet != null && !_wallet.CostsWaived && stamp.Cost.Count > 0)
+            {
+                said.Add("-" + UI.ConstructionCostPolicy.FormatCost(stamp.Cost));
+            }
+            if (stamp.Builds < stamp.ToBuild)
+            {
+                said.Add($"built {stamp.Builds} of {stamp.ToBuild}");
+                LastStatusMessage = rest;
+            }
+            Popup(pointer, string.Join("  ·  ", said), BuildPopupKind.Spent);
+        }
+
         // --- Undo's doors (BuildHistory): the demolition, charge and registration a click makes ---
 
         internal PlayerWallet Wallet => _wallet;
@@ -1391,6 +1553,9 @@ namespace GolemFactory.Player
             _gridMap != null && _gridMap.TryGetOccupant(cell, out object occupant) ? occupant : null;
 
         internal void TakeBack(PlaceableBuilding building) => DemolishBuilding(building, building.Cell, refund: true);
+
+        internal IReadOnlyList<RecipeIngredient> RefundFor(GolemEntity golem) =>
+            _golemDismantler?.RefundFor(golem) ?? Array.Empty<RecipeIngredient>();
 
         // Null when the golem is gone and paid back, else why it stays.
         internal string TakeBack(GolemEntity golem, List<RecipeIngredient> refunded)
@@ -1407,14 +1572,14 @@ namespace GolemFactory.Player
             return null;
         }
 
-        // Charges the building's price and stands it where it stood. BuildHistory has asked first.
+        // Charges the building's price and stands it on the copy's tile. The caller has asked first.
         internal PlaceableBuilding PutBack(BuildingCopy copy)
         {
             IReadOnlyList<RecipeIngredient> cost = FindPrefab(copy.PrefabKey)?.Cost;
             if ((_wallet != null && !_wallet.TryCharge(cost))
                 || !TryRebuildSavedBuilding(copy.PrefabKey, copy.Cell, copy.Facing, out PlaceableBuilding building))
             {
-                throw new InvalidOperationException("undo was told " + copy.PrefabKey + " could be built");
+                throw new InvalidOperationException("the plan said " + copy.PrefabKey + " could be built");
             }
             copy.Label(building);
             return building;

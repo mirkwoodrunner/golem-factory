@@ -63,6 +63,8 @@ namespace GolemFactory.Nodes
         private readonly List<(PlaceableBuilding prefab, Button row)> _rows = new List<(PlaceableBuilding, Button)>();
         private readonly Dictionary<Button, string> _rowKeys = new Dictionary<Button, string>();
         private Button _demolishRow;
+        private Button _copyRow;
+        private object _shownLayout;
         private BuildModeController _build;
         private World.SandboxWorld _world;
 
@@ -83,6 +85,10 @@ namespace GolemFactory.Nodes
 
         public IReadOnlyList<(PlaceableBuilding prefab, Button row)> Rows => _rows;
         public Button DemolishRow => _demolishRow;
+
+        /// <summary>The copy tool's tile, on a plate of its own at the rack's end: what it takes isn't one building (docs/layouts-design.md §6).</summary>
+        public Button CopyRow => _copyRow;
+        public Control CopyPlate { get; private set; }
 
         /// <summary>The plate that names the tool in hand.</summary>
         public HudHeldTool Held => _held;
@@ -133,6 +139,17 @@ namespace GolemFactory.Nodes
             _demolishRow = MakeRow(BuildMenuLabels.DemolishKey, BuildMenuLabels.DemolishName, "hud_tool_wrecking_bar");
             _demolishRow.Pressed += ToggleDemolish;
             list.AddChild(_demolishRow);
+
+            Panel copy = HudStyle.Plate("CopyTool");
+            copy.Size = new Vector2(TileSize + 2f * BarPadding, height);
+            copy.MouseFilter = Control.MouseFilterEnum.Stop;
+            AddChild(copy);
+            CopyPlate = copy;
+            _copyRow = MakeRow("", BuildMenuLabels.CopyName, "hud_tool_copy");
+            _copyRow.Position = new Vector2(BarPadding, BarPadding);
+            _copyRow.Size = new Vector2(TileSize, TileSize);
+            _copyRow.Pressed += () => _world.ToggleCopyTool();
+            copy.AddChild(_copyRow);
 
             _held.Plate.Visible = false;
             AddChild(_held.Plate);
@@ -242,10 +259,15 @@ namespace GolemFactory.Nodes
 
         /// <summary>
         /// The next row's placeable: the first with nothing in hand (or the wrecking bar), the one
-        /// after the held one, and after the last row, empty hands again.
+        /// after the held one, after the last row the copy tool once it's open, and then empty hands again.
         /// </summary>
         public void StepTool()
         {
+            if (_build.Layouts.IsActive)
+            {
+                _build.CancelPlacement();
+                return;
+            }
             int held = -1;
             for (int i = 0; i < _rows.Count; i++)
             {
@@ -257,6 +279,10 @@ namespace GolemFactory.Nodes
             if (held + 1 < _rows.Count)
             {
                 _build.SetActivePrefab(_rows[held + 1].prefab);
+            }
+            else if (_build.Layouts.IsOpen)
+            {
+                _build.Layouts.Take();
             }
             else
             {
@@ -288,7 +314,8 @@ namespace GolemFactory.Nodes
             }
             // Unity's BuildMenuPanel asked HudScreenPolicy every frame: no world HUD over a
             // full screen. HudScreenExclusivityTests' last case is the `management` scenario's.
-            Panel.Visible = !ModalScreens.AnyOpen(GetTree());
+            Panel.Visible = CopyPlate.Visible = !ModalScreens.AnyOpen(GetTree());
+            ShowCopyKey();
             // The row under the mouse, asked of the viewport each frame rather than tracked
             // through enter/exit signals, which a row can miss (headless runs never send them).
             Control under = Panel.Visible ? GetViewport().GuiGetHoveredControl() : null;
@@ -296,7 +323,8 @@ namespace GolemFactory.Nodes
             if (InputDevices.PadInUse && Panel.Visible)
             {
                 // No pointer with a pad: the card is the held tool's, so LB shows each price in turn.
-                _hovered = _build.IsDemolishActive ? _demolishRow : null;
+                // A layout in hand has no card: its price is the plate's, and it changes as it moves.
+                _hovered = _build.IsDemolishActive ? _demolishRow : _build.Layouts.IsCopying ? _copyRow : null;
                 foreach ((PlaceableBuilding prefab, Button row) in _rows)
                 {
                     if (_build.ActivePrefab == prefab)
@@ -311,6 +339,7 @@ namespace GolemFactory.Nodes
                 Highlight(row, _build.ActivePrefab == prefab);
             }
             Highlight(_demolishRow, _build.IsDemolishActive);
+            Highlight(_copyRow, _build.Layouts.IsActive);
             RefreshHoverCard();
             ShowHeldTool();
         }
@@ -322,25 +351,48 @@ namespace GolemFactory.Nodes
         private void RefreshPrices(float delta)
         {
             _untilRefresh -= delta;
-            if (_untilRefresh > 0f && _shownTool == _build.ActivePrefab && _shownDemolish == _build.IsDemolishActive)
+            Layouts.LayoutTool layouts = _build.Layouts;
+            object layout = (object)layouts.Stamp ?? (object)layouts.InBox ?? (layouts.IsCopying ? layouts : null);
+            if (_untilRefresh > 0f && _shownTool == _build.ActivePrefab && _shownDemolish == _build.IsDemolishActive && _shownLayout == layout)
             {
                 return;
             }
             _untilRefresh = RefreshSeconds;
             _shownTool = _build.ActivePrefab;
             _shownDemolish = _build.IsDemolishActive;
+            _shownLayout = layout;
+            SetDim(_copyRow, !layouts.IsOpen);
             foreach ((PlaceableBuilding prefab, Button row) in _rows)
             {
-                if (_world.Wallet.CanAfford(prefab.Cost))
-                {
-                    _tooDear.Remove(row);
-                }
-                else
-                {
-                    _tooDear.Add(row);
-                }
+                SetDim(row, !_world.Wallet.CanAfford(prefab.Cost));
             }
             _held.Show(HeldTool.For(_world));
+        }
+
+        private void SetDim(Button row, bool dim)
+        {
+            if (dim)
+            {
+                _tooDear.Add(row);
+            }
+            else
+            {
+                _tooDear.Remove(row);
+            }
+        }
+
+        // The player can put the copy tool on any key. One too wide for the tile's corner is on the card only.
+        private void ShowCopyKey()
+        {
+            string key = Settings.KeyNames.Copy;
+            if (_rowKeys[_copyRow] == key)
+            {
+                return;
+            }
+            _rowKeys[_copyRow] = key;
+            Label corner = _keyLabels[_copyRow].label;
+            _keyLabels[_copyRow] = (corner, HudStyle.WidthOf(corner, key) <= KeyRight - 2f ? key : "");
+            ShowKeysFor(_padKeys);
         }
 
         private void ShowHeldTool()
@@ -357,6 +409,7 @@ namespace GolemFactory.Nodes
         {
             Vector2 screen = GetViewport().GetVisibleRect().Size;
             Panel.Position = new Vector2((screen.X - Panel.Size.X) / 2f, screen.Y - BottomGap - Panel.Size.Y);
+            CopyPlate.Position = new Vector2(Panel.Position.X + Panel.Size.X + PieceGap, Panel.Position.Y);
         }
 
         private Button MakeRow(string hotkey, string name, string picture)
@@ -477,6 +530,13 @@ namespace GolemFactory.Nodes
                 _cardName.Text = $"{BuildMenuLabels.DemolishName}   [{key}]";
                 _cardText.Text = BuildMenuLabels.DemolishDescription;
                 _cardCost.Text = BuildMenuLabels.DemolishPrice;
+                _cardCost.AddThemeColorOverride("font_color", TitleInk);
+            }
+            else if (_hovered == _copyRow)
+            {
+                _cardName.Text = $"{BuildMenuLabels.CopyName}   [{key}]";
+                _cardText.Text = Settings.TextTokens.Fill(BuildMenuLabels.CopyDescription);
+                _cardCost.Text = _build.Layouts.IsOpen ? BuildMenuLabels.CopyPrice : Layouts.LayoutTool.Closed;
                 _cardCost.AddThemeColorOverride("font_color", TitleInk);
             }
             else

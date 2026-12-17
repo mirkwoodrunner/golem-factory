@@ -166,6 +166,7 @@ namespace GolemFactory.Settings
             ("build_rotate", new[] { "R" }),
             ("build_pick", new[] { "Q" }),
             ("build_undo", new[] { "Z" }),
+            ("build_copy", new[] { "C" }),
         };
 
         // What an action added after a player set their keys falls back to, if its own key is taken.

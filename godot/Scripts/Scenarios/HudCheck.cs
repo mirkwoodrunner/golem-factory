@@ -26,7 +26,7 @@ namespace GolemFactory.Nodes.Scenarios
         /// </summary>
         public static string Crowded(SceneTree tree)
         {
-            List<Control> pieces = Hud(tree).Pieces.Concat(new[] { Menu(tree).Panel, Menu(tree).Held.Plate, Bench(tree).Body, Guide(tree).Plate, Guide(tree).NoticePlate })
+            List<Control> pieces = Hud(tree).Pieces.Concat(new[] { Menu(tree).Panel, Menu(tree).CopyPlate, Menu(tree).Held.Plate, Bench(tree).Body, Guide(tree).Plate, Guide(tree).NoticePlate })
                 .Where(c => c.IsVisibleInTree()).ToList();
             if (pieces.Count == 0)
             {

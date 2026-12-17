@@ -151,13 +151,13 @@ namespace GolemFactory.Nodes
             _cursor ??= FindCursor(GetTree().Root);
             if (_cursor != null && _cursor.UsingPad)
             {
-                return ModalScreens.AnyOpen(GetTree()) || sandbox.Build.IsDemolishActive ? null : _cursor.PadCell;
+                return ModalScreens.AnyOpen(GetTree()) || Hides(sandbox.Build) ? null : _cursor.PadCell;
             }
             Vector2 mouse = _mouse;
             if (!_mouseInWindow || !viewport.GetVisibleRect().HasPoint(mouse) ||
                 viewport.GuiGetHoveredControl() != null ||
                 ModalScreens.AnyOpen(GetTree()) ||
-                sandbox.Build.IsDemolishActive)
+                Hides(sandbox.Build))
             {
                 return null;
             }
@@ -178,6 +178,9 @@ namespace GolemFactory.Nodes
             }
             return _mouse;
         }
+
+        // A tool that points at golems for a use of its own: the wrecking bar, and the copy tool with its box and its ghost.
+        private static bool Hides(Player.BuildModeController build) => build.IsDemolishActive || build.Layouts.IsActive;
 
         private static BuildCursorNode FindCursor(Node node)
         {

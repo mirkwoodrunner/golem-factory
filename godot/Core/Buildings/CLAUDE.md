@@ -35,6 +35,8 @@ one `BuildingView` each, by listening to `BuildingPlaced`, `BuildingRemoved` and
   build or remove something notes it there; a load, the kit and an undo itself never do. What stands is
   copied by `Layouts/BuildingCopy` and `Layouts/GolemCopy`: a new setting the player gives a building
   joins its copy as well as its save entry.
+- **Building or removing many pieces as one act goes through `BuildModeController.Batch`**: belt links, every belt's and
+  pipe's shape and the interactor's snapshot then run once, at its end. Run for each piece, they cost the square of the factory.
 - **Golems are NOT `GridMap` occupants**; only buildings are. Anything asking "what stands
   here" scans for golems (`TryFindGolemAt`). There is no golem-by-cell registry.
 - **Click-and-drag lays a run that points along itself** (`Player/BuildDragPath`, orthogonal,
