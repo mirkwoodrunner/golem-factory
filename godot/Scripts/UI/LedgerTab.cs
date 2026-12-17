@@ -79,6 +79,7 @@ namespace GolemFactory.Nodes
         private Label _paneUnlock;
         private Button _paneClaim;
         private Button _paneVoucher;
+        private Button _paneWatch;
         private bool _panning;
         private ClaimMark[] _marks;
         private string _headerBase = "";
@@ -101,6 +102,7 @@ namespace GolemFactory.Nodes
         public string PaneUnlock => _pane != null && _pane.Visible ? _paneUnlock.Text : "";
         public Button PaneClaim => _paneClaim;
         public Button PaneVoucher => _paneVoucher;
+        public Button PaneWatch => _paneWatch;
 
         /// <summary>Whether a node's plaque shows its CLAIM tag, for a scenario.</summary>
         public bool TagShown(string nodeId)
@@ -230,6 +232,22 @@ namespace GolemFactory.Nodes
             _paneVoucher.AddChild(Ugui.Fill(Ugui.Text("Label", "Voucher", 12, Colors.Black, align: 2)));
             _paneVoucher.Pressed += () => _readout.ClaimWithVoucher();
             _pane.AddChild(_paneVoucher);
+            // The last plaque plays the finale again (docs/finale-design.md §4).
+            _paneWatch = new Button
+            {
+                Name = "Watch",
+                FocusMode = Control.FocusModeEnum.None,
+                AnchorLeft = 1f, AnchorRight = 1f, AnchorTop = 1f, AnchorBottom = 1f,
+                OffsetLeft = -110f, OffsetRight = -10f, OffsetTop = -30f, OffsetBottom = -8f,
+                Visible = false,
+            };
+            foreach (string state in new[] { "normal", "hover", "pressed", "disabled", "focus" })
+            {
+                _paneWatch.AddThemeStyleboxOverride(state, face);
+            }
+            _paneWatch.AddChild(Ugui.Fill(Ugui.Text("Label", ClockTower.FinaleCard.WatchAgain, 12, Colors.Black, align: 2)));
+            _paneWatch.Pressed += () => _readout.WatchFinale();
+            _pane.AddChild(_paneWatch);
             return holder;
         }
 
@@ -459,6 +477,7 @@ namespace GolemFactory.Nodes
             bool voucher = offered && _readout.CanClaimWithVoucher;
             _paneVoucher.Visible = voucher;
             _paneUnlock.OffsetRight = voucher ? -164f : -88f;
+            _paneWatch.Visible = _readout.OffersFinale;
         }
 
         // --- Pieces -------------------------------------------------------------------------

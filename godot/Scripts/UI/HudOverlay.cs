@@ -50,9 +50,7 @@ namespace GolemFactory.Nodes
         public string BannerText => _banner.Visible ? _bannerText.Text : "";
 
         /// <summary>The line under the last stage's banner, while it shows; empty otherwise.</summary>
-        public string BannerNext => _banner.Visible && _bannerSub.Visible ? _bannerSub.Text : "";
 
-        private Label _bannerSub;
 
         /// <summary>The finale's way to skip it.</summary>
         public HudFinale Finale { get; private set; }
@@ -80,7 +78,7 @@ namespace GolemFactory.Nodes
 
         /// <summary>Every plate of the HUD, shown or not: a scenario checks none is over another.</summary>
         public IEnumerable<Control> Pieces =>
-            new[] { Steam.Body, Clock.Body, Clock.Hint, AlertsStrip, _region, _banner, Pack.Plate, Pack.Hint }.Concat(City.Plates);
+            new[] { Steam.Body, Clock.Body, Clock.Hint, AlertsStrip, _region, _banner, Finale.Card, Finale.SkipPlate, Pack.Plate, Pack.Hint }.Concat(City.Plates);
 
         /// <summary>The Docks' street sign as drawn, empty outside the Docks; for scenarios.</summary>
         public string RegionLine => _region != null && _region.Visible ? _regionText.Text : "";
@@ -101,19 +99,12 @@ namespace GolemFactory.Nodes
             PlaceBanner(StageBannerUp);
             _bannerText = Ugui.Fill(HudStyle.Banner("BannerText", TitleInk));
             _banner.AddChild(_bannerText);
-            // The last stage's banner is the game's end screen: under it, where the game goes on
-            // (docs/endless-design.md §3).
-            _bannerSub = Ugui.Fill(Ugui.Text("Next", GolemFactory.Contracts.ContractText.EndlessInvitation, HudStyle.SentenceSize, TextInk, align: 2));
-            _bannerSub.OffsetTop = 38f;
-            _bannerSub.OffsetBottom = -4f;
-            _bannerSub.Visible = false;
-            _banner.AddChild(_bannerSub);
             _banner.Visible = false;
             // Not on the HUD's own root, which hides while the finale has the screen.
             Control over = Ugui.Fill(new Control { Name = "Over", MouseFilter = Control.MouseFilterEnum.Ignore });
             AddChild(over);
             over.AddChild(_banner);
-            Finale = new HudFinale(over);
+            Finale = new HudFinale(over, _world.Sandbox);
 
             City = new HudColumn(_root);
             Pack = new HudPack(_root, () => _world.Sandbox.Interactor.OpenPack());
@@ -156,18 +147,16 @@ namespace GolemFactory.Nodes
             }
         }
 
-        // A stage's banner while its event plays, and the finale's two: the last stage's, and the end's.
-        private void ShowBanner(bool screen)
+        // A stage's banner while its event plays, the last one's in the finale.
+        private void ShowBanner(bool screen, double delta)
         {
             Player.CameraDirector camera = _world.Sandbox.Camera;
             ClockTower.Finale finale = _world.Sandbox.Finale;
             string text = null;
-            bool end = false;
             if (finale?.Playing == true)
             {
                 finale.SkipHeld = Input.IsActionPressed(BuildCursorNode.CancelAction);
-                end = finale.ShowsEnd;
-                text = end ? Menus.TitleMenu.Subtitle : finale.ShowsStage ? finale.StageBanner : null;
+                text = finale.ShowsStage ? finale.StageBanner : null;
             }
             else if (!screen && camera.TowerPhase != Player.TowerEventPhase.None && camera.TowerRevealed)
             {
@@ -175,25 +164,28 @@ namespace GolemFactory.Nodes
             }
             if (finale != null)
             {
-                Finale.Show(finale);
+                Finale.Show(finale, delta);
             }
             _banner.Visible = text != null;
             PlaceBanner(finale?.Playing == true ? FinaleBannerUp : StageBannerUp);
             if (text != null)
             {
                 _bannerText.Text = text;
-                _bannerSub.Visible = end;
-                _bannerText.OffsetBottom = end ? -24f : 0f;
             }
         }
 
         /// <summary>While the finale plays, every key and button stops here: the one that skips it is read by polling.</summary>
         public override void _Input(InputEvent e)
         {
+            if (Finale != null && Finale.Takes(e))
+            {
+                return; // a click, on the card
+            }
             if (_world?.Sandbox?.Finale?.Playing == true && e is InputEventKey or InputEventMouseButton or InputEventJoypadButton or InputEventJoypadMotion)
             {
                 InputDevices.Observe(e); // what watches for it doesn't get it after this
                 GetViewport().SetInputAsHandled();
+                Finale.Pressed(e);
             }
         }
 
@@ -223,7 +215,7 @@ namespace GolemFactory.Nodes
         {
             using var perf = NodePerf.Measure("node.hud");
             bool screen = ModalScreens.AnyOpen(GetTree());
-            ShowBanner(screen);
+            ShowBanner(screen, delta);
             _root.Visible = !screen;
             if (!_root.Visible)
             {

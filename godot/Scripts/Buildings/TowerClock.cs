@@ -60,11 +60,12 @@ namespace GolemFactory.Nodes
             {
                 return;
             }
-            if (_sky.Hour != _hour)
+            long told = _sky.HandsTicks;
+            if (DayCycle.HourAt(told) != _hour)
             {
-                _hour = _sky.Hour;
-                _hands.SetShaderParameter(LongTurnKey, DayCycle.LongHandTurn(_sky.Ticks));
-                _hands.SetShaderParameter(ShortTurnKey, DayCycle.ShortHandTurn(_sky.Ticks));
+                _hour = DayCycle.HourAt(told);
+                _hands.SetShaderParameter(LongTurnKey, DayCycle.LongHandTurn(told));
+                _hands.SetShaderParameter(ShortTurnKey, DayCycle.ShortHandTurn(told));
             }
             if (_sky.Version != _skyVersion)
             {

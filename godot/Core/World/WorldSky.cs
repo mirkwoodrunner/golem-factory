@@ -91,6 +91,9 @@ namespace GolemFactory.World
 
         public static bool LampsLitAt(float hour) => hour >= LampsLitHour || hour < LampsOutHour;
 
+        /// <summary>The day it is, from 1.</summary>
+        public static long DayOf(long ticks) => MinutesAt(ticks) / MinutesPerDay + 1;
+
         /// <summary>"Day 1 · 8:40 PM". A new day starts at midnight.</summary>
         public static string Describe(long ticks)
         {
@@ -98,7 +101,7 @@ namespace GolemFactory.World
             long ofDay = minutes % MinutesPerDay;
             long hour = ofDay / 60;
             return string.Format(System.Globalization.CultureInfo.InvariantCulture, "Day {0:N0} · {1}:{2:00} {3}",
-                minutes / MinutesPerDay + 1, (hour + 11) % 12 + 1, ofDay % 60, hour < 12 ? "AM" : "PM");
+                DayOf(ticks), (hour + 11) % 12 + 1, ofDay % 60, hour < 12 ? "AM" : "PM");
         }
 
         /// <summary>The clock's long hand, in turns clockwise from 12: once round an hour, which is a minute at 1x.</summary>
@@ -154,6 +157,13 @@ namespace GolemFactory.World
 
         /// <summary>The finale's own hour for the light alone (docs/finale-design.md §2), over the setting that keeps it day. Null without.</summary>
         public float? LookHour { get; set; }
+
+        /// <summary>The finished tower's hands point at <see cref="LookHour"/> rather than the hour it is, as the finale is watched again.</summary>
+        public bool HandsFollowLook { get; set; }
+
+        /// <summary>The time the tower's hands tell, in the city's ticks.</summary>
+        public long HandsTicks => HandsFollowLook && LookHour is float look
+            ? (long)((look - DayCycle.FirstHour + DayCycle.HoursPerDay) % DayCycle.HoursPerDay * DayCycle.TicksPerHour) : Ticks;
 
         /// <summary>The city's hour, 0 up to 24, whatever the setting says of the light.</summary>
         public float Hour => DayCycle.HourAt(Ticks);

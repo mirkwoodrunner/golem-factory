@@ -149,10 +149,10 @@ pass's work (`performance-report-endless.md` §5), not more land.
 - **The HUD's tower panel**, once the tower is complete, shows the current civic work (if any) the
   way it showed the tower's stage.
 
-**Since 2026-12-17 the last stage plays the finale** (`finale-design.md`), whose last banner has the line. Its card is still to come.
+**Since 2026-12-17 the last stage plays the finale** (`finale-design.md`), and the end screen is its card, which has the line.
 
-**Built (2026-11-07):** there is no separate end screen; the win is the last stage's banner,
-which now says under "Stage 4 complete · The Chronometer": "The city has more work for you: the
+**Built (2026-11-07), before the finale:** there was no separate end screen; the win was the last stage's banner,
+which said under "Stage 4 complete · The Chronometer": "The city has more work for you: the
 City Office, beside the tower." (`ContractText.EndlessInvitation`). The HUD's card then
 follows the civic work under way ("The Tramway", "1 of 2", "42% built · 100% speed"), or says the
 same line once every work stands. The overview's running totals sit under the map

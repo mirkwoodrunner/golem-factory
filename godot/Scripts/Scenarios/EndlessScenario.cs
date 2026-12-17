@@ -209,17 +209,13 @@ namespace GolemFactory.Nodes.Scenarios
                 EventBus.Publish(new ClockTowerStageCompletedEvent(tower.StageCount, "The Chronometer", true, Sandbox.Clock.CurrentTick));
                 return null;
             });
-            Until("the finale's last banner points at the office", 20, () =>
-            {
-                var hud = Tree.Root.FindChild("Hud", true, false) as HudOverlay;
-                if (hud.BannerNext != Contracts.ContractText.EndlessInvitation)
-                {
-                    return $"banner '{hud.BannerText}' / '{hud.BannerNext}'";
-                }
-                return null;
-            });
+            HudFinale Finale() => (Tree.Root.FindChild("Hud", true, false) as HudOverlay).Finale;
+            Until("the finale ends with its card, which points at the office", 25, () =>
+                !Sandbox.Finale.CardReady ? "no card"
+                    : (Finale().Card.FindChild("Next", true, false) as Label).Text != Contracts.ContractText.EndlessInvitation ? "no invitation" : null);
             Do("look at it", () => { ScenarioCapture.Shot(Runner.GetViewport(), "endless-won"); return null; });
-            Until("the finale is over", 20, () => Sandbox.Finale.Playing ? "still playing" : null);
+            Do("click Keep building", () => { Click(Finale().KeepBuilding); return null; });
+            Until("the finale is over", 2, () => Sandbox.Finale.Playing ? "still playing" : null);
             Do("Tab", () => { Tap(Key.Tab); return null; });
             Do("click Overview", () => { Click(Management.TabButtons[ManagementTab.Overview]); return null; });
             Until("the running totals, over the whole game", 1, () =>

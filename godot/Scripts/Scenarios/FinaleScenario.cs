@@ -8,6 +8,7 @@ using GolemFactory.Diagnostics;
 using GolemFactory.Events;
 using GolemFactory.Menus;
 using GolemFactory.Player;
+using GolemFactory.UI;
 using GolemFactory.World;
 using CoreVector3 = GolemFactory.Compat.Vector3;
 
@@ -20,9 +21,12 @@ namespace GolemFactory.Nodes.Scenarios
     ///   closes it, and the finale begins with that Escape still down, which skips nothing.</item>
     ///   <item>The tower shows its last stage, the hands sweep on to 8 PM, and eight strokes light the city while the camera
     ///   draws back past the widest zoom. Then a lantern rises for each golem, to the finale's own music. Walking, Space and Tab do nothing, and a tap of Escape only starts the circle.</item>
+    ///   <item>The card says what the factory has done, stays through other keys and clicks, and Keep building closes it.</item>
     ///   <item>It ends with the HUD back, the player's zoom, and the whole city lit, which a save and a load keep.</item>
     ///   <item>At 8 in the morning the city goes back to what the player has lit.</item>
-    ///   <item>A save in the middle plays it again on a load, and Escape held until the circle is full skips it.</item>
+    ///   <item>The Ledger's last plaque plays it again, by day, and so does the card. It moves no time, and gives back the day
+    ///   and the windows.</item>
+    ///   <item>A save in the middle plays it again on a load, and Escape held until the circle is full skips to the card.</item>
     ///   <item>Reduced motion cuts to the view, and lights the city in one go, and hangs the lanterns still; the pad's B, held, skips too.</item>
     /// </list>
     /// Writes only <c>user://scenario-saves</c>.
@@ -157,7 +161,6 @@ namespace GolemFactory.Nodes.Scenarios
                     : Math.Abs(Lanterns.Middle.X) > 4f * GridConversions.CellPixels ? $"off to one side, {Lanterns.Middle}"
                     : !Audio.IsPlaying(AudioRules.FinaleMusic) ? "its music isn't playing"
                     : Audio.LayerLevel(1) > 0f ? "the factory's music plays under it" : Shot("lanterns"));
-            Until("the end's banner", 3, () => Hud.BannerText == TitleMenu.Subtitle && Hud.BannerNext.Length > 0 ? null : $"'{Hud.BannerText}'");
             Do("every window, at 8 PM, from past the widest zoom", () =>
             {
                 Log($"{City.LitWindows} windows at 8 PM, from {_before}; the view {Camera.OrthographicSize:0.0} cells");
@@ -166,9 +169,10 @@ namespace GolemFactory.Nodes.Scenarios
                     : Math.Abs(Sandbox.Sky.Hour - 20f) > 0.3f ? $"it's {Sandbox.Sky.Hour:0.0}"
                     : Camera.OrthographicSize < CameraRigRules.MaxOrthographicSize + 3f ? $"the view is {Camera.OrthographicSize:0.0} cells" : Shot("end");
             });
-            Until("the lanterns are over the roofs", 5, () => Finale.Seconds > Finale.Length - 0.3f ? null : "not yet");
+            Until("the lanterns are over the roofs", 5, () => Finale.Seconds > Finale.CardAt - 0.2f ? null : "not yet");
             Do("look at them", () => Shot("lanterns-high"));
-            Until("over, and the HUD is back", 5, () => !Finale.Playing && Hud.Showing && Hud.Finale.Prompt == "" && Hud.BannerText == "" ? null : "not over");
+            PlanCard();
+            Until("over, and the HUD is back", 1, () => !Finale.Playing && Hud.Showing && Hud.Finale.Prompt == "" && Hud.BannerText == "" ? null : "not over");
             Until("the camera is back at the player's zoom", 4, () => Camera.OrthographicSize < CameraDirector.ZoomLevels[CameraDirector.DefaultZoomLevel] + 0.05f ? null : $"{Camera.OrthographicSize:0.0}");
             Until("the lanterns are out, the music rings on", 1, () =>
                 Lanterns.Alight > 0 ? $"{Lanterns.Alight} lanterns left" : Audio.IsPlaying(AudioRules.FinaleMusic) ? null : "the music stopped");
@@ -180,8 +184,119 @@ namespace GolemFactory.Nodes.Scenarios
                     : !Sandbox.Build.IsBuildToolActive ? "the tool in hand is gone" : null;
             });
             PlanMorning();
+            PlanWatchAgain();
             PlanSkip();
             PlanReduced();
+        }
+
+        // --- The card ---------------------------------------------------------------------------------------
+
+        private HudFinale Card => Hud.Finale;
+
+        private void PlanCard()
+        {
+            Until("the card comes up", 2, () => Finale.ShowsCard ? null : "no card");
+            Do("Escape while it does", () => { Tap(Key.Escape); return null; });
+            Until("it's up all the same", 1, () => !Finale.ShowsCard ? throw new InvalidOperationException("it closed") : Finale.CardReady ? null : "not yet");
+            Do("it says what the factory has done", () =>
+            {
+                FinaleFacts facts = Sandbox.FinaleFacts;
+                long[] known = { 1, OnTheFloor, Sandbox.GoodsMadeEver, Sandbox.Patents.Blueprints.Count, Sandbox.Contracts.Done.Count, Sandbox.CityLights.LitByThePlayer() };
+                for (int i = 0; i < known.Length; i++)
+                {
+                    if (facts[i] != known[i] || Card.NumberShown(i) != FinaleCard.Number(known[i]))
+                    {
+                        return $"{FinaleCard.Labels[i]}: '{Card.NumberShown(i)}', not {known[i]}";
+                    }
+                }
+                Log($"the card: day {known[0]}, {known[1]} golems, {known[2]} goods, {known[5]} windows");
+                return !Card.CardShown || Card.Prompt != "" || Hud.BannerText != "" ? $"card {Card.CardShown}, prompt '{Card.Prompt}', banner '{Hud.BannerText}'"
+                    : known[5] >= CityLights.All.Count ? "it counts the one night's windows"
+                    : Finale.Due ? "a save now would play it again" : Shot("card");
+            });
+            Do("Tab, Space and a click on the city", () =>
+            {
+                Tap(Key.Tab);
+                Click(new Vector2(60f, 60f));
+                return null;
+            });
+            Wait(0.5);
+            Do("the card stays, with the lanterns behind it; the pointer on a button", () =>
+            {
+                PointAt(Card.WatchAgain);
+                return Finale.ShowsCard && Sandbox.Screens.OpenCount == 1 && Lanterns.Alight > 0 ? null : $"card {Finale.ShowsCard}, {Sandbox.Screens.OpenCount} screens, {Lanterns.Alight} lanterns";
+            });
+            Wait(0.1);
+            Do("click Keep building", () => { Shot("card-pointed"); Click(Card.KeepBuilding); return null; });
+        }
+
+        private Button Tab(ManagementTab tab) => (Sandbox.ManagementScreen as ManagementScreen).TabButtons[tab];
+        private LedgerTab Ledger => (Sandbox.ManagementScreen as ManagementScreen).Ledger;
+        private long _ticks;
+
+        /// <summary>Watched again from the Ledger, by day, and again from its card.</summary>
+        private void PlanWatchAgain()
+        {
+            Do("2 PM; Tab", () =>
+            {
+                Sandbox.Sky.Restore(DayCycle.NextAt(Sandbox.Sky.Ticks, 14), Sandbox.Clock.CurrentTick);
+                _before = City.LitWindows;
+                Tap(Key.Tab);
+                return null;
+            });
+            Wait(0.3);
+            Do("click the Ledger", () => { Click(Tab(ManagementTab.TechTree)); return null; });
+            Wait(0.2);
+            Do("scroll to its last plaque", () =>
+            {
+                Button plaque = Ledger.PlaqueFor(TechTreeReadout.FinaleNodeId);
+                (Ledger.Chart.GetParent() as ScrollContainer).EnsureControlVisible(plaque);
+                return Ledger.PaneWatch.IsVisibleInTree() ? "Watch again shows with nothing picked" : null;
+            });
+            Wait(0.2);
+            Do("click it", () => { Click(Ledger.PlaqueFor(TechTreeReadout.FinaleNodeId)); return null; });
+            Wait(0.2);
+            Do("its pane has Watch again; click it", () =>
+            {
+                if (!Ledger.PaneWatch.IsVisibleInTree())
+                {
+                    return $"no button: '{Ledger.PaneBody}'";
+                }
+                Shot("ledger");
+                _ticks = Sandbox.Sky.Ticks;
+                Click(Ledger.PaneWatch);
+                return null;
+            });
+            Until("it plays, with the Ledger gone", 1, () => Finale.Replaying && Sandbox.Screens.OpenCount == 1 ? null : $"replaying {Finale.Replaying}, {Sandbox.Screens.OpenCount} screens");
+            int seen = 0;
+            Until("from when the tower is in view, it wears the stage before, then the last", 3, () =>
+            {
+                Vector2 onScreen = Clock.GetGlobalTransformWithCanvas().Origin;
+                if (Finale.HoldsTower && Clock.GetViewportRect().HasPoint(onScreen) && seen++ > 0 && Clock.IsVisibleInTree())
+                {
+                    throw new InvalidOperationException($"the clock shows at {Finale.Seconds:0.00} s");
+                }
+                return Finale.Seconds > Finale.RevealAt + 0.1f && seen > 10 && Clock.IsVisibleInTree() ? null : $"in view for {seen} frames";
+            });
+            Until("eight strokes", 18, () => Finale.Struck == Finale.Strokes ? null : $"{Finale.Struck}");
+            Wait(0.3);
+            Do("night and every window, but the city's own time hasn't moved", () =>
+            {
+                long on = Sandbox.Sky.Ticks - _ticks;
+                return Sandbox.Sky.LampsLit && City.LitWindows == CityLights.All.Count && Math.Abs(Clock.ShortTurn - 8f / 12f) < 0.01f && on > 0 && on < DayCycle.TicksPerHour * 2 ? Shot("again")
+                    : $"lamps {Sandbox.Sky.LampsLit}, {City.LitWindows} windows, the short hand at {Clock.ShortTurn:0.00}, {on} ticks on";
+            });
+            Until("its card", 12, () => Finale.CardReady ? null : "no card");
+            Do("click Watch again", () => { Click(Card.WatchAgain); return null; });
+            Until("from the start", 1, () => Finale.Replaying && !Finale.ShowsCard && Finale.Seconds < 1f ? null : "not playing");
+            Do("Escape, held to the card", () => { Press(Key.Escape, true); return null; });
+            Until("the card", 3, () => Finale.CardReady ? null : "no card");
+            Do("the same Escape doesn't close it; E does", () => { Press(Key.Escape, false); Tap(Key.E); return null; });
+            Until("over", 1, () => Finale.Playing ? "still playing" : null);
+            Until("the day and the windows are given back", 2, () =>
+                Sandbox.Sky.LookHour == null && !Sandbox.Sky.LampsLit && City.LitWindows == _before && Math.Abs(Clock.ShortTurn - Sandbox.Sky.Hour % 12f / 12f) < 0.01f ? null
+                    : $"look {Sandbox.Sky.LookHour}, {City.LitWindows} windows of {_before}, the short hand at {Clock.ShortTurn:0.00}");
+            Do("nothing opened behind it", () => Sandbox.Screens.AnyOpen ? "a screen is open" : Shot("given-back"));
         }
 
         // --- Afterwards ---------------------------------------------------------------------------------
@@ -231,10 +346,19 @@ namespace GolemFactory.Nodes.Scenarios
             Do("Escape, held", () => { Press(Key.Escape, true); return null; });
             Wait(0.8);
             Do("nearly full", () => Finale.Playing && Hud.Finale.Fill > 0.6f ? Shot("skip") : $"playing {Finale.Playing}, the circle at {Hud.Finale.Fill:0.00}");
-            Until("skipped", 0.6, () => Finale.Playing ? "still playing" : null);
+            Until("skipped to the card", 0.6, () => Finale.ShowsCard ? null : "no card");
+            Until("the key still down doesn't close it", 1, () => !Finale.ShowsCard ? throw new InvalidOperationException("it closed") : Finale.CardReady ? null : "not yet");
+            Do("nor do its repeats", () =>
+            {
+                Input.ParseInputEvent(new InputEventKey { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = true, Echo = true });
+                return null;
+            });
+            Wait(0.1);
+            Do("the card is still up", () => Finale.ShowsCard ? null : "it closed");
+            Do("the key comes up, and goes down again", () => { Press(Key.Escape, false); Tap(Key.Escape); return null; });
+            Until("over", 1, () => Finale.Playing ? "still playing" : null);
             Do("as if it had played: the tower, the hour and the city", () =>
             {
-                Press(Key.Escape, false);
                 return Finale.Due || Math.Abs(Sandbox.Sky.Hour - 20f) > 0.2f || Sandbox.CityLights.LitCount() != CityLights.All.Count
                     ? $"due {Finale.Due}, {Sandbox.Sky.Hour:0.0}, {Sandbox.CityLights.LitCount()} windows"
                     : Sandbox.Screens.AnyOpen ? "Escape opened something" : null;
@@ -266,17 +390,39 @@ namespace GolemFactory.Nodes.Scenarios
             });
             Wait(1);
             Do("and don't move", () => Lanterns.Middle == _middle ? null : $"from {_middle} to {Lanterns.Middle}");
-            Do("the pad's B, held", () => { PadB(true); return null; });
+            Do("the pad's B, held", () => { Pad(JoyButton.B, true); return null; });
             Wait(0.5);
             Do("the words are the pad's, the circle filling", () =>
                 Hud.Finale.Prompt == HudFinale.PadPrompt && Hud.Finale.Fill is > 0.3f and < 0.7f ? Shot("pad")
                     : $"'{Hud.Finale.Prompt}', the circle at {Hud.Finale.Fill:0.00}");
-            Until("skipped by pad", 0.8, () => Finale.Playing ? "still playing" : null);
-            Do("B comes up", () => { PadB(false); return null; });
+            Until("skipped to the card by pad", 2, () => Finale.CardReady ? null : "no card");
+            Wait(0.1);
+            Do("the ring is on Keep building; right", () =>
+            {
+                Pad(JoyButton.B, false);
+                Pad(JoyButton.DpadRight, true);
+                return Card.PadRingVisible && Card.PadStop == 0 ? null : $"ring {Card.PadRingVisible} at {Card.PadStop}";
+            });
+            Wait(0.1);
+            Do("on Watch again; A", () =>
+            {
+                Pad(JoyButton.DpadRight, false);
+                Shot("card-pad");
+                Pad(JoyButton.A, true);
+                return Card.PadStop == 1 ? null : $"at {Card.PadStop}";
+            });
+            Until("it plays again", 1, () => Finale.Replaying && !Finale.ShowsCard ? null : "not playing");
+            Do("B, held to the card", () => { Pad(JoyButton.A, false); Pad(JoyButton.B, true); return null; });
+            Until("the card again", 3, () => Finale.CardReady ? null : "no card");
+            Do("B comes up, and goes down", () => { Pad(JoyButton.B, false); return null; });
+            Wait(0.1);
+            Do("down", () => { Pad(JoyButton.B, true); return null; });
+            Until("over", 1, () => Finale.Playing ? "still playing" : null);
+            Do("B comes up", () => { Pad(JoyButton.B, false); return Sandbox.Screens.AnyOpen ? "a screen is open" : null; });
         }
 
-        private static void PadB(bool down) =>
-            Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = JoyButton.B, Pressed = down, Device = 0 });
+        private static void Pad(JoyButton button, bool down) =>
+            Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = button, Pressed = down, Device = 0 });
 
         private void Publish() =>
             EventBus.Publish(new ClockTowerStageCompletedEvent(Tower.StageCount, Tower.LastStage.stageName, true, Sandbox.Clock.CurrentTick));
@@ -291,7 +437,7 @@ namespace GolemFactory.Nodes.Scenarios
         {
             Press(Key.Escape, false);
             Press(Key.D, false);
-            PadB(false);
+            Pad(JoyButton.B, false);
             Sandbox.Motion.Reduced = false;
             ScenarioSaves.Clear();
         }

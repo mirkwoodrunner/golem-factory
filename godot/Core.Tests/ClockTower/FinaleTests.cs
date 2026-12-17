@@ -65,10 +65,19 @@ namespace GolemFactory.Tests.EditMode
             Assert.IsTrue(Finale.Playing, "still playing at " + seconds);
         }
 
+        private void PlayToTheCard()
+        {
+            PlayTo(Finale.CardAt - 0.1f);
+            Run(0.2f);
+            Assert.IsTrue(Finale.ShowsCard);
+            Run(Finale.CardFadeSeconds);
+            Assert.IsTrue(Finale.CardReady);
+        }
+
         private void PlayOut()
         {
-            PlayTo(Finale.Length - 0.1f);
-            Run(0.2f);
+            PlayToTheCard();
+            Finale.CloseCard();
             Assert.IsFalse(Finale.Playing);
         }
 
@@ -170,7 +179,11 @@ namespace GolemFactory.Tests.EditMode
             Run(Frame);
             PlayTo(Finale.StrikeAt + 0.1f);
             Assert.AreEqual(LightingRules.Night.Outdoors.r, _world.Sky.Light.Outdoors.r, 0.001f);
-            PlayOut();
+            PlayToTheCard();
+            Assert.AreEqual(LightingRules.Night.Outdoors.r, _world.Sky.Light.Outdoors.r, 0.001f, "night behind the card");
+            Finale.CloseCard();
+            Run(Finale.RewindSeconds + 0.1f);
+            Assert.IsNull(_world.Sky.LookHour);
             Assert.AreEqual(LightingRules.Day.Outdoors.r, _world.Sky.Light.Outdoors.r, 0.001f);
         }
 
@@ -226,8 +239,15 @@ namespace GolemFactory.Tests.EditMode
             PlayTo(at);
             Finale.SkipHeld = true;
             Run(Finale.SkipSeconds + 0.1f);
-            Assert.IsFalse(Finale.Playing);
+            Assert.IsTrue(Finale.ShowsCard);
+            Assert.AreEqual(1f, Finale.LanternLight, "the lanterns rise behind it");
+            Assert.AreEqual(Finale.FarSize, _world.Camera.TargetSize);
             Assert.IsFalse(Finale.Due);
+            Run(3f);
+            Assert.IsTrue(Finale.ShowsCard, "the key still down doesn't close it");
+            Assert.AreEqual(0f, Finale.SkipFill);
+            Finale.CloseCard();
+            Assert.IsFalse(Finale.Playing);
             Assert.IsFalse(Finale.HoldsTower);
             Assert.AreEqual(20f, _world.Sky.Hour, 0.3f);
             Assert.AreEqual(CityLights.All.Count, Lights.LitCount());
@@ -308,6 +328,231 @@ namespace GolemFactory.Tests.EditMode
             Assert.AreEqual(CityLights.Rings, Lights.RingsLit);
         }
 
+        // --- The card, and watching again ----------------------------------------------------------------
+
+        [Test]
+        public void TheCard_StaysUntilItsClosed_AndAnythingBeforeItsUpIsIgnored()
+        {
+            Finish(_world);
+            Run(Frame);
+            Finale.CloseCard();
+            Assert.IsTrue(Finale.Playing, "there's no card to close yet");
+            PlayToTheCard();
+            Assert.IsFalse(Finale.Due, "a save now doesn't play it again");
+            Assert.IsFalse(Finale.ShowsSkip);
+            Run(60f);
+            Assert.IsTrue(Finale.ShowsCard);
+            Assert.IsTrue(_world.Screens.AnyOpen);
+            Assert.IsFalse(_world.Audio.LayersRest, "the factory's music is back when the piece is over, card or not");
+            Finale.CloseCard();
+            Assert.IsFalse(_world.Screens.AnyOpen);
+            Assert.AreEqual(CameraFocus.Player, _world.Camera.Focus);
+        }
+
+        [Test]
+        public void LeftUpAllNight_TheCityGoesBackBehindTheCard()
+        {
+            Finish(_world);
+            Run(Frame);
+            PlayToTheCard();
+            Assert.AreEqual(CityLights.Rings, Lights.RingsLit);
+            _world.Sky.Restore(Finale.LongNightUntil, _world.Clock.CurrentTick);
+            Run(CityLights.Rings * 2f);
+            Assert.IsTrue(Finale.ShowsCard);
+            Assert.AreEqual(0, Lights.RingsLit);
+            Finale.CloseCard();
+            Run(2f);
+            Assert.AreEqual(0, Lights.RingsLit);
+        }
+
+        [Test]
+        public void TheCard_SaysWhatTheFactoryHasDone()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                _world.AdoptGolem(new GolemFactory.Golems.GolemEntity());
+            }
+            Finish(_world);
+            Run(Frame);
+            PlayToTheCard();
+            FinaleFacts facts = _world.FinaleFacts;
+            Assert.AreEqual(1, facts.Days);
+            Assert.AreEqual(3, facts.Golems);
+            Assert.AreEqual(_world.GoodsMadeEver, facts.Goods);
+            Assert.AreEqual(_world.Patents.Blueprints.Count, facts.Patents);
+            Assert.AreEqual(_world.Contracts.Done.Count, facts.Contracts);
+            Assert.AreEqual(Lights.LitByThePlayer(), facts.Windows);
+            Assert.Less(facts.Windows, CityLights.All.Count / 2, "without the one night's");
+            Assert.AreEqual("41,280", FinaleCard.Number(41280));
+            Assert.AreEqual(FinaleCard.Labels.Count, 6);
+            _world.Sky.Restore(DayCycle.NextAt(_world.Sky.Ticks, 0), _world.Clock.CurrentTick);
+            Assert.AreEqual(2, _world.FinaleFacts.Days, "a new day at midnight");
+        }
+
+        private void FinishedLongAgo(float hour)
+        {
+            _world.ClockTower.Site.RestoreProgress(_world.ClockTower.Site.StageCount, 0L, true);
+            SetHour(hour);
+            Lights.Settle();
+            Run(Frame);
+        }
+
+        [TestCase(14f, false)]
+        [TestCase(23f, false)]
+        [TestCase(3f, false)]
+        [TestCase(14f, true)]
+        public void WatchedAgain_ItPlaysTheSame_AndGivesEverythingBack(float hour, bool skipped)
+        {
+            FinishedLongAgo(hour);
+            long ticks = _world.Sky.Ticks;
+            int lit = Lights.LitCount();
+            Assert.IsTrue(_world.CanWatchFinale, "from a save before there was a finale, too");
+            _world.WatchFinale();
+            Assert.IsTrue(Finale.Replaying);
+            Assert.IsFalse(Finale.Due);
+            Assert.IsTrue(Finale.HoldsTower, "the tower wears the stage before");
+            PlayTo(Finale.SweepAt - 0.1f);
+            Assert.AreEqual(LightingRules.Day.Outdoors.r, _world.Sky.Light.Outdoors.r, 0.001f, "it starts by day, whatever the hour");
+            Assert.AreEqual(12f, DayCycle.HourAt(_world.Sky.HandsTicks), 0.05f);
+            if (skipped)
+            {
+                Finale.SkipHeld = true;
+                Run(Finale.SkipSeconds + 0.1f);
+            }
+            else
+            {
+                PlayTo(Finale.StrikeAt - 0.1f);
+                Assert.AreEqual(lit, Lights.LitCount());
+                PlayToTheCard();
+                Assert.AreEqual(Finale.Strokes, _world.Audio.Requested(AudioRules.TowerStroke));
+            }
+            Assert.AreEqual(CityLights.All.Count, Lights.LitCount());
+            Assert.AreEqual(20f, DayCycle.HourAt(_world.Sky.HandsTicks), 0.05f);
+            Assert.AreEqual(LightingRules.Night.Outdoors.r, _world.Sky.Light.Outdoors.r, 0.001f);
+            Assert.AreEqual(0, Finale.LongNightUntil, "no long night");
+            Finale.CloseCard();
+            Run(Finale.RewindSeconds + 0.1f);
+            Assert.IsNull(_world.Sky.LookHour);
+            Assert.AreEqual(_world.Sky.Ticks, _world.Sky.HandsTicks);
+            Assert.AreEqual(lit, Lights.LitCount());
+            Assert.Less(_world.Sky.Ticks - ticks, DayCycle.TicksPerHour * 2, "the city's time only went on");
+        }
+
+        [Test]
+        public void WatchedAgainFromTheFirstCard_TheLongNightIsStillThere()
+        {
+            Finish(_world);
+            Run(Frame);
+            PlayToTheCard();
+            long until = Finale.LongNightUntil;
+            _world.WatchFinale();
+            Assert.IsTrue(Finale.Replaying);
+            PlayTo(Finale.SweepAt);
+            Assert.AreEqual(0, Lights.RingsLit, "the windows go out for it");
+            PlayToTheCard();
+            Finale.CloseCard();
+            Run(2f);
+            Assert.AreEqual(until, Finale.LongNightUntil);
+            Assert.AreEqual(CityLights.Rings, Lights.RingsLit);
+            Assert.AreEqual(20f, _world.Sky.Hour, 1.5f);
+        }
+
+        [Test]
+        public void Rewinding_NeitherTheLightNorTheHandsJump()
+        {
+            FinishedLongAgo(23f);
+            _world.WatchFinale();
+            float before = _world.Sky.Hour;
+            for (int i = 0; i < 90; i++)
+            {
+                _world.Advance(Frame);
+                float now = _world.Sky.LookHour.Value;
+                Assert.Less(Math.Abs(now - before), 0.4f);
+                before = now;
+            }
+            Assert.AreEqual(12f, before, 0.001f);
+        }
+
+        [TestCase(14f, 6f)]
+        [TestCase(3f, 7f)]
+        public void AtItsEnd_TheLightGoesBackTheShorterWay_WithoutAJump(float hour, float way)
+        {
+            FinishedLongAgo(hour);
+            _world.WatchFinale();
+            Run(Frame);
+            Finale.SkipHeld = true;
+            Run(2f);
+            Assert.IsTrue(Finale.CardReady);
+            Finale.CloseCard();
+            float before = Finale.StrikeHour, gone = 0f;
+            for (int i = 0; i < 90; i++)
+            {
+                _world.Advance(Frame);
+                float now = _world.Sky.LookHour ?? _world.Sky.Hour;
+                float step = Math.Abs(now - before);
+                step = Math.Min(step, 24f - step);
+                Assert.Less(step, 0.4f);
+                gone += step;
+                before = now;
+            }
+            Assert.IsNull(_world.Sky.LookHour);
+            Assert.AreEqual(way, gone, 0.3f);
+        }
+
+        [Test]
+        public void ItCantBeWatchedAgain_BeforeTheTowerIsDone_OrWhileItHasToPlay()
+        {
+            Assert.IsFalse(_world.CanWatchFinale);
+            _world.WatchFinale();
+            Assert.IsFalse(Finale.Playing);
+            var screen = new AScreen { IsOpen = true };
+            _world.Screens.Register(screen);
+            Finish(_world);
+            Run(1f);
+            Assert.IsFalse(_world.CanWatchFinale, "the first time is still to come");
+        }
+
+        [Test]
+        public void ASaveWhileItsWatchedAgain_KeepsTheRealHour_AndDoesntPlayIt()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "golem-finale-" + Guid.NewGuid() + ".json");
+            try
+            {
+                FinishedLongAgo(14f);
+                int lit = Lights.LitCount();
+                _world.WatchFinale();
+                PlayTo(Finale.StrikeAt + 5f);
+                _world.SaveTo(path);
+                _world.LoadFrom(path);
+                Run(0.2f);
+                Assert.IsFalse(Finale.Playing);
+                Assert.IsNull(_world.Sky.LookHour);
+                Assert.AreEqual(14f, _world.Sky.Hour, 0.5f);
+                Lights.Settle();
+                Assert.AreEqual(0, Lights.RingsLit);
+                Assert.AreEqual(lit, Lights.LitCount(), CityLights.All.Count * 0.05f);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [Test]
+        public void TheLedgersLastPlaque_OffersIt()
+        {
+            TechTreeReadout readout = _world.LedgerReadout;
+            readout.Select(TechTreeReadout.FinaleNodeId);
+            Assert.IsFalse(readout.OffersFinale, "the tower isn't done");
+            FinishedLongAgo(14f);
+            Assert.IsTrue(readout.OffersFinale);
+            readout.Select("tower.stage4");
+            Assert.IsFalse(readout.OffersFinale, "only the last");
+            readout.Select(TechTreeReadout.FinaleNodeId);
+            readout.WatchFinale();
+            Assert.IsTrue(Finale.Replaying);
+        }
+
         // --- The lanterns and the music ------------------------------------------------------------------
 
         [Test]
@@ -325,9 +570,12 @@ namespace GolemFactory.Tests.EditMode
             Assert.AreEqual(5, Finale.Lanterns);
             Assert.AreEqual(1f, Finale.LanternLight);
             _world.AdoptGolem(new GolemFactory.Golems.GolemEntity());
-            PlayTo(Finale.Length - 0.1f);
+            PlayTo(Finale.CardAt - 0.1f);
             Assert.AreEqual(5, Finale.Lanterns, "no lantern appears in the sky halfway");
-            Run(0.5f);
+            Run(8f);
+            Assert.AreEqual(1f, Finale.LanternLight, "they keep rising behind the card");
+            Finale.CloseCard();
+            Run(0.4f);
             Assert.That(Finale.LanternLight, Is.GreaterThan(0f).And.LessThan(1f));
             Run(1f);
             Assert.AreEqual(0f, Finale.LanternLight);
@@ -345,7 +593,7 @@ namespace GolemFactory.Tests.EditMode
             PlayOut();
             Assert.IsTrue(_world.Audio.LayersRest, "it rings on");
             Assert.IsEmpty(_world.Audio.DrainFading());
-            Run(Finale.MusicAt + Finale.MusicSeconds - Finale.Length + 0.2f);
+            Run(Finale.MusicAt + Finale.MusicSeconds - Finale.CardAt + 0.2f);
             Assert.IsFalse(_world.Audio.LayersRest);
         }
 
@@ -360,8 +608,8 @@ namespace GolemFactory.Tests.EditMode
             Run(Finale.SkipSeconds + 0.1f);
             CollectionAssert.AreEqual(new[] { AudioRules.FinaleMusic }, _world.Audio.DrainFading());
             Assert.IsFalse(_world.Audio.LayersRest);
-            Assert.AreEqual(0f, Finale.LanternLight);
             Finale.SkipHeld = false;
+            Finale.Close();
 
             Finish(_world);
             Run(Frame);

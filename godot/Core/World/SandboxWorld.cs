@@ -142,6 +142,33 @@ namespace GolemFactory.World
         /// <summary>What finishing the Clock Tower plays (docs/finale-design.md). Null on the bare (slice) world.</summary>
         public Finale Finale { get; private set; }
 
+        /// <summary>The finale can be watched again: the tower is finished, and it has played, or was finished before there was one.</summary>
+        public bool CanWatchFinale => Finale != null && !Finale.Due && ClockTower?.Site?.IsComplete == true;
+
+        /// <summary>Plays the finale again, closing whatever screen asked.</summary>
+        public void WatchFinale()
+        {
+            if (CanWatchFinale)
+            {
+                Screens.Opening(Finale);
+                Finale.WatchAgain();
+            }
+        }
+
+        /// <summary>What the factory has done, for the finale's card.</summary>
+        public FinaleFacts FinaleFacts => new FinaleFacts(DayCycle.DayOf(Sky.Ticks), GolemsOnTheFloor(), GoodsMadeEver,
+            Patents.Blueprints.Count, Contracts?.Done.Count ?? 0, CityLights?.LitByThePlayer() ?? 0);
+
+        private int GolemsOnTheFloor()
+        {
+            int count = 0;
+            for (int i = 0; i < _golems.Count; i++)
+            {
+                count += _golems[i] != null && !_golems[i].IsRemoved ? 1 : 0;
+            }
+            return count;
+        }
+
         /// <summary>The City Office's notice: its lines and rows, and what a click does.</summary>
         public ContractPanel ContractPanel => _contractPanel ??= new ContractPanel(Contracts, GolemOrders, Dressing);
         private ContractPanel _contractPanel;
@@ -385,7 +412,7 @@ namespace GolemFactory.World
             CityLights = new CityLights(Contracts, StagesBuilt, Creative);
             WorkshopView = new WorkshopView(Bounds);
             Finale = new Finale(ClockTower?.Site?.LastStage, Camera, Sky, CityLights, Motion,
-                slot => Audio.Play(slot), slot => Audio.FadeOut(slot), () => LiveGolems().Count);
+                slot => Audio.Play(slot), slot => Audio.FadeOut(slot), GolemsOnTheFloor);
             Screens.Register(Finale);
 
             if (setup.starterStation != null)
@@ -723,6 +750,7 @@ namespace GolemFactory.World
                 {
                     _ledgerReadout = new TechTreeReadout(Definitions.Recipes.Values.ToList(), Throughput, ProductionTally.SeriesId, Clock.TicksPerSecond);
                     _ledgerReadout.ConfigureUnlocks(AssemblyLine, AssemblyLineBoard);
+                    _ledgerReadout.ConfigureFinale(() => CanWatchFinale, WatchFinale);
                 }
                 return _ledgerReadout;
             }

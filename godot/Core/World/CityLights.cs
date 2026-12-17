@@ -205,9 +205,23 @@ namespace GolemFactory.World
             return rings;
         }
 
-        public bool IsLit(CityLight light) =>
-            _everything || (RingsLit > 0 && RingOf(light) < RingsLit) || light.Window.Rank < Mathf.RoundToInt(_shownRank)
+        public bool IsLit(CityLight light) => (RingsLit > 0 && RingOf(light) < RingsLit) || IsThePlayers(light);
+
+        // Lit by what the player has done, whatever the finale's night lights besides.
+        private bool IsThePlayers(CityLight light) =>
+            _everything || light.Window.Rank < Mathf.RoundToInt(_shownRank)
             || (light.Order >= 0 && light.Order < Mathf.RoundToInt(_shownByWard[(int)light.Ward]));
+
+        /// <summary>The windows the player has lit, without the finale's night.</summary>
+        public int LitByThePlayer()
+        {
+            int lit = 0;
+            foreach (CityLight light in All)
+            {
+                lit += IsThePlayers(light) ? 1 : 0;
+            }
+            return lit;
+        }
 
         public int LitCount()
         {
