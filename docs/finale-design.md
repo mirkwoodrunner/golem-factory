@@ -1,0 +1,140 @@
+# The finale
+
+**Status: approved 2026-12-17.** The user took the recommendations in §8, and changed the skip to a hold (decision 4). Nothing is built yet. The mockups are `mock-1-strike.png`,
+`mock-2-lanterns.png` and `mock-3-end-card.png` in `public/images/finale/` (kept locally). The first is a real game frame. The
+other two are real frames with the lanterns and the card painted over by a script.
+
+## The problem
+
+Finishing the Clock Tower is the end of a campaign of four to five hours, and the game barely marks it. What happens, from the code:
+
+- **The last stage gets what every stage gets:** 4.4 seconds of camera, a swell, and a banner. It has one more line of
+  text than the others.
+- **The end screen was never built.** `progression-design.md` §7 and `endless-design.md` §3 both describe one.
+- **The player can miss it.** The event doesn't check for open screens, so it plays behind the Workbench if that's what is open.
+  Any key skips it, and a player who is busy building is pressing keys.
+- **There's no seeing it again.**
+- **The tower doesn't tell the time.** Its hands are painted at ten past ten. Since day and night was built, the clock on the HUD
+  tells the city's hour and the bell strikes at 8, but the city's own clock is stopped.
+
+## The idea in one paragraph
+
+The last stage is called The Chronometer, so finishing it starts the clock. The hands sweep round to 8 in the evening, and dusk
+falls over the city as they go. The tower strikes eight. With each stroke the camera draws back and another ring of windows lights,
+until the whole city is awake. Then paper lanterns rise from the square, one for each golem the player has. A card says what the
+factory did, and the player goes back to it.
+
+## 0. Invariants
+
+1. **The save keeps running.** The finale is a win, not an end. It takes nothing away, and it gives no goods: the
+   endless rungs and contracts open as they do today.
+2. **The factory never stops.** Golems work through it, as they do through every stage's event. No golem celebrates, because a
+   golem only does what its cards say.
+3. **It's seen.** It waits for an open screen to close, and skipping it takes a held key.
+4. **It plays once by itself,** and again whenever the player asks. A save from before this, with the tower
+   already finished, never plays it on a load.
+5. **Looks only,** as with the hour. No rule reads that the finale is playing. It does move the city's hour once (§2).
+6. **Nothing flashes.** Windows light in rings a second apart and stay lit, and lanterns glow steadily. Reduced motion has its own version (§5).
+7. **No blue on the factory,** as in `day-night-design.md` §0.4.
+8. **Rules in Core, on `SandboxWorld`.** Nodes draw. Saves only gain fields.
+9. **The frame budget holds** at the widest moment, with 112 lanterns and every window lit.
+
+## 1. What the player sees
+
+| Seconds | What happens |
+|---|---|
+| 0 to 1.2 | If a screen is open, all of this waits until it closes. The HUD fades out and the camera glides to the tower, which still wears its scaffold. |
+| 1.2 to 3.5 | The spire appears with the swell and dust of any stage. The fanfare plays. The banner says "Stage 4 complete · The Chronometer". |
+| 3.5 to 7.5 | The tower's hands start to move and sweep forward to 8 PM. The light goes with them: gold, orange, then night. |
+| 7.5 to 15.5 | Eight strokes, one a second. With each, the next ring of windows lights, outward from the square. The camera draws back all the while. |
+| 15.5 to 22 | Lanterns rise from the square, one for each golem, and drift up over the roofs. |
+| 22 on | The card comes up over the city, and stays until the player closes it. The lanterns keep rising behind it. |
+
+When the card closes, the camera goes back to the player in under a second and the HUD returns.
+
+- **The camera goes farther out than the player can:** 21 cells from the middle to the top of the view, where the widest zoom is 15. I tried it
+  in the real game: the city fills the frame, and the workshop, the street, the square and the shops are all in it.
+- **Holding Escape, or B on a pad, skips to the card.** A circle in the corner fills while the key is down, in about a second, and the finale
+  skips when it's full. Letting go early empties it. A tap does nothing, and neither do the other keys, so nobody skips by accident. Escape
+  doesn't open the menu while the finale plays. The circle and "Hold Esc to skip" show two seconds in, or as soon as the key goes down.
+- **It runs in real seconds** at any game speed, as a stage's event does.
+
+## 2. The hour
+
+- Between 5 AM and 8 PM, the hands run **forward** to 8 PM, and the city's time moves with them. The player loses some of one day's light and
+  nothing else, because no rule reads the hour.
+- Between 8 PM and 5 AM it's already night. The hands stay where they are, and the tower strikes eight all the same.
+- Either way, the player comes back to a factory at night, with its city lit. If the hands moved, night lasts nine more minutes at 1x.
+- With the "keep it day" setting on, the finale borrows a night and gives the day back when the card closes.
+
+## 3. The windows
+
+Today, a finished tower and every contract light 62% of the windows, and no window ever goes out in play
+(`city-backdrop-design.md` §3). The last stage lights 3.5% of them, spread over the city. On their own, those are too few to notice from far out.
+
+**For the finale, every window lights, and the city stays up for one night.** At 8 the next morning it goes back to what the
+player's contracts have lit. This is the one exception to "no window goes out". Going out in full daylight, when a lit
+window is pale, it's hardly seen. The contracts still have windows left to light after it.
+
+## 4. The card
+
+A plate in the HUD's own style, with the title **The Clockwork Metropolis** and the line "The Clock Tower stands, and the city keeps its time."
+
+| Line | From |
+|---|---|
+| Days in the workshop | The city's time. A save from before day and night counts from when it was first loaded after. |
+| Golems at work | The golems on the floor |
+| Goods made | The overview's total |
+| Patents filed | The Patent Registry |
+| Contracts filled | The City Office |
+| Windows lit | The city's own count, without the one night's extra |
+
+Then "The city has more work for you: the City Office, beside the tower.", and two buttons, **Keep building** and **Watch again**.
+
+**The Ledger's last plaque is also called The Clockwork Metropolis.** Its pane gets a **Watch again** button, so the finale can be seen at
+any time later. A replay borrows the night and the windows, and changes nothing.
+
+## 5. Reduced motion
+
+The camera cuts instead of gliding: to the tower, then to the far view. The hands and the light go to 8 PM in one step. The windows come on
+together at the first stroke. The lanterns hang still over the roofs, and the card comes up as usual.
+
+## 6. The tower tells the time
+
+This is worth having without the rest, so it's the first step.
+
+- The hands come off the finished tower's picture, and are drawn in their place from the city's hour. The HUD's clock already works this way.
+- At night the clock's face and the lantern in the arch glow, as the City Office's windows do.
+- The first three stages have no clock, so they don't change.
+
+## 7. Steps
+
+Each one is shown to the user in frames before it's committed.
+
+1. **The tower tells the time** (§6).
+2. **The strike:** the event waits for a screen, the hands sweep, dusk falls, the rings light and the camera draws back (§1 to §3). A save
+   made in the middle plays it again on load. Two fields: `finaleDue`, and the city's time at which the long night ends.
+3. **The lanterns and the music.** One small picture, drawn by script like the cart's lantern, in one batch as the chimney smoke is. Two
+   sounds from the script that makes today's music: one stroke of the bell, and a slow piece of about 25 seconds built on the fanfare's tune.
+4. **The card, and watching again** (§4).
+
+**How it's checked:** Core tests for the timetable, the hour, the rings, the held skip and letting go early, the wait and the save. A `finale` scenario feeds the last
+stage's goods with the Workbench open, then closes it and watches the finale through. It also skips a replay, and saves and loads in the middle. `perf` gets
+the far view with 112 lanterns. If it doesn't fit in 16.6 ms, the camera stops nearer.
+
+**What isn't in it:**
+
+- Credits. They need the names the user wants in them, and the Settings screen is a better place.
+- Fireworks. They flash, and they're loud in a quiet game.
+- A prize. The tower already opens the endless rungs, civic works and city dressing.
+- A finale in Creative Mode, which has no tower to finish.
+
+## 8. Decisions (the user's, 2026-12-17)
+
+| | Question | Decision |
+|---|---|---|
+| 1 | Can the finale move the city's hour on to 8 PM? | **Yes.** At noon, lit windows are pale and lanterns hardly show. The sweep is also what makes the clock the point. |
+| 2 | Can the whole city light up for one night, then go back to what the player has lit? | **Yes.** The alternative is the last stage's own 3.5%, which is too little to see. Leaving every window lit for good would leave the later contracts with nothing to light. |
+| 3 | What rises over the roofs? | **Lanterns, one for each golem.** They're quiet, they fit the hour, and the number is the player's own. |
+| 4 | How is it skipped? | **Hold Escape or B, with a circle that fills** (the user's; a tap of either was recommended). The short stage events keep "any key". |
+| 5 | How long is it? | **About 22 seconds,** then the card. The player has worked for hours to see it, and can skip it. |

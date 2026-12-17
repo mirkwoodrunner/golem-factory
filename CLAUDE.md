@@ -38,6 +38,7 @@ Read the docs before making design calls, not just the code:
 - `docs/city-dressing-design.md` -- vouchers dress the square and street after the tower. §0: invariants.
 - `docs/layouts-design.md` -- copying a line and stamping it down again, outlines, pick and undo. §0: invariants.
 - `docs/day-night-design.md` -- the hour on the factory's clock, in the light only (built). §0: invariants.
+- `docs/finale-design.md` -- what finishing the Clock Tower plays, and its end card (approved, not built). §0: invariants.
 - `docs/crossings-design.md` -- a steam pipe passing under a belt, two buildings on one tile. §0: invariants.
 - `docs/region-design.md` -- the second region, the Docks: east of the street, from chapter 9.
 - `docs/golem-sales-design.md` -- golem orders at the City Office from chapter 5; the Golem Foundry.
