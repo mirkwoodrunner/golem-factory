@@ -81,6 +81,7 @@ namespace GolemFactory.Steam
 
         private readonly Dictionary<string, SteamBoiler> _boilers = new Dictionary<string, SteamBoiler>();
         private readonly HashSet<Vector2Int> _pipes = new HashSet<Vector2Int>();
+        private readonly Dictionary<Vector2Int, World.Facing> _crossings = new Dictionary<Vector2Int, World.Facing>();
         private readonly Dictionary<string, Vector2Int> _consumerCells = new Dictionary<string, Vector2Int>();
 
         // Sorted views of the two dictionaries above, rebuilt only when membership or a cell
@@ -214,6 +215,39 @@ namespace GolemFactory.Steam
             return false;
         }
 
+        /// <summary>The pipes that run under a belt, each with the axis it conducts along (docs/crossings-design.md).</summary>
+        public IReadOnlyDictionary<Vector2Int, World.Facing> Crossings => _crossings;
+
+        /// <summary>The pipe on <paramref name="cell"/> runs under a belt along <paramref name="axis"/>, or, at null, in the open again.</summary>
+        public void SetCrossing(Vector2Int cell, World.Facing? axis)
+        {
+            bool had = _crossings.TryGetValue(cell, out World.Facing old);
+            if (axis is World.Facing along)
+            {
+                if (!had || old != along)
+                {
+                    _crossings[cell] = along;
+                    MarkTopologyDirty();
+                }
+            }
+            else if (_crossings.Remove(cell))
+            {
+                MarkTopologyDirty();
+            }
+        }
+
+        /// <summary>
+        /// Whether a pipe on <paramref name="cell"/> joins on to what is on its <paramref name="side"/>:
+        /// a boiler, or a pipe that conducts this way too. The picture's question, answered by the flood fill's rule.
+        /// </summary>
+        public bool JoinsToward(Vector2Int cell, World.Facing side)
+        {
+            Vector2Int next = World.FacingUtility.TargetCell(cell, side);
+            Vector2Int offset = next - cell;
+            return World.PipeCrossingRules.Conducts(_crossings, cell, offset)
+                && (HasBoilerAt(next) || (HasPipe(next) && World.PipeCrossingRules.Conducts(_crossings, next, offset)));
+        }
+
         public bool AddPipe(Vector2Int cell)
         {
             if (!_pipes.Add(cell))
@@ -239,6 +273,8 @@ namespace GolemFactory.Steam
             {
                 return false;
             }
+
+            _crossings.Remove(cell);
 
             MarkTopologyDirty();
             return true;
@@ -543,6 +579,7 @@ namespace GolemFactory.Steam
         {
             _boilers.Clear();
             _pipes.Clear();
+            _crossings.Clear();
             _consumerCells.Clear();
             _poweredCellsByBoiler.Clear();
             _ownCellsByBoiler.Clear();
@@ -742,8 +779,8 @@ namespace GolemFactory.Steam
             {
                 SteamBoiler boiler = _boilerOrder[i];
                 var powered = new HashSet<Vector2Int>();
-                SteamPipeRules.CollectConnectedPipes(boiler.Cell, _pipes, _connectedScratch);
-                SteamPipeRules.CollectPoweredCells(boiler.Cell, _connectedScratch, powered);
+                SteamPipeRules.CollectConnectedPipes(boiler.Cell, _pipes, _connectedScratch, _crossings);
+                SteamPipeRules.CollectPoweredCells(boiler.Cell, _connectedScratch, powered, _crossings);
                 _poweredCellsByBoiler[boiler.BoilerId] = powered;
                 _ownCellsByBoiler[boiler.BoilerId] = powered;
                 _pipesByBoiler[boiler.BoilerId] = new HashSet<Vector2Int>(_connectedScratch);

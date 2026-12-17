@@ -31,10 +31,10 @@ namespace GolemFactory.UI
         {
             ["DepotPrefab"] = "A crate of 50 of each good: golems beside it push into it and haul out of it, and [[interact]] collects.",
             ["GolemConstructionStationPrefab"] = "Builds golems. Another one lets you build in a second place.",
-            ["BeltPrefab"] = "Carries goods a cell at a time. Drag to lay a run.",
+            ["BeltPrefab"] = "Carries goods a cell at a time. Drag to lay a run. It can go straight over a steam pipe.",
             ["BeltSplitterPrefab"] = "Hands goods out to every belt leading away from it, in turn.",
             ["BoilerPrefab"] = "Burns Coke to power the golems beside it and along its pipes.",
-            ["SteamPipePrefab"] = "Carries a boiler's steam to the golems beside it. Drag to lay a run.",
+            ["SteamPipePrefab"] = "Carries a boiler's steam to the golems beside it. Drag to lay a run. It can go straight under a belt.",
             ["ClockTowerPrefab"] = "The great work: four stages fed by your whole factory.",
             ["HandCrankBenchPrefab"] = "Crank simple recipes by hand. Hold [[interact]] to crank, [[rotate]] to change recipe.",
             ["FreightMastPrefab"] = "A landing mast for Zeppelin freight between distant sites.",

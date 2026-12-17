@@ -115,7 +115,7 @@ namespace GolemFactory.Data
                         break;
                     case "PlaceableSteamPipe":
                         entry.Prefab.AddPart(new PlaceableSteamPipe());
-                        foreach (string role in new[] { "end", "straight", "corner", "tee", "cross" })
+                        foreach (string role in new[] { "end", "straight", "corner", "tee", "cross", "crossing" })
                         {
                             entry.ShapeSprites[role] = StripPng(fields.Raw(role + "Sprite"));
                         }

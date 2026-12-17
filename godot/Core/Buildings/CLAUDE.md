@@ -42,6 +42,9 @@ one `BuildingView` each, by listening to `BuildingPlaced`, `BuildingRemoved` and
   click**: it never demolishes. It stops at an obstruction rather than skipping it, and
   wiggling back over the run re-anchors without re-facing. The wrecking bar's drag needs no
   flag, never stops at an empty cell, and never takes a golem.
+- **A belt and a steam pipe can share a tile** (`World/PipeCrossingRules`, docs/crossings-design.md): the belt is
+  the `GridMap` occupant and the pipe is in `_pipesUnder`. So `Buildings` can hold two on one cell: to find
+  one there, ask for its part or its key too. Steam crosses the belt and never runs along it.
 - **A belt's and a pipe's picture is derived from its links**, never the other way round
   (`World/BeltShapeRules`, `Steam/PipeShapeRules` beside the routing rules). A steam pipe has
   no facing; R only orients an isolated stub.

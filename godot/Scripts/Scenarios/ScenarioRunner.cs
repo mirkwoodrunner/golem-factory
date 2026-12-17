@@ -102,6 +102,7 @@ namespace GolemFactory.Nodes.Scenarios
                 ["tick-visuals"] = () => new TickVisualsScenario(),
                 ["hud"] = () => new HudScenario(),
                 ["layouts"] = () => new LayoutsScenario(),
+                ["crossings"] = () => new CrossingsScenario(),
             };
 
         [Export] public NodePath StationPath { get; set; }

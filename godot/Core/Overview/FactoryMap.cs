@@ -238,7 +238,8 @@ namespace GolemFactory.Overview
         private static string BuildingName(PlaceableBuilding building, TileNames names)
         {
             string name = names.Name(building.Cell);
-            if (!name.StartsWith("the floor"))
+            // A pipe is no endpoint, so a name on its tile is the belt's above it.
+            if (!name.StartsWith("the floor") && building.GetPart<PlaceableSteamPipe>() == null)
             {
                 return name;
             }

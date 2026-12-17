@@ -96,7 +96,7 @@ namespace GolemFactory.Tests.Data
         {
             Dictionary<string, PlaceableEntry> byKey = LoadReal().ToDictionary(e => e.Key);
             CollectionAssert.IsSupersetOf(byKey["BeltPrefab"].ShapeSprites.Keys, new[] { "straight", "cornerLeft", "cornerRight" });
-            CollectionAssert.IsSupersetOf(byKey["SteamPipePrefab"].ShapeSprites.Keys, new[] { "end", "straight", "corner", "tee", "cross" });
+            CollectionAssert.IsSupersetOf(byKey["SteamPipePrefab"].ShapeSprites.Keys, new[] { "end", "straight", "corner", "tee", "cross", "crossing" });
             Assert.AreEqual("item_scrap", byKey["BeltPrefab"].ShapeSprites["item:" + ItemType.Scrap]);
         }
 

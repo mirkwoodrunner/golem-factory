@@ -300,7 +300,8 @@ namespace GolemFactory.Nodes
 
             if (_pipe != null)
             {
-                // Five pieces cover all sixteen neighbour masks, each authored East; each has a
+                // Five pieces cover all sixteen neighbour masks, and a sixth is the pipe under a belt, drawn
+                // over the belt's tile (-2) with its middle clear. Each is authored East; each has a
                 // hot picture, worn while a fuelled boiler feeds it (LightingRules.PipeHot).
                 string role = _pipe.Shape switch
                 {
@@ -308,6 +309,7 @@ namespace GolemFactory.Nodes
                     PipeShape.Corner => "corner",
                     PipeShape.Tee => "tee",
                     PipeShape.Cross => "cross",
+                    PipeShape.Crossing => "crossing",
                     _ => "end",
                 };
                 string piece = Shape(role, "steam_pipe");

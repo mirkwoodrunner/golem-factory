@@ -389,6 +389,12 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   back on Z with its name and program, is drawn, and moves Gears again. Z under the Pack screen does
   nothing. With nothing left, undo rebound to B says so. Left on the d-pad takes the Depot the
   cursor is on, then takes back the one just built. Captures `layouts-*`.
+- `crossings` (Sandbox): a steam pipe under a belt (`crossings-design.md`), with real keys, the mouse and the
+  pad. The ghost over a belt is gold for a pipe and red for a boiler. One drag takes a pipe under two
+  belts, drawn at their sides. A boiler on one side runs a Presser on the other, the pieces hot, while
+  Scrap rides over. The wrecking bar's click takes the pipe and leaves the belt, a sweep takes both, and Z puts
+  back each. A pipe clicked on a corner builds and takes nothing and says why. The pad lays a belt over a
+  pipe. Captures `crossings-ghost`, `crossings-steam`, `crossings-refused`.
 - `tick-visuals` (Sandbox): the shaders and the layer that runs them on the factory's clock
   (`Scripts/Visuals/`, root `CLAUDE.md` "Engine rules"), with real keys and clicks. Every
   `.gdshader` loads, none reads `TIME`, and the three global parameters are declared. 3 picks up

@@ -18,7 +18,7 @@ root unless they say otherwise. The project font rule stays in the root.
   original for `verify_art.py` to report as hand-replaced. A name in `HAND_REPLACED` is also in
   `verify_art.py`'s `KNOWN_HAND_REPLACED` (art-pipeline-design.md §2, step 13).
 - Texture filtering is nearest-neighbour project-wide. Standing sprites are placed with
-  `GridConversions.StandOnCell`, Unity's BottomCenter pivot. The five pipe tiles are
+  `GridConversions.StandOnCell`, Unity's BottomCenter pivot. The six pipe tiles are
   centre-pivoted (they rotate in quarter turns). 9-slice UI uses `StyleBoxTexture` margins.
   Those are set where each sprite is drawn, in G5 and G7, not by an import pass.
 

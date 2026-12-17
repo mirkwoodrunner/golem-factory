@@ -331,7 +331,8 @@
         "straightSprite": "steam_pipe.png",
         "cornerSprite": "steam_pipe_corner.png",
         "teeSprite": "steam_pipe_tee.png",
-        "crossSprite": "steam_pipe_cross.png"
+        "crossSprite": "steam_pipe_cross.png",
+        "crossingSprite": "steam_pipe_crossing.png"
       }
     }
   },

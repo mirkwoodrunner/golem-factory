@@ -61,19 +61,20 @@ namespace GolemFactory.Buildings
                 return;
             }
 
+            if (network.Crossings.TryGetValue(Cell, out Facing axis))
+            {
+                Shape = PipeShape.Crossing;
+                ShapeOrientation = axis;
+                return;
+            }
+
             PipeShapeRules.Resolve(
-                Joins(network, Facing.North), Joins(network, Facing.East),
-                Joins(network, Facing.South), Joins(network, Facing.West),
+                network.JoinsToward(Cell, Facing.North), network.JoinsToward(Cell, Facing.East),
+                network.JoinsToward(Cell, Facing.South), network.JoinsToward(Cell, Facing.West),
                 buildingFacing,
                 out PipeShape shape, out Facing orientation);
             Shape = shape;
             ShapeOrientation = orientation;
-        }
-
-        private bool Joins(SteamNetwork network, Facing side)
-        {
-            Vector2Int neighbour = FacingUtility.TargetCell(Cell, side);
-            return network.HasPipe(neighbour) || network.HasBoilerAt(neighbour);
         }
     }
 }

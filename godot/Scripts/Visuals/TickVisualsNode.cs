@@ -42,7 +42,7 @@ namespace GolemFactory.Nodes
         public const string GearShader = "res://shaders/clockwork_gear.gdshader";
 
         // conduit_pulse.gdshader's pieces, by Core's shape.
-        private const float PieceStraight = 0f, PieceEnd = 1f, PieceCorner = 2f, PieceTee = 3f, PieceCross = 4f;
+        private const float PieceStraight = 0f, PieceEnd = 1f, PieceCorner = 2f, PieceTee = 3f, PieceCross = 4f, PieceCrossing = 5f;
 
         private WorldNode _world;
         private bool _stale = true;
@@ -216,6 +216,7 @@ namespace GolemFactory.Nodes
             PipeShape.Corner => PieceCorner,
             PipeShape.Tee => PieceTee,
             PipeShape.Cross => PieceCross,
+            PipeShape.Crossing => PieceCrossing,
             _ => PieceEnd,
         };
 

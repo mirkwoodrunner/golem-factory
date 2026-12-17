@@ -21,7 +21,7 @@ uniform float pulse_cells = 4.0;
 uniform vec4 glint_color : source_color = vec4(1.0, 0.878, 0.541, 1.0);  // fire #ffe08a
 uniform vec4 glow_color : source_color = vec4(0.941, 0.627, 0.251, 1.0); // fire #f0a040
 
-// INSTANCE_CUSTOM: r the piece (0 straight, 1 end, 2 corner, 3 tee, 4 cross), g the cell's
+// INSTANCE_CUSTOM: r the piece (0 straight, 1 end, 2 corner, 3 tee, 4 cross, 5 under a belt), g the cell's
 // place in the wave (column plus row, wrapped to pulse_cells), b the piece's quarter turns.
 varying flat vec3 piece;
 varying vec2 local_px;
@@ -49,6 +49,9 @@ void fragment() {
 	if (piece.x < 0.5) {
 		// Straight: one body from edge to edge.
 		on = arm(abs(p.x), p.y);
+	} else if (piece.x > 4.5) {
+		// Under a belt: only the 4 px of bore outside the belt's port show at each side. No flange there.
+		on = abs(p.x) > 28.0 ? arm(0.0, p.y) : 0.0;
 	} else {
 		// A fitting sits in the middle 27 px; the arms start beyond it.
 		bool west = piece.x > 3.5;

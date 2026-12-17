@@ -111,6 +111,11 @@ namespace GolemFactory.Player
         private readonly List<PlaceableBuilding> _buildings = new List<PlaceableBuilding>();
         private Vector2Int _hoveredCell;
 
+        // The pipes that run under a belt (docs/crossings-design.md). The belt is the tile's GridMap
+        // occupant, so everything that asks what stands there finds the belt; the pipe waits here,
+        // and takes the tile back when the belt goes.
+        private readonly Dictionary<Vector2Int, PlaceableBuilding> _pipesUnder = new Dictionary<Vector2Int, PlaceableBuilding>();
+
         public BuildModeController() => History = new BuildHistory(this);
 
         /// <summary>What the player built and demolished, and the way back (docs/layouts-design.md §4).</summary>
@@ -450,8 +455,16 @@ namespace GolemFactory.Player
             }
 
             History.BeginGesture();
+            int before = _buildings.Count;
+            bool crossing = _pipesUnder.ContainsKey(cell);
             PlaceOrRemove(cell);
-            BeginDrag(cell);
+            // A run goes on from what the click laid, or from a tile left empty. It never goes on from
+            // something that was standing there already: the drag's first step would turn it.
+            if (IsDemolishActive || _buildings.Count > before || _gridMap?.IsOccupied(cell) != true)
+            {
+                BeginDrag(cell);
+                _sweepOwes = IsDemolishActive && crossing ? cell : (Vector2Int?)null;
+            }
         }
 
         /// <summary>
@@ -475,10 +488,94 @@ namespace GolemFactory.Player
 
             // Off the ground reads as Blocked rather than as a fourth state: the player's move
             // is the same one an occupied tile asks for -- put the cursor somewhere else.
-            bool occupied = _gridMap != null && _gridMap.IsOccupied(cell);
-            bool refused = occupied || !IsCellBuildable(cell);
+            bool refused = !HasRoomFor(_buildingPrefab, cell, PlacementFacing, out _) || !IsCellBuildable(cell);
             return BuildGhostVisuals.Classify(refused, CanAffordActivePrefab());
         }
+
+        /// <summary>
+        /// Whether the player can lay <paramref name="prefab"/> on <paramref name="cell"/>: the tile is
+        /// empty, or the two make a crossing, a belt straight over a pipe (docs/crossings-design.md §2).
+        /// Otherwise <paramref name="why"/> is a few words for the cursor, or empty for a plain occupied tile.
+        /// </summary>
+        private bool HasRoomFor(PlaceableBuilding prefab, Vector2Int cell, Facing facing, out string why)
+        {
+            why = "";
+            if (_gridMap == null || !_gridMap.TryGetOccupant(cell, out object there))
+            {
+                return true;
+            }
+            if (_pipesUnder.ContainsKey(cell) || !(there is PlaceableBuilding building)
+                || !PipeCrossingRules.IsBeltAndPipe(prefab, building))
+            {
+                return false;
+            }
+            if (!PipeCrossingRules.CanShareTile(prefab, building))
+            {
+                why = "can't cross a splitter";
+                return false;
+            }
+            if (building.GetPart<PlaceableBelt>() is PlaceableBelt belt)
+            {
+                why = "can't cross a corner";
+                return belt.Shape == BeltShape.Straight;
+            }
+            // The belt goes over a pipe. Steam will pass straight across it and no other way, so a
+            // pipe that joins anything along the belt would be cut by it.
+            if (_steamNetwork != null && (_steamNetwork.JoinsToward(cell, facing)
+                || _steamNetwork.JoinsToward(cell, FacingUtility.Opposite(facing))))
+            {
+                why = "only straight across a pipe";
+                return false;
+            }
+            why = "can't turn over a pipe";
+            return _beltNetwork == null || _beltNetwork.ShapeIfLaid(cell, facing) == BeltShape.Straight;
+        }
+
+        /// <summary>
+        /// Whether a saved or undone building can stand on <paramref name="cell"/> again. Looser than the
+        /// player's rule: it stood there before, and its neighbours may not be back yet.
+        /// </summary>
+        internal bool CanStandAgain(string prefabKey, Vector2Int cell) =>
+            _gridMap != null && (!_gridMap.TryGetOccupant(cell, out object there)
+                || (!_pipesUnder.ContainsKey(cell) && PipeCrossingRules.CanShareTile(FindPrefab(prefabKey), there as PlaceableBuilding)));
+
+        // Puts a building on its tile: on its own, or as the belt over a pipe or the pipe under a belt.
+        private void Stand(PlaceableBuilding building, Vector2Int cell)
+        {
+            if (_gridMap.TryOccupy(cell, building))
+            {
+                return;
+            }
+            if (building.GetPart<PlaceableSteamPipe>() != null)
+            {
+                _pipesUnder[cell] = building;
+                return;
+            }
+            _gridMap.TryGetOccupant(cell, out object pipe);
+            _gridMap.Free(cell);
+            _gridMap.TryOccupy(cell, building);
+            _pipesUnder[cell] = (PlaceableBuilding)pipe;
+        }
+
+        // Takes a building off its tile. A pipe whose belt goes has the tile to itself again.
+        private void Leave(PlaceableBuilding building, Vector2Int cell)
+        {
+            bool crossing = _pipesUnder.Remove(cell, out PlaceableBuilding pipe);
+            if (crossing && pipe == building)
+            {
+                return;
+            }
+            _gridMap?.Free(cell);
+            if (crossing)
+            {
+                _gridMap?.TryOccupy(cell, pipe);
+            }
+        }
+
+        // Tells the steam which way it runs on this tile, from what stands there.
+        private void RefreshCrossing(Vector2Int cell) =>
+            _steamNetwork?.SetCrossing(cell, _pipesUnder.ContainsKey(cell) && OccupantAt(cell) is PlaceableBuilding belt
+                ? PipeCrossingRules.AxisUnder(belt.Facing) : (Facing?)null);
 
         // --- What is on a cell ----------------------------------------------------------------------
 
@@ -599,6 +696,9 @@ namespace GolemFactory.Player
         private bool _dragDemolishing;
 
         private Vector2Int _dragLastCell;
+
+        /// <summary>The crossing a sweep started on: the click took its pipe, and the sweep's first step takes its belt.</summary>
+        private Vector2Int? _sweepOwes;
         private readonly List<Vector2Int> _dragStepScratch = new List<Vector2Int>();
 
         // Cells this drag laid. Purely so the player can wiggle back over their own run without
@@ -644,6 +744,7 @@ namespace GolemFactory.Player
             History.EndGesture();
             _dragActive = false;
             _dragDemolishing = false;
+            _sweepOwes = null;
             _dragPlacedCells.Clear();
         }
 
@@ -663,6 +764,11 @@ namespace GolemFactory.Player
                 Vector2Int next = _dragStepScratch[i];
                 if (_dragDemolishing)
                 {
+                    if (_sweepOwes is Vector2Int start)
+                    {
+                        _sweepOwes = null;
+                        DemolishDragged(start);
+                    }
                     DemolishDragged(next);
                     _dragLastCell = next;
                     continue;
@@ -677,6 +783,13 @@ namespace GolemFactory.Player
                     // run backwards into itself. The next forward step re-faces it correctly.
                     _dragLastCell = next;
                     continue;
+                }
+
+                if (!LeavesCrossingStraight(_dragLastCell, stepFacing))
+                {
+                    // A run can't turn on a crossing. It waits there rather than ending, so a hand
+                    // that wavers on the way across doesn't lose the run.
+                    return;
                 }
 
                 if (!TryPlaceDragged(next, stepFacing))
@@ -728,6 +841,11 @@ namespace GolemFactory.Player
         /// </summary>
         private void DemolishDragged(Vector2Int cell)
         {
+            // Both halves of a crossing: the sweep is meant to clear what is there.
+            if (_pipesUnder.TryGetValue(cell, out PlaceableBuilding pipe))
+            {
+                DemolishBuilding(pipe, cell, refund: true);
+            }
             if (_gridMap.TryGetOccupant(cell, out object occupant) && occupant is PlaceableBuilding building)
             {
                 DemolishBuilding(building, cell, refund: true);
@@ -739,26 +857,48 @@ namespace GolemFactory.Player
         // your own depot must never eat the depot.
         private bool TryPlaceDragged(Vector2Int cell, Facing facing)
         {
-            if (_gridMap.IsOccupied(cell) || !IsCellBuildable(cell) || _buildingPrefab == null)
+            if (_buildingPrefab == null || !IsCellBuildable(cell) || !HasRoomFor(_buildingPrefab, cell, facing, out _))
+            {
+                return false;
+            }
+
+            // A pipe dragged ALONG a belt would be a row of crossings that join nothing, each paid for.
+            if (OccupantAt(cell) is PlaceableBuilding there && there.GetPart<PlaceableBelt>() != null
+                && !PipeCrossingRules.IsAlong(PipeCrossingRules.AxisUnder(there.Facing), facing))
             {
                 return false;
             }
 
             Facing previous = PlacementFacing;
             PlacementFacing = facing;
-            PlaceInternal(cell, _gridMap);
+            int before = _buildings.Count;
+            PlaceInternal(cell);
             PlacementFacing = previous;
 
-            // PlaceInternal reports a refusal by leaving the cell unoccupied (it withdraws the
-            // cost atomically and returns early on a shortfall), so occupancy is the honest
-            // answer to "did that work".
-            return _gridMap.IsOccupied(cell);
+            // PlaceInternal reports a refusal by building nothing (it withdraws the cost atomically
+            // and returns early on a shortfall). Not by occupancy: a crossing's tile had something on it.
+            return _buildings.Count > before;
+        }
+
+        // Whether a run on a crossing's tile can go on toward `step`: a belt only the way it faces, a
+        // pipe only across the belt above it.
+        private bool LeavesCrossingStraight(Vector2Int cell, Facing step)
+        {
+            if (!_pipesUnder.ContainsKey(cell) || !(OccupantAt(cell) is PlaceableBuilding belt))
+            {
+                return true;
+            }
+            return _buildingPrefab?.GetPart<PlaceableSteamPipe>() != null
+                ? PipeCrossingRules.IsAlong(PipeCrossingRules.AxisUnder(belt.Facing), step)
+                : belt.Facing == step;
         }
 
         // Turns a cell the current drag already laid, so the run points along itself.
         private void RefaceDragged(Vector2Int cell, Facing facing)
         {
-            if (!_dragPlacedCells.Contains(cell) || _gridMap == null
+            // Nothing on a crossing turns: the steam's way across is read off the belt, and the belt
+            // may be one that was there before this run.
+            if (!_dragPlacedCells.Contains(cell) || _pipesUnder.ContainsKey(cell) || _gridMap == null
                 || !_gridMap.TryGetOccupant(cell, out object occupant))
             {
                 return;
@@ -820,12 +960,30 @@ namespace GolemFactory.Player
             }
 
             GridMap map = _gridMap;
+            if (!IsDemolishActive && map.TryGetOccupant(cell, out object standing) && !_pipesUnder.ContainsKey(cell)
+                && PipeCrossingRules.IsBeltAndPipe(_buildingPrefab, standing as PlaceableBuilding))
+            {
+                // A belt over a pipe or a pipe under a belt, never a demolition: whoever clicks a pipe
+                // with a belt in hand means to cross it, even where it can't be done.
+                if (HasRoomFor(_buildingPrefab, cell, PlacementFacing, out string why))
+                {
+                    PlaceInternal(cell);
+                }
+                else
+                {
+                    LastStatusMessage = "A belt and a steam pipe cross only where the belt runs straight and the pipe goes square across it.";
+                    Popup(cell, why, BuildPopupKind.Refused);
+                }
+                return;
+            }
+
             if (map.IsOccupied(cell))
             {
                 if (map.TryGetOccupant(cell, out object occupant) && occupant is PlaceableBuilding building)
                 {
-                    // The player's own click at a cell: a sale being reversed, so it pays back.
-                    DemolishBuilding(building, cell, refund: true);
+                    // The player's own click at a cell: a sale being reversed, so it pays back. On a
+                    // crossing it takes the pipe, and the belt above goes on running.
+                    DemolishBuilding(_pipesUnder.TryGetValue(cell, out PlaceableBuilding pipe) ? pipe : building, cell, refund: true);
                 }
                 else if (IsDemolishActive && !TryDismantleGolemAt(cell))
                 {
@@ -867,7 +1025,7 @@ namespace GolemFactory.Player
                 return;
             }
 
-            PlaceInternal(cell, map);
+            PlaceInternal(cell);
         }
 
         /// <summary>
@@ -896,7 +1054,7 @@ namespace GolemFactory.Player
                 return false;
             }
 
-            if (_gridMap.IsOccupied(cell))
+            if (!CanStandAgain(prefabKey, cell))
             {
                 return false;
             }
@@ -905,7 +1063,7 @@ namespace GolemFactory.Player
             instance.Cell = cell;
             instance.Facing = facing;
             instance.MarkRuntimePlaced(prefabKey);
-            _gridMap.TryOccupy(cell, instance);
+            Stand(instance, cell);
             _buildings.Add(instance);
             RegisterPlacedEndpoints(instance, cell, facing);
             BuildingPlaced?.Invoke(instance);
@@ -1100,7 +1258,8 @@ namespace GolemFactory.Player
                 RefundBuilding(refundBundle, cell);
             }
 
-            _gridMap?.Free(cell);
+            Leave(building, cell);
+            RefreshCrossing(cell);
             _buildings.Remove(building);
             building.MarkRemoved();
             BuildingRemoved?.Invoke(building);
@@ -1303,7 +1462,7 @@ namespace GolemFactory.Player
         private string RefundMisfit(PlaceableBuilding building) =>
             _wallet?.FirstMisfit(RefundFor(building));
 
-        private void PlaceInternal(Vector2Int cell, GridMap map)
+        private void PlaceInternal(Vector2Int cell)
         {
             // Atomic (PlayerWallet.TryCharge): a Boiler is 30 Scrap + 10 Iron Plate, and taking
             // the Scrap for a placement that then refuses would be a straight theft at the cursor.
@@ -1325,7 +1484,7 @@ namespace GolemFactory.Player
             // What tells the save system this building is rebuildable, and which prefab to
             // rebuild it from. Recorded here, at the one place a building is ever placed.
             instance.MarkRuntimePlaced(_buildingPrefab.name);
-            map.TryOccupy(cell, instance);
+            Stand(instance, cell);
             _buildings.Add(instance);
             RegisterPlacedEndpoints(instance, cell, PlacementFacing);
             BuildingPlaced?.Invoke(instance);
@@ -1407,6 +1566,9 @@ namespace GolemFactory.Player
 
                 instance.GetPart<PlaceableSteamPipe>()?.RegisterWithSteamNetwork(_steamNetwork, cell);
             }
+
+            // After both networks know the tile: a pipe under a belt conducts only across it.
+            RefreshCrossing(cell);
 
             // Neighbours change shape when something is laid beside them: a straight pipe
             // becomes a tee, a belt fed from its flank becomes a corner.

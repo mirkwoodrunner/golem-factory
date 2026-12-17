@@ -71,8 +71,10 @@ namespace GolemFactory.Steam
         /// Phase 6 beat, where a stage bar freezes because one extractor lost steam when a pipe
         /// was paved over.
         /// </summary>
+        /// <param name="crossings">The pipes that run under a belt, each with the one axis it conducts along (<see cref="World.PipeCrossingRules"/>).</param>
         public static void CollectConnectedPipes(
-            Vector2Int boilerCell, HashSet<Vector2Int> allPipeCells, HashSet<Vector2Int> connected)
+            Vector2Int boilerCell, HashSet<Vector2Int> allPipeCells, HashSet<Vector2Int> connected,
+            IReadOnlyDictionary<Vector2Int, World.Facing> crossings = null)
         {
             if (connected == null)
             {
@@ -92,7 +94,8 @@ namespace GolemFactory.Steam
             for (int i = 0; i < OrthogonalOffsets.Length; i++)
             {
                 Vector2Int seed = boilerCell + OrthogonalOffsets[i];
-                if (allPipeCells.Contains(seed) && connected.Add(seed))
+                if (allPipeCells.Contains(seed) && World.PipeCrossingRules.Conducts(crossings, seed, OrthogonalOffsets[i])
+                    && connected.Add(seed))
                 {
                     frontier.Enqueue(seed);
                 }
@@ -107,7 +110,10 @@ namespace GolemFactory.Steam
                     // Add returns false on an already-visited cell, so a ring of pipe terminates
                     // rather than looping -- the undirected analogue of the two-cycle guard
                     // BeltPlacementRules needs a whole rule for.
-                    if (allPipeCells.Contains(neighbour) && connected.Add(neighbour))
+                    if (allPipeCells.Contains(neighbour)
+                        && World.PipeCrossingRules.Conducts(crossings, cell, OrthogonalOffsets[i])
+                        && World.PipeCrossingRules.Conducts(crossings, neighbour, OrthogonalOffsets[i])
+                        && connected.Add(neighbour))
                     {
                         frontier.Enqueue(neighbour);
                     }
@@ -121,7 +127,8 @@ namespace GolemFactory.Steam
         /// <see cref="CollectConnectedPipes"/> so the two halves stay separately testable.
         /// </summary>
         public static void CollectPoweredCells(
-            Vector2Int boilerCell, HashSet<Vector2Int> connectedPipes, HashSet<Vector2Int> poweredCells)
+            Vector2Int boilerCell, HashSet<Vector2Int> connectedPipes, HashSet<Vector2Int> poweredCells,
+            IReadOnlyDictionary<Vector2Int, World.Facing> crossings = null)
         {
             if (poweredCells == null)
             {
@@ -148,7 +155,10 @@ namespace GolemFactory.Steam
             {
                 for (int i = 0; i < OrthogonalOffsets.Length; i++)
                 {
-                    poweredCells.Add(pipe + OrthogonalOffsets[i]);
+                    if (World.PipeCrossingRules.Conducts(crossings, pipe, OrthogonalOffsets[i]))
+                    {
+                        poweredCells.Add(pipe + OrthogonalOffsets[i]);
+                    }
                 }
             }
         }

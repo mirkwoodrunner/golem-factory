@@ -68,6 +68,23 @@ namespace GolemFactory.World
 
         public bool HasBelt(Vector2Int cell) => _belts.ContainsKey(cell);
 
+        /// <summary>The shape a belt laid on <paramref name="cell"/> would take from what already points into it.</summary>
+        public BeltShape ShapeIfLaid(Vector2Int cell, Facing facing)
+        {
+            var entries = new List<Facing>(4);
+            foreach (Facing side in new[] { Facing.North, Facing.East, Facing.South, Facing.West })
+            {
+                if (_belts.TryGetValue(FacingUtility.TargetCell(cell, side), out PlacedBelt from)
+                    && (_splitters.Contains(from.Cell)
+                        ? BeltPlacementRules.ShouldSplitTo(from.Cell, cell, facing)
+                        : BeltPlacementRules.ShouldLink(from.Cell, from.Facing, cell, facing)))
+                {
+                    entries.Add(BeltShapeRules.EntryDirectionFromSide(side));
+                }
+            }
+            return BeltShapeRules.Resolve(facing, entries);
+        }
+
         /// <summary>
         /// Lays one belt. Fails on a cell that already carries a belt rather than silently
         /// replacing it, which would strand the old segment's items.

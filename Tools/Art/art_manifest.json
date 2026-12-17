@@ -2798,6 +2798,22 @@
       "BuildingsLayer"
     ]
   },
+  "steam_pipe_crossing.png": {
+    "set": "S3",
+    "kind": "tile",
+    "size": [
+      64,
+      64
+    ],
+    "pivot": "center",
+    "footRow": null,
+    "owner": "generated:generate_building_art.py",
+    "palette": "legacy",
+    "readers": [
+      "data/placeables.json",
+      "BuildingsLayer"
+    ]
+  },
   "steam_pipe_cross.png": {
     "set": "S3",
     "kind": "tile",
@@ -2862,6 +2878,21 @@
     ]
   },
   "steam_pipe_corner_hot.png": {
+    "set": "S3",
+    "kind": "tile",
+    "size": [
+      64,
+      64
+    ],
+    "pivot": "center",
+    "footRow": null,
+    "owner": "generated:generate_building_art.py",
+    "palette": "legacy",
+    "readers": [
+      "BuildingsLayer"
+    ]
+  },
+  "steam_pipe_crossing_hot.png": {
     "set": "S3",
     "kind": "tile",
     "size": [

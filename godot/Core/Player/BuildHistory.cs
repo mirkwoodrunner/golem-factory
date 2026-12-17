@@ -234,7 +234,7 @@ namespace GolemFactory.Player
             foreach (BuildingCopy copy in again.Select(p => p.BuildingCopy))
             {
                 object there = _build.OccupantAt(copy.Cell);
-                if (there != null && back.All(b => b.Building != there))
+                if (there != null && back.All(b => b.Building != there) && !_build.CanStandAgain(copy.PrefabKey, copy.Cell))
                 {
                     return $"Can't put the {BuildMenuLabels.NameFor(copy.PrefabKey)} back: its tile is taken";
                 }
