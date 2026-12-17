@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Godot;
+using GolemFactory.Civic;
 using GolemFactory.Compat;
 using GolemFactory.Golems;
 using GolemFactory.Menus;
@@ -12,13 +13,15 @@ using Vector2 = Godot.Vector2;
 namespace GolemFactory.Nodes.Scenarios
 {
     /// <summary>
-    /// Day and night (docs/day-night-design.md §7, step 1), with real keys and clicks, over
+    /// Day and night (docs/day-night-design.md §7, steps 1 and 2), with real keys and clicks, over
     /// <see cref="StreetFixture"/>'s golems:
     /// <list type="number">
     ///   <item>At noon, dusk, midnight and dawn: the player walks out of the shop front and back in. The world, the houses,
     ///   the windows and the workshop's roof are drawn in the hour's light. Windowed, the city's pixels are no
     ///   lighter than the street.</item>
     ///   <item>As many windows are lit at every hour, and they stand out most at midnight.</item>
+    ///   <item>The clock's hands and its plate, pointed at, tell the hour. The street's lamps are lit at dusk and midnight, and
+    ///   not by day: they go on at 6 PM and out at 6 AM.</item>
     ///   <item>At dusk, Space stops the light with the clock.</item>
     ///   <item>The setting keeps it day, and gives the night back.</item>
     ///   <item>A save made at dusk and loaded at dawn opens at dusk.</item>
@@ -32,6 +35,9 @@ namespace GolemFactory.Nodes.Scenarios
         private WorkshopRoofLayer Roof => Tree.GetFirstNodeInGroup(WorkshopRoofLayer.GroupName) as WorkshopRoofLayer;
         private ManagementScreen Management => Tree.Root.FindChild("Management", true, false) as ManagementScreen;
         private WorldSky Sky => World.Sky;
+        private HudOverlay Hud => Tree.Root.FindChild("Hud", true, false) as HudOverlay;
+        private CityDressingView Dressing => CityDressingView.Find(Tree.Root);
+        private DressingSite[] Lamps => World.Dressing.Sites.Where(s => s.Plot.name is "Street_LampWest1" or "Street_LampWest2").ToArray();
 
         private static bool Windowed => DisplayServer.GetName() != "headless";
 
@@ -48,19 +54,22 @@ namespace GolemFactory.Nodes.Scenarios
                 lit = City.LitWindows;
                 return Sky.Hour is < 8f or > 8.2f ? $"it starts at {Sky.Hour}" : lit == 0 ? "no window is lit" : Drawn(indoors: true);
             });
-            Do("two golems out on the street, one stopped and one with no steam", () =>
+            Do("two golems out on the street, one stopped and one with no steam, and a lamp of each kind", () =>
             {
                 N.SetPlacement(new CoreVector2Int(-15, -16), Facing.East);
                 X.SetPlacement(new CoreVector2Int(-9, -18), Facing.East);
+                World.Dressing.Restore(Lamps.Select((s, i) => new Save.DressingEntry { plot = s.Plot.name, piece = s.Kind.pieces[i].name }));
                 return null;
             });
 
             PlanHour("noon", 12f, LightingRules.Day, () => lit);
+            PlanLamps("just before 6 PM", 17.8f, on: true);
             PlanHour("dusk", 18.5f, LightingRules.Dusk, () => lit);
             PlanPause();
             PlanSave();
             PlanHour("midnight", 0f, LightingRules.Night, () => lit);
             PlanSetting();
+            PlanLamps("just before 6 AM", 5.8f, on: false);
             PlanHour("dawn", 6.5f, LightingRules.Dawn, () => lit);
             PlanLoad();
 
@@ -88,6 +97,15 @@ namespace GolemFactory.Nodes.Scenarios
             {
                 ScenarioCapture.Shot(Viewport, "day-night-" + name + "-indoors");
                 string problem = Near(Sky.Light.Outdoors, light.Outdoors) ?? Drawn(indoors: true) ?? Pixels(name + " indoors", out _);
+                PointAt((Hud.Clock.Body.GetGlobalRect().Position + new Vector2(12f, 24f)) * Tree.Root.ContentScaleFactor);
+                return problem;
+            });
+            Wait(0.1);
+            Do($"{name}: the clock tells the hour; S", () =>
+            {
+                ScenarioCapture.Shot(Viewport, "day-night-" + name + "-clock");
+                string problem = Clock();
+                PointAt(Viewport.GetVisibleRect().Size * Tree.Root.ContentScaleFactor / 2f);
                 Hold(Key.S, true);
                 return problem;
             });
@@ -107,10 +125,37 @@ namespace GolemFactory.Nodes.Scenarios
                     _midnightGlow = glow;
                 }
                 Hold(Key.W, true);
-                return problem ?? (City.LitWindows == lit() ? null : $"{City.LitWindows} windows lit at {name}, {lit()} in the morning");
+                return problem ?? LampsAre(DayCycle.LampsLitAt(hour)) ?? (City.LitWindows == lit() ? null : $"{City.LitWindows} windows lit at {name}, {lit()} in the morning");
             });
             Until($"{name}: back in, under the room's lamps", 3, () => Drawn(indoors: true));
             Do($"{name}: stop again", () => { Hold(Key.W, false); return null; });
+        }
+
+        private void PlanLamps(string when, float hour, bool on)
+        {
+            Do("on to " + when, () => { RunTo(hour); return null; });
+            Wait(0.1);
+            Do($"{when}: the lamps haven't changed", () => LampsAre(!on));
+            Until($"and then they {(on ? "go on" : "go out")}, on the hour", 15, () =>
+                LampsAre(on) ?? (Math.Abs(Sky.Hour - MathF.Round(Sky.Hour)) < 0.04f ? null : $"they changed at {Sky.Hour}"));
+        }
+
+        /// <summary>Both kinds of lamp are in the picture for it, and throw light or don't.</summary>
+        private string LampsAre(bool on) => Lamps.Select(s =>
+        {
+            string art = on ? s.Piece.sprite : s.Piece.unlitSprite;
+            return Dressing.PieceArt(s) == art && Dressing.IsLampLit(s) == on ? null
+                : $"{DayCycle.Describe(Sky.Ticks)}: {s.Plot.plotName} is drawn as {Dressing.PieceArt(s)}, its light {(Dressing.IsLampLit(s) ? "on" : "off")}";
+        }).FirstOrDefault(p => p != null);
+
+        /// <summary>The hands as drawn, and the plate, give the sky's hour.</summary>
+        private string Clock()
+        {
+            float hour = Sky.Hour;
+            float handsSay = MathF.Round(Hud.Clock.ShortTurn * 12f - Hud.Clock.LongTurn) + Hud.Clock.LongTurn;
+            return Math.Abs(handsSay - hour % 12f) > 0.02f ? $"the hands say {handsSay}, and it's {hour}"
+                : !Hud.Clock.HintText.StartsWith(DayCycle.Describe(Sky.Ticks) + "\n") ? $"the plate says '{Hud.Clock.HintText}' at {DayCycle.Describe(Sky.Ticks)}"
+                : HudCheck.Problem(Tree);
         }
 
         private void PlanPause()
@@ -140,7 +185,7 @@ namespace GolemFactory.Nodes.Scenarios
                 Until("Management closes", 0.5, () => !Management.IsOpen ? null : "still open");
                 Do($"the light is {(on ? "the night's" : "the day's")}, and it's still night by the clock", () =>
                     Near(Sky.Light.Outdoors, (on ? LightingRules.Night : LightingRules.Day).Outdoors) ?? Drawn(indoors: true)
-                    ?? (Sky.Hour < 5f ? null : $"it's {Sky.Hour}"));
+                    ?? LampsAre(on) ?? (Sky.Hour < 5f ? null : $"it's {Sky.Hour}"));
             }
         }
 
@@ -182,7 +227,8 @@ namespace GolemFactory.Nodes.Scenarios
             Compat.Color dim = indoors ? light.CityFromIndoors : Compat.Color.white;
             Color world = Shell.Ambient.Color;
             string roof = indoors ? Roof.Visible ? "the roof is on" : null
-                : !Roof.Visible || Roof.Modulate.A < 0.99f ? "the roof isn't on" : Near(Roof.SelfModulate * world, light.Outdoors * light.WorkshopRoof, "the roof");
+                : !Roof.Visible || Roof.Modulate.A < 0.99f ? "the roof isn't on" : Near(Roof.SelfModulate * world, light.Outdoors * light.WorkshopRoof, "the roof")
+                    ?? Near(Roof.GlowTint * world, light.Outdoors * light.Windows, "the roof's lit glass");
             return Near(world, indoors ? light.Indoors : light.Outdoors, "the world")
                 ?? Near(City.HousesTint * world, light.Outdoors * light.Houses * dim, "the houses")
                 ?? Near(City.WindowsTint * world, light.Outdoors * light.Windows, "the windows") ?? roof;

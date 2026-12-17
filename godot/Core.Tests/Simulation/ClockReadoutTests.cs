@@ -54,18 +54,6 @@ namespace GolemFactory.Tests.EditMode
         }
 
         [Test]
-        public void TheHands_GoRoundOnceAMinuteAndOnceAnHour()
-        {
-            Assert.AreEqual(0f, ClockReadout.LongHandTurn(0, 10f));
-            Assert.AreEqual(0.25f, ClockReadout.LongHandTurn(150, 10f), "15 seconds: a quarter past");
-            Assert.AreEqual(0.25f, ClockReadout.LongHandTurn(159, 10f), "it steps on the second");
-            Assert.AreEqual(0f, ClockReadout.LongHandTurn(600, 10f), "and is back up on the minute");
-            Assert.AreEqual(0.5f, ClockReadout.ShortHandTurn(18000, 10f), "half an hour");
-            Assert.AreEqual(0f, ClockReadout.ShortHandTurn(36000, 10f));
-            Assert.AreEqual(0.25f, ClockReadout.LongHandTurn(360_000_000_150L, 10f), "no drift over a very long game");
-        }
-
-        [Test]
         public void IndexOfSpeed_EachPreset_ResolvesToItself()
         {
             for (int i = 0; i < ClockReadout.SpeedPresets.Length; i++)

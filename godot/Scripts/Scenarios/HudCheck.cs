@@ -57,13 +57,13 @@ namespace GolemFactory.Nodes.Scenarios
                 bool wraps = label.AutowrapMode != TextServer.AutowrapMode.Off;
                 // A line that wraps breaks between words, so only a word can be too wide for it, and
                 // a file's path (the playtest report's) may break anywhere.
-                string tooWide = (wraps ? label.Text.Split(' ', '\n').Where(word => !word.Contains('/')) : new[] { label.Text })
+                string tooWide = (wraps ? label.Text.Split(' ', '\n').Where(word => !word.Contains('/')) : label.Text.Split('\n'))
                     .FirstOrDefault(part => Width(label, part) > label.Size.X + 0.5f);
                 if (tooWide != null)
                 {
                     return $"'{tooWide}' is {Width(label, tooWide):0} px wide, in {label.Size.X:0} ({label.GetPath()})";
                 }
-                if (wraps && label.GetVisibleLineCount() < label.GetLineCount())
+                if (label.GetVisibleLineCount() < label.GetLineCount())
                 {
                     return $"{label.GetVisibleLineCount()} of {label.GetLineCount()} lines show of '{label.Text}'";
                 }

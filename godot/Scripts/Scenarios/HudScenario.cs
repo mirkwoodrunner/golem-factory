@@ -115,10 +115,10 @@ namespace GolemFactory.Nodes.Scenarios
                 : Hud.AlertsStrip.IsVisibleInTree() ? $"the strip says '{Hud.AlertsText}'"
                 : Hud.Pack.Plate.IsVisibleInTree() ? "an empty pack is shown" : null);
             Do("point at the clock's face", () => { PointAt(Hud.Clock.Body.GetGlobalRect().Position + new Vector2(12f, 24f)); return null; });
-            Do("it says the tick, clear of everything", () =>
+            Do("it says the hour and the tick, clear of everything", () =>
             {
                 Shot("hud-clock-hint");
-                return Hud.Clock.HintText.StartsWith("Tick ") && Hud.Clock.HintText.EndsWith(" · 10 a second")
+                return Hud.Clock.HintText.StartsWith("Day 1 · 8:0") && Hud.Clock.HintText.Contains(" AM\nTick ") && Hud.Clock.HintText.EndsWith(" · 10 a second")
                     ? HudCheck.Problem(Tree) : $"the plate says '{Hud.Clock.HintText}'";
             });
             Do("the tower is one line until it opens, and the guide is close under it", () =>

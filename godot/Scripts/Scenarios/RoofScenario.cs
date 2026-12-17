@@ -67,7 +67,8 @@ namespace GolemFactory.Nodes.Scenarios
                 waiting = NodeOf(P);
                 stopped = NodeOf(N);
                 lit = City.LitWindows;
-                return Roof.DrawnSheetSize != WorkshopRoofLayer.SheetSize ? $"the roof's sheet is {Roof.DrawnSheetSize}" : Inside();
+                return Roof.DrawnSheetSize != WorkshopRoofLayer.SheetSize || Roof.DrawnGlowSize != WorkshopRoofLayer.SheetSize
+                    ? $"the roof's sheets are {Roof.DrawnSheetSize} and {Roof.DrawnGlowSize}" : Inside();
             });
             Until("one waits and one has stopped, both saying so", 5, () =>
                 Is(waiting, GolemMood.Waiting) ?? Is(stopped, GolemMood.Stalled) ?? (waiting.BadgeVisible && stopped.BadgeVisible ? null : "a badge is missing"));

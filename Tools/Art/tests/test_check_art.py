@@ -27,6 +27,18 @@ def entry(kind="standing", palette="bible", pivot="bottom-center", **extra):
     return e
 
 
+class ReadLightsCase(unittest.TestCase):
+    def test_every_hours_light_is_read_and_no_other_colour(self):
+        source = """
+        public static readonly Color Ambient = new Color(0.94f, 0.88f, 0.80f);
+        public static readonly Color NightIndoors = new Color(0.88f, 0.83f, 0.76f);
+        private static readonly Color DuskOutdoors = new Color(1.10f, 0.93f, 0.78f);
+        public static readonly Color SconceColor = new Color(1f, 0.72f, 0.42f);
+        """
+        self.assertEqual(check_art.read_lights(source), {
+            "Ambient": (0.94, 0.88, 0.80), "NightIndoors": (0.88, 0.83, 0.76), "DuskOutdoors": (1.10, 0.93, 0.78)})
+
+
 class CheckArtCase(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp(prefix="check-art-")

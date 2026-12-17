@@ -372,9 +372,9 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return $"the hands' shader works in {drawn.GetShaderParameter("rect_px")}, the control is {hands.Size}";
                 }
-                float turn = ClockReadout.LongHandTurn(_world.Clock.CurrentTick, _world.Clock.TicksPerSecond);
+                float turn = DayCycle.LongHandTurn(_world.Sky.Ticks);
                 return drawn.GetShaderParameter("long_turn").AsSingle() == turn ? null
-                    : $"the long hand is at {drawn.GetShaderParameter("long_turn")} of a turn, the factory's minute at {turn}";
+                    : $"the long hand is at {drawn.GetShaderParameter("long_turn")} of a turn, the city's hour at {turn}";
             });
             Do("the paused frame", () => { ScenarioCapture.Shot(Tree.Root, "tick-paused"); return null; });
 

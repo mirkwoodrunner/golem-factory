@@ -161,11 +161,11 @@ namespace GolemFactory.Nodes.Scenarios
             Do("click its gas lamp", () => { _glints = Fx.Started.GetValueOrDefault(FxKind.Glint); Click(Screen.PieceButton(0)); return null; });
             Do("it stands, for one voucher, with a glint", () =>
             {
-                if (Lamp.Piece?.name != "GasLamp" || Sandbox.Vouchers.Count != 5 || View.PieceArt(Lamp) != "dressing_lamp_gas")
+                if (Lamp.Piece?.name != "GasLamp" || Sandbox.Vouchers.Count != 5 || View.PieceArt(Lamp) != "dressing_lamp_gas_out")
                 {
                     return $"{Lamp.Piece?.name}, {Sandbox.Vouchers.Count} vouchers, drawn {View.PieceArt(Lamp)}: {Screen.Status}";
                 }
-                return Check(Fx.Started.GetValueOrDefault(FxKind.Glint) == _glints + 1, "no glint");
+                return View.IsLampLit(Lamp) ? "it's lit in the morning" : Check(Fx.Started.GetValueOrDefault(FxKind.Glint) == _glints + 1, "no glint");
             });
             ClickRow("the centrepiece's row", () => Centre);
             Until("the camera is on the square", 4, () => Screen.Selected != Centre ? "selected " + Screen.Selected?.Plot.name : InTheClear(Centre));
@@ -334,10 +334,20 @@ namespace GolemFactory.Nodes.Scenarios
                 return Check(City.DressedCount == City.Sites.Count, City.DressedCount + " dressed");
             });
             Wait(2);
+            Do("the square by day; on to 9 at night", () =>
+            {
+                ScenarioCapture.Shot(Runner.GetViewport(), "dressing-square-day");
+                float hours = (21f - Sandbox.Sky.Hour + 24f) % 24f;
+                Sandbox.Clock.Advance(hours * DayCycle.TicksPerHour / Sandbox.Clock.TicksPerSecond / Sandbox.Clock.Speed);
+                return null;
+            });
+            Wait(2);
             Do("the square", () =>
             {
                 ScenarioCapture.Shot(Runner.GetViewport(), "dressing-square");
-                return Check(View.PieceCount == City.Sites.Count, View.PieceCount + " drawn");
+                DressingSite dark = City.Sites.FirstOrDefault(s => View.IsLampLit(s) != s.Kind.givesLight);
+                return dark != null ? $"{dark.Plot.plotName} is {(dark.Kind.givesLight ? "dark" : "lit")} at {DayCycle.Describe(Sandbox.Sky.Ticks)}"
+                    : Check(View.PieceCount == City.Sites.Count, View.PieceCount + " drawn");
             });
             Do("E", () => { Tap(Key.E); return null; });
             Wait(0.2);

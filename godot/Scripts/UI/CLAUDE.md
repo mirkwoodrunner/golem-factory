@@ -17,7 +17,7 @@ order. `HudStyle.WidthOf` measures a line.
 # The instruments (top left and centre)
 
 `HudSteamDial`, `HudClock` and `HudAlerts` draw what Core's `SteamGaugeUtility`, `ClockReadout` and
-`AlertsStrip` say. Their hands are `ShaderRect.Hands`: a node sets a turn, and only when it changes. **What
+`AlertsStrip` say. The clock's hands tell the city's hour (`DayCycle`), not how long the factory has run. Their hands are `ShaderRect.Hands`: a node sets a turn, and only when it changes. **What
 hangs under the clock asks `HudAlerts.Bottom`:** the tick's plate, the Docks' sign and the top of the guide
 arrow's field.
 

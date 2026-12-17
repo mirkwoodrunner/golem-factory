@@ -2,14 +2,16 @@ using System.Collections.Generic;
 using Godot;
 using GolemFactory.Simulation;
 using GolemFactory.UI;
+using GolemFactory.World;
 
 namespace GolemFactory.Nodes
 {
     /// <summary>
     /// The clock, top centre (docs/hud-design.md §2.2): whether time is running, and how fast. A face
-    /// whose long hand goes round once a minute of the factory's time, that time beside it, and the
-    /// buttons that stop it and set its speed. Pointed at, it also says the tick, for a player
-    /// timing a program. What it says is Core's <see cref="ClockReadout"/>.
+    /// that tells the city's time (docs/day-night-design.md §4): an hour there is a minute of the factory's. How
+    /// long the factory has run is beside it, with the buttons that stop it and set its speed. Pointed at, it also
+    /// says the day and the hour, and the tick, for a player timing a program. What it says is Core's
+    /// <see cref="ClockReadout"/> and <see cref="DayCycle"/>.
     /// </summary>
     public sealed class HudClock
     {
@@ -22,7 +24,7 @@ namespace GolemFactory.Nodes
         private const float ButtonHeight = 32f;
         private const float ButtonGap = 4f;
         private const float TextX = FaceSize - BarX + 8f;
-        private const float HintHeight = 26f;
+        private const float HintHeight = 44f; // two lines
 
         /// <summary>The longest the time gets before the plate would have to grow: over a year of play.</summary>
         public const string LongestTime = "9999:59:59";
@@ -39,6 +41,7 @@ namespace GolemFactory.Nodes
         private static readonly StringName ShortTurnKey = "short_turn";
 
         private readonly SimulationClock _clock;
+        private readonly WorldSky _sky;
         private readonly Label _time = HudStyle.Title("ClockTime", "", TitleInk);
         private readonly Control _face = HudStyle.Picture("ClockFace", "res://art/UI/Hud/hud_dial_clock.png");
         private readonly ShaderMaterial _hands;
@@ -49,11 +52,13 @@ namespace GolemFactory.Nodes
         private readonly Label _hint = Ugui.Text("ClockHint", "", HudStyle.SentenceSize, TextInk, align: 2);
 
         private long _second = -1;
+        private float _hour = -1f;
         private bool? _paused;
 
-        public HudClock(Control hud, SimulationClock clock)
+        public HudClock(Control hud, SimulationClock clock, WorldSky sky)
         {
             _clock = clock;
+            _sky = sky;
             hud.AddChild(Body);
 
             // It keeps a click off the floor behind it.
@@ -99,18 +104,19 @@ namespace GolemFactory.Nodes
         /// <summary>The plate, which holds every one of the buttons.</summary>
         public Panel Bar { get; } = HudStyle.SlimPlate("SimControlBar");
 
-        /// <summary>The tick's plate, up while the clock is pointed at.</summary>
+        /// <summary>The hour's and the tick's plate, up while the clock is pointed at.</summary>
         public Panel Hint { get; }
 
         public Button PlayPause { get; }
         public Button Speed(int i) => _speeds[i];
 
-        /// <summary>The factory's time, or "Paused"; and the tick's line while it's up, else empty.</summary>
+        /// <summary>The factory's time, or "Paused"; and the hour's and the tick's lines while they're up, else empty.</summary>
         public string TimeText => _time.Text;
         public string HintText => Hint.Visible ? _hint.Text : "";
 
-        /// <summary>The long hand as its shader draws it, in turns from 12; for scenarios.</summary>
-        public float LongTurn { get; private set; }
+        /// <summary>The hands as their shader draws them, in turns from 12; for scenarios.</summary>
+        public float LongTurn => _hands.GetShaderParameter(LongTurnKey).AsSingle();
+        public float ShortTurn => _hands.GetShaderParameter(ShortTurnKey).AsSingle();
 
         private Button MakeButton(string name, ref float x)
         {
@@ -148,9 +154,12 @@ namespace GolemFactory.Nodes
             {
                 _second = second;
                 _time.Text = ClockReadout.Describe(_clock.State, _clock.CurrentTick, _clock.TicksPerSecond);
-                LongTurn = ClockReadout.LongHandTurn(_clock.CurrentTick, _clock.TicksPerSecond);
-                _hands.SetShaderParameter(LongTurnKey, LongTurn);
-                _hands.SetShaderParameter(ShortTurnKey, ClockReadout.ShortHandTurn(_clock.CurrentTick, _clock.TicksPerSecond));
+            }
+            if (_sky.Hour != _hour)
+            {
+                _hour = _sky.Hour;
+                _hands.SetShaderParameter(LongTurnKey, DayCycle.LongHandTurn(_sky.Ticks));
+                _hands.SetShaderParameter(ShortTurnKey, DayCycle.ShortHandTurn(_sky.Ticks));
             }
             if (paused != _paused)
             {
@@ -169,8 +178,10 @@ namespace GolemFactory.Nodes
             Hint.Visible = pointedAt != null && (pointedAt == _face || pointedAt == Bar || Bar.IsAncestorOf(pointedAt));
             if (Hint.Visible)
             {
-                _hint.Text = ClockReadout.DescribeTick(_clock.State, _clock.CurrentTick, _clock.TicksPerSecond, _clock.Speed);
-                float wide = HudStyle.WidthOf(_hint, _hint.Text) + 2f * HudStyle.Inset;
+                string hour = DayCycle.Describe(_sky.Ticks);
+                string tick = ClockReadout.DescribeTick(_clock.State, _clock.CurrentTick, _clock.TicksPerSecond, _clock.Speed);
+                _hint.Text = hour + "\n" + tick;
+                float wide = Mathf.Max(HudStyle.WidthOf(_hint, hour), HudStyle.WidthOf(_hint, tick)) + 2f * HudStyle.Inset;
                 Ugui.Place(Hint, 0.5f, 1f, 0.5f, 1f, 0f, -hintTop, Mathf.Ceil(wide / 2f) * 2f, HintHeight, 0.5f, 1f);
             }
         }

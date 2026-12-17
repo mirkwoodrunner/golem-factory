@@ -171,7 +171,7 @@ The first two show the civic works outside the square.
   layer of their own, redrawn only when one more comes on. Godot skips the chunks off screen.
 - **Indoors and out:** `Core/World/WorkshopView`, on `SandboxWorld`, says how much of the roof shows, how far the city
   is dimmed and what the roof hides. `WorkshopRoofLayer` draws the roof from `workshop_roof.png`, over the world and
-  under every label. `CityLayer` dims itself.
+  under every label, and its lit glass again from `workshop_roof_glow.png` in the light that the city's windows have. `CityLayer` dims itself.
 - **Light:** the city takes the room's tint but no lamp's light, so it adds nothing to what each lamp costs.
 - **Smoke:** `ChimneySmoke` makes two `TileBatch`es, as the belts and hot pipes are: `CityLayer`'s, over the houses and
   under the floor, and `WorkshopRoofLayer`'s. Each is filled once. `CityHouse.Smokes` says which chimneys.

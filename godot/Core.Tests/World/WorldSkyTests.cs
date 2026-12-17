@@ -61,6 +61,47 @@ namespace GolemFactory.Tests.World
         public void ADayIs24Hours_AnHourIs600Ticks_AndTheFirstStartsAt8(long ticks, float hour) =>
             Assert.AreEqual(hour, DayCycle.HourAt(ticks), 0.0001f);
 
+        [TestCase(0L, "Day 1 · 8:00 AM")]
+        [TestCase(9L, "Day 1 · 8:00 AM")]
+        [TestCase(10L, "Day 1 · 8:01 AM")]
+        [TestCase(2400L, "Day 1 · 12:00 PM")]
+        [TestCase(7600L, "Day 1 · 8:40 PM")]
+        [TestCase(9590L, "Day 1 · 11:59 PM")]
+        [TestCase(9600L, "Day 2 · 12:00 AM")]
+        [TestCase(14400L, "Day 2 · 8:00 AM")]
+        [TestCase(-5L, "Day 1 · 8:00 AM")]
+        public void TheHour_ReadsAsAClockDoes(long ticks, string expected) => Assert.AreEqual(expected, DayCycle.Describe(ticks));
+
+        [Test]
+        public void TheHands_TellTheCitysTime()
+        {
+            Assert.AreEqual(0f, DayCycle.LongHandTurn(0));
+            Assert.AreEqual(8f / 12f, DayCycle.ShortHandTurn(0), 1e-6f, "8 o'clock, when a new game starts");
+            Assert.AreEqual(0.25f, DayCycle.LongHandTurn(150), "a quarter past");
+            Assert.AreEqual(0.25f, DayCycle.LongHandTurn(159), "it steps on the minute");
+            Assert.AreEqual(0f, DayCycle.LongHandTurn(600), "and is back up on the hour");
+            Assert.AreEqual(8.5f / 12f, DayCycle.ShortHandTurn(300), 1e-6f, "half past 8: the short hand is between two hours");
+            Assert.AreEqual(0f, DayCycle.ShortHandTurn(2400), "noon");
+            Assert.AreEqual(0f, DayCycle.ShortHandTurn(9600), "midnight");
+            Assert.AreEqual(0.25f, DayCycle.LongHandTurn(360_000_000_150L), "no drift over a very long game");
+        }
+
+        [Test]
+        public void TheStreetLamps_AreLitFrom6To6_AndNeverWhileItsKeptDay()
+        {
+            var sky = new WorldSky();
+            foreach ((float hour, bool lit) in new[] { (8f, false), (17.95f, false), (18f, true), (23.9f, true), (0f, true), (5.95f, true), (6f, false), (12f, false) })
+            {
+                long ticks = (long)System.Math.Round(((hour - DayCycle.FirstHour + 24f) % 24f) * DayCycle.TicksPerHour);
+                sky.AlwaysDay = false;
+                sky.Advance(ticks, 0f);
+                Assert.AreEqual(lit, sky.LampsLit, $"at {hour}");
+                sky.AlwaysDay = true;
+                sky.Advance(ticks, 0f);
+                Assert.IsFalse(sky.LampsLit, $"kept day, at {hour}");
+            }
+        }
+
         [Test]
         public void ADayTakes24Minutes_AtNormalSpeed() =>
             Assert.AreEqual(24f, DayCycle.TicksPerHour * DayCycle.HoursPerDay / _world.Clock.TicksPerSecond / 60f);

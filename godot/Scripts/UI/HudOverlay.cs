@@ -90,7 +90,7 @@ namespace GolemFactory.Nodes
             AddChild(_root);
 
             Steam = new HudSteamDial(_root);
-            Clock = new HudClock(_root, _world.Clock);
+            Clock = new HudClock(_root, _world.Clock, _world.Sandbox.Sky);
             Alerts = new HudAlerts(_root, () => _world.Sandbox.FocusNextAlert());
 
             // The Clock Tower's stage banner, while its event plays (§3).

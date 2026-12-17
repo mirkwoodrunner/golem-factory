@@ -98,7 +98,7 @@ namespace GolemFactory.Nodes.Scenarios
         /// <summary>
         /// <c>--perf-dressed</c>: every plot in the city dressed (docs/city-dressing-design.md §0.10)
         /// through every phase, and two more at the farthest zoom over the street and the square,
-        /// dressed and then bare, for what the pieces and their lamps cost.
+        /// dressed and then bare at midnight, for what the pieces and their lamps cost.
         /// </summary>
         public static bool Dressed => OS.GetCmdlineUserArgs().Contains("--perf-dressed");
 
@@ -201,6 +201,7 @@ namespace GolemFactory.Nodes.Scenarios
         private void OverTheCity(bool dressed)
         {
             Dress(dressed);
+            _world.Sky.Restore((24 - DayCycle.FirstHour) * DayCycle.TicksPerHour, _world.Clock.CurrentTick); // the lamps are lit
             Flowing(1f);
             _player.TeleportTo(new CoreVector3(0f, -20f, 0f));
             ZoomFarthest();

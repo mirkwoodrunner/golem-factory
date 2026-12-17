@@ -15,6 +15,9 @@ namespace GolemFactory.Civic
         public string pieceName;
 
         public string sprite;
+
+        /// <summary>A lamp's picture by day, with its flame out (docs/day-night-design.md §7). Null for the rest.</summary>
+        public string unlitSprite;
     }
 
     /// <summary>One plot: where it is, and what the player calls it. Its name is what a save keeps.</summary>

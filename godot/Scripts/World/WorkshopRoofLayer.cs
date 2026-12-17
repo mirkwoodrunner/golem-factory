@@ -19,6 +19,9 @@ namespace GolemFactory.Nodes
 
         public const string SheetPath = "res://art/workshop_roof.png";
 
+        /// <summary>The same sheet with only its lit glass on it.</summary>
+        public const string GlowPath = "res://art/workshop_roof_glow.png";
+
         /// <summary>Above the world's effects (<see cref="FxLayer"/>, 1).</summary>
         private const int Z = 10;
 
@@ -48,6 +51,13 @@ namespace GolemFactory.Nodes
         public TileBatch Smoke { get; private set; }
 
         private Texture2D _sheet;
+        private Texture2D _glowSheet;
+
+        // The lit glass again, over the roof, on a canvas of its own: like the city's, it's bright at any hour.
+        private readonly Node2D _glow = new Node2D { Name = "Glow", LightMask = 0 };
+
+        // Over the glass behind them, so on a canvas of their own too.
+        private readonly Node2D _stacks = new Node2D { Name = "Stacks", LightMask = 0 };
         private WorldNode _world;
         private int _drawnNorth = int.MinValue;
         private int _skyVersion = -1;
@@ -56,6 +66,10 @@ namespace GolemFactory.Nodes
         public int DrawnNorth => _drawnNorth;
 
         public Vector2 DrawnSheetSize => _sheet.GetSize();
+        public Vector2 DrawnGlowSize => _glowSheet.GetSize();
+
+        /// <summary>The lit glass's tint as drawn, for a scenario.</summary>
+        public Color GlowTint => _glow.SelfModulate;
 
         public override void _EnterTree() => AddToGroup(GroupName);
 
@@ -65,6 +79,17 @@ namespace GolemFactory.Nodes
             LightMask = 0;
             Visible = false;
             _sheet = GD.Load<Texture2D>(SheetPath);
+            _glowSheet = GD.Load<Texture2D>(GlowPath);
+            _glow.Draw += () => DrawBays(_glow, _glowSheet);
+            AddChild(_glow);
+            _stacks.Draw += () =>
+            {
+                foreach (float column in StackColumns)
+                {
+                    Piece(_stacks, _sheet, StackAt(column), Stack);
+                }
+            };
+            AddChild(_stacks);
             _world = WorldNode.Find(this);
 
             Smoke = ChimneySmoke.Stacks(Z);
@@ -92,23 +117,24 @@ namespace GolemFactory.Nodes
             if (_world.Sandbox.Sky.Version != _skyVersion)
             {
                 _skyVersion = _world.Sandbox.Sky.Version;
-                SelfModulate = Ugui.ToGodot(_world.Sandbox.Sky.WorkshopRoof); // its own: the smoke is a child
+                SelfModulate = Ugui.ToGodot(_world.Sandbox.Sky.WorkshopRoof); // its own: the glass and the smoke are children
+                _stacks.SelfModulate = SelfModulate;
+                _glow.SelfModulate = Ugui.ToGodot(_world.Sandbox.Sky.Windows);
                 Smoke.Node.SelfModulate = Ugui.ToGodot(_world.Sandbox.Sky.Open);
             }
             if (_world.Bounds.NorthExtent != _drawnNorth)
             {
                 _drawnNorth = _world.Bounds.NorthExtent;
                 QueueRedraw();
+                _glow.QueueRedraw();
             }
         }
 
         public override void _Draw()
         {
-            Color tint = Colors.White; // the hour's is the node's
             const float left = -Bays * BayWidth / 2f;
             const float right = -left;
-            const float foot = Foot, wallTop = WallTop;
-            float top = (-_drawnNorth - 2) * Cell; // over the back wall's face, two cells tall
+            const float foot = Foot;
 
             // The shade under the girder, on whatever stands in the open rows.
             var clear = new Color(Shade, 0f);
@@ -117,29 +143,31 @@ namespace GolemFactory.Nodes
                 new[] { new Vector2(left + inside, foot), new Vector2(right - inside, foot), new Vector2(right - inside, foot + ShadeHeight), new Vector2(left + inside, foot + ShadeHeight) },
                 new[] { Shade, Shade, clear, clear });
 
+            DrawBays(this, _sheet);
+        }
+
+        private void DrawBays(CanvasItem on, Texture2D sheet)
+        {
+            const float left = -Bays * BayWidth / 2f;
+            float top = (-_drawnNorth - 2) * Cell; // over the back wall's face, two cells tall
             for (int bay = 0; bay < Bays; bay++)
             {
                 float x = left + bay * BayWidth;
                 int row = 0;
-                for (float y = wallTop; y > top; y -= BayHeight, row++)
+                for (float y = WallTop; y > top; y -= BayHeight, row++)
                 {
                     // The bay at the back is cut at the wall, its glass and the last of its slates left.
                     float height = Mathf.Min(BayHeight, y - top);
                     int kind = CityBackdrop.Hash(bay, row, 30) % BayKinds;
-                    Piece(new Vector2(x, y - height), new Rect2(kind * BayWidth, BayHeight - height, BayWidth, height), tint);
+                    Piece(on, sheet, new Vector2(x, y - height), new Rect2(kind * BayWidth, BayHeight - height, BayWidth, height));
                 }
-                Piece(new Vector2(x, wallTop), bay == Bays / 2 ? Gear : Front, tint);
-            }
-
-            foreach (float column in StackColumns)
-            {
-                Piece(StackAt(column), Stack, tint);
+                Piece(on, sheet, new Vector2(x, WallTop), bay == Bays / 2 ? Gear : Front);
             }
         }
 
         private static Vector2 StackAt(float column) => new Vector2(column * Cell - Stack.Size.X / 2f, WallTop - 12 - Stack.Size.Y);
 
-        private void Piece(Vector2 at, Rect2 region, Color tint) =>
-            DrawTextureRectRegion(_sheet, new Rect2(at, region.Size), region, tint);
+        private static void Piece(CanvasItem on, Texture2D sheet, Vector2 at, Rect2 region) =>
+            on.DrawTextureRectRegion(sheet, new Rect2(at, region.Size), region);
     }
 }

@@ -64,12 +64,6 @@ namespace GolemFactory.Simulation
                 ? "paused"
                 : (ticksPerSecond * speed).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " a second");
 
-        /// <summary>The long hand's place, in turns clockwise from 12: once round a minute, a step each second.</summary>
-        public static float LongHandTurn(long tick, float ticksPerSecond) => Seconds(tick, ticksPerSecond) % 60 / 60f;
-
-        /// <summary>The short hand's place, in turns clockwise from 12: once round an hour.</summary>
-        public static float ShortHandTurn(long tick, float ticksPerSecond) => Seconds(tick, ticksPerSecond) % 3600 / 3600f;
-
         /// <summary>The factory's time in whole seconds. In doubles: a tick count outgrows a float long before a save does.</summary>
         public static long Seconds(long tick, float ticksPerSecond) =>
             tick <= 0 || ticksPerSecond <= 0f ? 0 : (long)(tick / (double)ticksPerSecond);

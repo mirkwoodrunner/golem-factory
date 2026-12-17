@@ -7522,6 +7522,19 @@
       "WorkshopRoofLayer"
     ]
   },
+  "workshop_roof_glow.png": {
+    "set": "city",
+    "kind": "tile",
+    "size": [
+      660,
+      382
+    ],
+    "owner": "generated:generate_city_art.py",
+    "palette": "bible",
+    "readers": [
+      "WorkshopRoofLayer"
+    ]
+  },
   "civic_site.png": {
     "set": "civic",
     "kind": "standing",
@@ -7775,6 +7788,24 @@
       "DressingScreen"
     ]
   },
+  "dressing_lamp_gas_out.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 127,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView"
+    ]
+  },
   "dressing_lamp_twin.png": {
     "set": "dressing",
     "kind": "standing",
@@ -7792,6 +7823,24 @@
     "readers": [
       "CityDressingView",
       "DressingScreen"
+    ]
+  },
+  "dressing_lamp_twin_out.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 127,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView"
     ]
   },
   "dressing_planter_lavender.png": {

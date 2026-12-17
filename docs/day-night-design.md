@@ -1,7 +1,7 @@
 # Day and night
 
-**Status: approved 2026-12-17.** The user took every recommendation (§8). Step 1 of §7, the sky, is
-built. Where the build differs, the section says so. The mockups are
+**Status: approved 2026-12-17.** The user took every recommendation (§8). Steps 1 and 2 of §7, the sky,
+and the clock and the lamps, are built. Where the build differs, the section says so. The mockups are
 `mock-outdoors.png`, `mock-indoors.png`, `mock-day.png`, `mock-dusk.png` and `mock-night.png` in `public/images/daynight/`
 (kept locally). They are real game frames, drawn with other light numbers and no painting over.
 
@@ -107,6 +107,8 @@ would go round every 12 minutes instead. **The face then tells the city's time,*
 new game starts.
 
 The text beside it, `0:12:40`, stays how long the factory has run. The plate that shows on hover gains a line: "Day 1 · 8:40 PM".
+A new day starts at midnight. Both hands follow the hour that a save keeps, where the text starts again at 0 on a load, as it did.
+With the setting of §5 off, the clock still tells the hour.
 
 ## 5. A setting
 
@@ -120,8 +122,10 @@ night hard to see or the change a distraction. Lamps and windows then stay as th
   world with one colour, so the room's is divided out of the city's.
 - **Nodes:** `ShellNode` sets the world's tint, and `CityLayer` and `WorkshopRoofLayer` their own, each only when `WorldSky.Version` has
   moved. The city's tints are on its canvases, not in its drawings, so no house is drawn again for the hour.
-- **Lamps:** `CityDressingView` turns its lights off by day, and its lamps need a picture with the flame out. The script that drew them
-  can draw that.
+- **Lamps:** `WorldSky.LampsLit` is true from 6 PM to 6 AM. `CityDressingView` then swaps each lamp's picture and turns its light on.
+  A lamp's picture with the flame out is its `unlitSprite`, in `data/city_dressing.json`.
+- **The workshop's own windows:** `workshop_roof_glow.png` is the roof's lit glass alone. `WorkshopRoofLayer` draws it over the roof, in
+  the tint that the city's lit windows have.
 - **Cost:** no new lights and no new draws. By day there are fewer lights than now.
 
 ## 7. Build order
@@ -131,10 +135,10 @@ Each step ends with the Core tests, every scenario, `perf` and frames to look at
 1. **The sky (built 2026-12-17).** `DayCycle`, the light outdoors, indoors and on the city, the badge's edge, and the setting. A new `day-night` scenario
    walks in and out at noon, dusk and midnight, and reads the pixels. It pauses at dusk, and loads a save at its own hour. `LightingRulesTests`
    checks §3's limits at every step of the day, not at one light.
-2. **The clock and the lamps.** The short hand, the hover line, and the street lamps at dusk. And the workshop's own roof windows: as
-   step 1 left them, they take the whole roof's tint, so they glow by day and are dull at night, which is backwards.
+2. **The clock and the lamps (built 2026-12-17).** The short hand, the hover line, and the street lamps at dusk. And the workshop's own
+   roof windows, which step 1 left glowing by day and dull at night.
 3. **The city lives by it.** Small things, one at a time, each only if it looks right: shop windows throw light on the pavement at night,
-   and the carts hang a lantern. The finished Clock Tower strikes at 8 AM and 8 PM, quietly, with the bell the game already has.
+   and the carts hang a lantern. The City Office's windows are part of its picture, so they are dull at night too. The finished Clock Tower strikes at 8 AM and 8 PM, quietly, with the bell the game already has.
 
 The `art` check, the `city` scenario and any frame comparison have to say which hour they mean. Scenarios start at 8 AM like any new game.
 

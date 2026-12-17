@@ -129,7 +129,7 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   each state no plate of the HUD, the guide, the tool rack or the bench is over another or off the screen, every
   text shows whole, no text in the column or the guide is over another, and text is in the HUD's fonts
   at their sizes (`HudCheck`). The states: a new game, with no steam dial and no alerts strip, where the tower is one line with the guide close
-  under it, the clock says its tick when pointed at and "Paused" when it is, a clock button lifts when pointed at and lights when picked, and every tile's card shows;
+  under it, the clock says the hour and its tick when pointed at and "Paused" when it is, a clock button lifts when pointed at and lights when picked, and every tile's card shows;
   the tool rack, its tiles dim until the pack or the Post can pay, a dim one still picked up by its key, and
   every tool's plate with its price, under the bench's panel and clear of the guide's arrow;
   the pack glance, hidden while the pack is empty, its goods in place to the pixel as others come, go and run out,
@@ -312,9 +312,11 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
 - `day-night` (Sandbox): the hour's light (`docs/day-night-design.md`) with real keys and clicks, over `StreetFixture`'s golems, two
   of them out on the street with no steam. A new game starts at 8 AM. At noon, dusk, midnight and dawn, the player walks out of the
   shop front and back: the world, the houses, the lit windows and the roof are in that hour's light, and as many windows are lit.
-  Windowed, the city's pixels are no lighter than the street, and the lit windows stand out most at midnight. Space at dusk stops the
+  Windowed, the city's pixels are no lighter than the street, and the lit windows stand out most at midnight. The clock is pointed at
+  each hour: its hands and its plate give the sky's. A lamp of each kind, on the street, goes on at 6 PM and out at 6 AM, picture and
+  light together, and is out while the setting keeps it day. Space at dusk stops the
   light. The Day and night setting, clicked off at midnight, gives the day's light while the hour stays, and gives the night back. A save
-  from dusk, loaded at dawn, opens at dusk. Captures `day-night-<hour>`, `day-night-<hour>-indoors`, `day-night-setting-off` and
+  from dusk, loaded at dawn, opens at dusk. Captures `day-night-<hour>`, `day-night-<hour>-indoors`, `day-night-<hour>-clock`, `day-night-setting-off` and
   `-on`.
 - `roof` (Sandbox): the workshop from inside and from the street (`docs/city-backdrop-design.md` §2a), over
   `StreetFixture`'s golems. Inside, the roof is off and the city dimmed. S walks the player out of the shop front: the
@@ -424,7 +426,7 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   belts with a corner, 4 a splitter, 5 a boiler, 6 five pipes: each belt is an instance of the
   belt batch, the splitter of the gear batch, and a pipe of the pipe batch exactly while a
   fuelled boiler feeds it. Space pauses and nothing is sent to the shaders for half a second,
-  the HUD clock's hands where the factory's time is;
+  the HUD clock's hands where the city's time is;
   Space plays and the long hand steps on; a click on 4x runs their phase four times as fast. Reduced motion, clicked in the
   Settings tab, sets `sim_motion` to 0, and back. Then the stress: the whole room bought and
   every free cell planked with belt (over 1,000 tiles, `StressTiles`), 300 frames in which the

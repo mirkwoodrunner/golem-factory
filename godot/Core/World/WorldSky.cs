@@ -57,13 +57,35 @@ namespace GolemFactory.World
         /// <summary>The hour the light is at its brightest, for the setting that keeps it day.</summary>
         public const float Noon = 12f;
 
+        /// <summary>The street's lamps are lit from this hour, as the dusk turns orange, to <see cref="LampsOutHour"/>.</summary>
+        public const int LampsLitHour = 18;
+        public const int LampsOutHour = 6;
+
+        private const int MinutesPerDay = 60 * HoursPerDay;
+
+        // Minutes of the city's time since the midnight before a new game's first morning.
+        private static long MinutesAt(long ticks) => (ticks < 0 ? 0 : ticks) / TicksPerStep + FirstHour * 60;
+
         /// <summary>The hour, 0 up to 24, so many ticks after a new game's start.</summary>
-        public static float HourAt(long ticks)
+        public static float HourAt(long ticks) => MinutesAt(ticks) % MinutesPerDay / 60f;
+
+        public static bool LampsLitAt(float hour) => hour >= LampsLitHour || hour < LampsOutHour;
+
+        /// <summary>"Day 1 · 8:40 PM". A new day starts at midnight.</summary>
+        public static string Describe(long ticks)
         {
-            const long day = TicksPerHour * HoursPerDay;
-            long into = ((ticks + FirstHour * TicksPerHour) % day + day) % day;
-            return into / TicksPerStep * TicksPerStep / (float)TicksPerHour;
+            long minutes = MinutesAt(ticks);
+            long ofDay = minutes % MinutesPerDay;
+            long hour = ofDay / 60;
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "Day {0:N0} · {1}:{2:00} {3}",
+                minutes / MinutesPerDay + 1, (hour + 11) % 12 + 1, ofDay % 60, hour < 12 ? "AM" : "PM");
         }
+
+        /// <summary>The clock's long hand, in turns clockwise from 12: once round an hour, which is a minute at 1x.</summary>
+        public static float LongHandTurn(long ticks) => MinutesAt(ticks) % 60 / 60f;
+
+        /// <summary>The short hand, as on any clock: twice round a day.</summary>
+        public static float ShortHandTurn(long ticks) => MinutesAt(ticks) % (MinutesPerDay / 2) / (MinutesPerDay / 2f);
 
         // Between two of these the light goes evenly from the one to the other.
         private static readonly (float Hour, SkyLight Light)[] Keys =
@@ -128,6 +150,9 @@ namespace GolemFactory.World
         public Color Windows { get; private set; } = Color.white;
         public Color WorkshopRoof { get; private set; } = Color.white;
 
+        /// <summary>Whether the street's lamps are lit. Never while the setting keeps it day.</summary>
+        public bool LampsLit { get; private set; }
+
         /// <summary>Rises when a tint changes, so a node sets its own only then.</summary>
         public int Version { get; private set; }
 
@@ -145,6 +170,7 @@ namespace GolemFactory.World
             _hour = hour;
             _indoors = indoors;
             Version++;
+            LampsLit = DayCycle.LampsLitAt(hour);
 
             SkyLight light = DayCycle.LightAt(hour);
             Light = light;

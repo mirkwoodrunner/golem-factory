@@ -82,11 +82,13 @@ A pass that touches the HUD keeps all of these.
 
 **Answers: is time running, and how fast?**
 
-- A clock face on the factory's time. The long hand goes round once a minute and the short one once an hour, so it
+- A clock face on the factory's time. The long hand goes round once a minute and the short one every 12 minutes, which
+  tells the city's time (`day-night-design.md` §4), so it
   visibly speeds up at 4x and stops on pause. It replaces the turning gear.
 - Beside it, the factory's time, `3:42:10`, then pause and the four speeds. Buttons grow from 32 x 23 to 36 x 32 px.
 - Paused, the time reads `Paused` in amber.
-- The tick count moves to the clock's hover text, for a player timing a program: "Tick 133,300 · 10 a second". It's on a
+- The tick count moves to the clock's hover text, for a player timing a program: "Tick 133,300 · 10 a second", under the city's day
+  and hour, "Day 1 · 8:40 PM". It's on a
   small plate under the strip, and the Docks' sign moves down for it.
 
 ### 2.3 Alerts strip (under the clock)

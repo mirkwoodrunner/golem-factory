@@ -3,6 +3,7 @@
     city_pieces.png   one sheet of house pieces, which CityLayer puts together into every house
     city_yard.png     a 64x64 tile of beaten earth, the ground kept for Floor Expansion
     workshop_roof.png the workshop from the street: its saw-tooth roof, its brick front and a stack
+    workshop_roof_glow.png  its lit glass alone, on the same sheet, to draw over it in a brighter light
 
 A house is a run of 64 px columns: a back slope, the bottom of a front slope (as much of it as the
 house is deep) and a wall of one storey or two, with a cap over each end. One sheet, so a screenful of city is a few draw
@@ -397,7 +398,7 @@ ROOF_PIECES = {
 BRASS = _ramp("#775039", "#c49544", "#ffe08a")
 
 
-def _bay(d, kind):
+def _bay(d, kind, glass):
     x, y = kind * BAY_W, 0
     slates = BAY_H - GLASS
     _courses(d, x, y, y + slates, BAY_W, ROOFS[4], 700 + kind, shaded=False)
@@ -407,7 +408,7 @@ def _bay(d, kind):
     d.rectangle((x, y + slates, x + BAY_W - 1, y + slates + 5), fill=IRON[3])
     for pane in range(3):
         left, top, right, foot = x + 3 + pane * 43, y + slates + 9, x + 38 + pane * 43, y + BAY_H - 9
-        lit = _hash(kind, pane, 9) % 5 < 2
+        lit = glass and _hash(kind, pane, 9) % 5 < 2
         d.rectangle((left, top, right, foot), fill=CLAY[1] if lit else DARK_PANE)
         if lit:
             d.rectangle((left, top, right, top + 17), fill=GLOW_LOW)
@@ -418,7 +419,7 @@ def _bay(d, kind):
     d.rectangle((x, y + BAY_H - 5, x + BAY_W - 1, y + BAY_H - 1), fill=IRON[1])
 
 
-def _front(d, name):
+def _front(d, name, glass):
     """Two cells of the wall over the open front: brick between piers, on an iron girder."""
     x, y, w, h = ROOF_PIECES[name]
     line, shade, base, light = WALLS[3]
@@ -441,10 +442,10 @@ def _front(d, name):
         half = (right - left) // 2
         d.pieslice((left - 4, spring - half - 4, right + 4, spring + half + 4), 180, 360, fill=INK)
         d.rectangle((left - 4, spring, right + 4, foot + 4), fill=INK)
-        d.pieslice((left, spring - half, right, spring + half), 180, 360, fill=GLOW)
-        d.rectangle((left, spring, right, foot), fill=GLOW)
-        d.rectangle((left, foot - 28, right, foot), fill=CLAY[1])
-        d.rectangle((left, foot - 46, right, foot - 29), fill=GLOW_LOW)
+        d.pieslice((left, spring - half, right, spring + half), 180, 360, fill=GLOW if glass else DARK_PANE)
+        d.rectangle((left, spring, right, foot), fill=GLOW if glass else DARK_PANE)
+        d.rectangle((left, foot - 28, right, foot), fill=CLAY[1] if glass else DARK_PANE)
+        d.rectangle((left, foot - 46, right, foot - 29), fill=GLOW_LOW if glass else DARK_PANE)
         for bar in (1, 2, 3):
             d.rectangle((left + bar * 17 - 1, spring - half + 2, left + bar * 17, foot), fill=INK)
         for bar in (spring - 2, spring + 22, spring + 46):
@@ -498,19 +499,31 @@ def _stack(d):
     d.rectangle((x + w - 34, y + h - 35, x + w - 6, y + h - 2), fill=base)
 
 
-def make_workshop_roof():
+def make_workshop_roof(glass=True):
     stack = ROOF_PIECES["stack"]
     sheet = Image.new("RGBA", (stack[0] + stack[2], BAY_H + FRONT_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(sheet)
     for kind in range(BAY_KINDS):
-        _bay(d, kind)
-    _front(d, "front")
-    _front(d, "front_gear")
+        _bay(d, kind, glass)
+    _front(d, "front", glass)
+    _front(d, "front_gear", glass)
     _stack(d)
     return sheet
 
 
-PICTURES = {"city_pieces.png": make_pieces, "city_yard.png": make_yard, "workshop_roof.png": make_workshop_roof}
+def make_workshop_roof_glow():
+    """What is lit: every pixel that the roof with its lights out has another colour for."""
+    lit, out = make_workshop_roof(), make_workshop_roof(glass=False)
+    glow = Image.new("RGBA", lit.size, (0, 0, 0, 0))
+    for y in range(lit.height):
+        for x in range(lit.width):
+            if lit.getpixel((x, y)) != out.getpixel((x, y)):
+                glow.putpixel((x, y), lit.getpixel((x, y)))
+    return glow
+
+
+PICTURES = {"city_pieces.png": make_pieces, "city_yard.png": make_yard, "workshop_roof.png": make_workshop_roof,
+            "workshop_roof_glow.png": make_workshop_roof_glow}
 
 
 if __name__ == "__main__":
