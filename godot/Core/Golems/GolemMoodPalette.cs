@@ -66,6 +66,12 @@ namespace GolemFactory.Golems
         private static readonly Color SleepingBadge = new Color(0.28f, 0.31f, 0.35f, 0.62f);
         private static readonly Color UnprogrammedBadge = new Color(0.38f, 0.26f, 0.52f, 0.86f);
 
+        /// <summary>
+        /// The thin line round every badge. The plates alone are too close to a street in daylight
+        /// (docs/day-night-design.md §3).
+        /// </summary>
+        public static readonly Color BadgeEdge = new Color(0.07f, 0.05f, 0.05f, 0.95f);
+
         /// <summary>The badge plate colour behind the caption.</summary>
         public static Color Badge(GolemMood mood)
         {

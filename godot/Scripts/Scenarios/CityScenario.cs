@@ -18,7 +18,7 @@ namespace GolemFactory.Nodes.Scenarios
     /// <list type="number">
     ///   <item>From the workshop, its corner, both ends of the street, the square, the yard and the Docks, at Normal and at Wide, the city fills the view. The run clears the screen to
     ///   <see cref="Empty"/>, a colour the game never draws, so one unpainted pixel fails a windowed run.</item>
-    ///   <item>It stays darker than the street (<see cref="LightingRules.CityMaxLightness"/>).</item>
+    ///   <item>It stays darker than the street at the same hour (<see cref="CityLook.Most"/>).</item>
     ///   <item>Its smoke drifts, hangs still while Space has the clock paused, and with Reduced motion.</item>
     ///   <item>It can't be touched: a click with a depot in hand builds nothing on a roof, and the player
     ///   can't walk onto it.</item>
@@ -417,38 +417,14 @@ namespace GolemFactory.Nodes.Scenarios
             {
                 return null;
             }
-            Image image = Runner.GetViewport().GetTexture().GetImage();
-            List<Rect2> hud = Tree.Root.FindChildren("*", nameof(Control), true, false).OfType<Control>()
-                .Where(c => c.IsVisibleInTree() && c.Size.X < 600f && c.Size.Y < 400f).Select(c => c.GetGlobalRect()).ToList();
-            double light = 0;
-            int count = 0;
-            for (int y = 2; y < image.GetHeight(); y += 4)
+            double? light = CityLook.MeanLightness(Runner.GetViewport(), Tree.Root, out string problem);
+            if (light == null)
             {
-                for (int x = 2; x < image.GetWidth(); x += 4)
-                {
-                    Color pixel = image.GetPixel(x, y);
-                    Vector2 at = new Vector2(x, y) / Tree.Root.ContentScaleFactor; // the canvas's pixel, not the window's
-                    if (pixel.R > 0.9f && pixel.G < 0.1f && pixel.B > 0.9f)
-                    {
-                        return $"{name}: nothing is drawn at {x}, {y} (cell {GridConversions.WorldToCell(toWorld * at)})";
-                    }
-                    CoreVector2Int cell = GridConversions.WorldToCell(toWorld * at);
-                    if (CityBackdrop.IsKept(cell.x, cell.y) || hud.Any(r => r.HasPoint(at)))
-                    {
-                        continue;
-                    }
-                    light += Lightness(pixel);
-                    count++;
-                }
+                return problem == null ? null : $"{name}: {problem}"; // null: no city to speak of in this view
             }
-            if (count < 200)
-            {
-                return null; // no city to speak of in this view
-            }
-            light /= count;
+            double most = CityLook.Most(Sandbox.Sky.Light);
             Log($"{name} {light:0.000}");
-            return light <= LightingRules.CityMaxLightness ? null
-                : $"{name}: the city's mean lightness is {light:0.000}, over {LightingRules.CityMaxLightness}";
+            return light <= most ? null : $"{name}: the city's mean lightness is {light:0.000}, over the street's {most:0.000}";
         }
 
         private void PlanUntouchable()
@@ -512,15 +488,6 @@ namespace GolemFactory.Nodes.Scenarios
             {
                 Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = pressed, Position = at, GlobalPosition = at });
             }
-        }
-
-        private static double Lightness(Color c)
-        {
-            static double Linear(double v) => v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
-            double r = Linear(c.R), g = Linear(c.G), b = Linear(c.B);
-            return 0.2104542553 * Math.Cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
-                + 0.7936177850 * Math.Cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
-                - 0.0040720468 * Math.Cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
         }
     }
 }

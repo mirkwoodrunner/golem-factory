@@ -100,6 +100,9 @@ namespace GolemFactory.World
         /// <summary>Whether the workshop has its roof on and the city is dimmed (docs/city-backdrop-design.md §2a).</summary>
         public WorkshopView WorkshopView { get; private set; }
 
+        /// <summary>The light of the hour (docs/day-night-design.md): looks only.</summary>
+        public WorldSky Sky { get; } = new WorldSky();
+
         /// <summary>
         /// The City Office is drawn see-through: what the view is on is behind it, or a build tool is out, which
         /// also takes the workshop's roof off, so every cell can be seen.
@@ -780,6 +783,7 @@ namespace GolemFactory.World
             data.dressing = Dressing?.Capture();
             data.outlines = Build.Outlines.Capture();
             data.savedLayouts = SavedLayouts.Capture();
+            data.skyTicks = Sky.Ticks;
             data.meta = CaptureMeta(live.Count, data.buildings.Count, autosaveReason);
             data.creative = Creative;
             SaveFileIO.WriteToFile(data, path);
@@ -886,6 +890,7 @@ namespace GolemFactory.World
             Dressing?.Restore(data.dressing);
             CityLights?.Settle();
             WorkshopView?.Settle();
+            Sky.Restore(data.skyTicks, Clock.CurrentTick);
 
             IGolemRespawner respawner = _stationTemplate != null ? new StationGolemRespawner(_stationTemplate) : null;
             SaveLoadService.RestoreReport report = SaveLoadService.RestoreState(
@@ -1648,6 +1653,7 @@ namespace GolemFactory.World
             Build.Layouts.Advance(seconds);
             Build.Outlines.Advance(seconds);
             WorkshopView?.Advance(seconds, ViewPoint(), building: Build.IsBuildToolActive, atOnce: Motion.Reduced);
+            Sky.Advance(Clock.CurrentTick, WorkshopView?.CityDim ?? 0f);
             Tutorial?.Update();
             Audio.Update(seconds, Clock, _golems, Steam.LastEvaluatedWorkingCount);
         }

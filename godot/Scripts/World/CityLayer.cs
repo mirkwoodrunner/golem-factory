@@ -1,7 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using GolemFactory.World;
-using CoreColor = GolemFactory.Compat.Color;
 
 namespace GolemFactory.Nodes
 {
@@ -43,17 +43,18 @@ namespace GolemFactory.Nodes
 
         private readonly Dictionary<Vector2I, Chunk> _chunks = new Dictionary<Vector2I, Chunk>();
         private Texture2D _sheet, _places, _cobble, _yard, _water;
-        private Node2D _ground;
+        private Node2D _ground, _harbour;
 
         /// <summary>The chimneys' smoke, over the houses and under the floor: filled once.</summary>
         public TileBatch Smoke { get; private set; }
 
         private WorldNode _world;
         private int _drawnVersion = -1;
-        private float _dim;
+        private int _skyVersion = -1;
 
-        /// <summary>The houses' tint as drawn, for a scenario: white from the street, darker from inside the workshop.</summary>
-        public Color HousesTint => _ground.SelfModulate;
+        /// <summary>The houses' and the lit windows' tints as drawn, off a canvas of each, for a scenario.</summary>
+        public Color HousesTint => _chunks.Values.First().Node.SelfModulate;
+        public Color WindowsTint => _chunks.Values.First().Lit.SelfModulate;
 
         public int ChunkCount => _chunks.Count;
 
@@ -88,7 +89,10 @@ namespace GolemFactory.Nodes
 
             _ground = Canvas("Ground");
             _ground.TextureRepeat = TextureRepeatEnum.Enabled;
-            _ground.Draw += DrawGround;
+            _ground.Draw += () => DrawGround(_ground, harbour: false);
+            _harbour = Canvas("Harbour");
+            _harbour.TextureRepeat = TextureRepeatEnum.Enabled;
+            _harbour.Draw += () => DrawGround(_harbour, harbour: true);
 
             _world = WorldNode.Find(this);
             foreach (CityHouse house in CityBackdrop.Houses)
@@ -123,7 +127,7 @@ namespace GolemFactory.Nodes
 
         public override void _Process(double delta)
         {
-            Dim(_world.Sandbox.WorkshopView?.CityDim ?? 0f);
+            Light(_world.Sandbox.Sky);
             CityLights lights = _world.Sandbox.CityLights;
             if (lights == null || lights.Version == _drawnVersion)
             {
@@ -150,21 +154,25 @@ namespace GolemFactory.Nodes
             }
         }
 
-        // Each canvas's own tint, not its children's, so the lit windows stay as bright.
-        private void Dim(float dim)
+        // The hour's tints go on the canvases, so no house is drawn again for them. Each canvas's own, not its
+        // children's: the lit windows have theirs.
+        private void Light(WorldSky sky)
         {
-            if (dim == _dim)
+            if (sky.Version == _skyVersion)
             {
                 return;
             }
-            _dim = dim;
-            Color tint = Colors.White.Lerp(Ugui.ToGodot(LightingRules.CityFromIndoors), dim);
-            _ground.SelfModulate = tint;
+            _skyVersion = sky.Version;
+            _ground.SelfModulate = Ugui.ToGodot(sky.Ground);
+            _harbour.SelfModulate = Ugui.ToGodot(sky.Open);
+            Color houses = Ugui.ToGodot(sky.Houses);
+            Color windows = Ugui.ToGodot(sky.Windows);
             foreach (Chunk chunk in _chunks.Values)
             {
-                chunk.Node.SelfModulate = tint;
+                chunk.Node.SelfModulate = houses;
+                chunk.Lit.SelfModulate = windows;
             }
-            Smoke.Node.SelfModulate = tint;
+            Smoke.Node.SelfModulate = Ugui.ToGodot(sky.Open);
         }
 
         private Node2D Canvas(string name, Node2D over = null)
@@ -194,28 +202,24 @@ namespace GolemFactory.Nodes
         /// <summary>The top left corner of a cell, in world pixels.</summary>
         private static Vector2 CellCorner(int x, int y) => new Vector2((x - 0.5f) * Cell, (-y - 0.5f) * Cell);
 
-        private static Color Tint(CoreColor tint, float brightness = 1f) =>
-            new Color(tint.r * brightness, tint.g * brightness, tint.b * brightness);
-
-        private void DrawGround()
+        private void DrawGround(Node2D on, bool harbour)
         {
             foreach (CityPatch patch in CityBackdrop.Grounds())
             {
+                if (patch.Ground == CityGround.Harbour != harbour)
+                {
+                    continue;
+                }
                 Vector2 corner = CellCorner(patch.West, patch.North);
                 var rect = new Rect2(corner, CellCorner(patch.East + 1, patch.South - 1) - corner);
-                (Texture2D tile, Color tint) = patch.Ground switch
-                {
-                    CityGround.Harbour => (_water, new Color(patch.Brightness, patch.Brightness, patch.Brightness)),
-                    CityGround.Yard => (_yard, Tint(LightingRules.CityGround, patch.Brightness)),
-                    _ => (_cobble, Tint(LightingRules.CityGround, patch.Brightness)),
-                };
-                _ground.DrawTextureRect(tile, rect, true, tint);
+                Texture2D tile = patch.Ground switch { CityGround.Harbour => _water, CityGround.Yard => _yard, _ => _cobble };
+                on.DrawTextureRect(tile, rect, true, new Color(patch.Brightness, patch.Brightness, patch.Brightness));
             }
         }
 
         private void DrawChunk(Chunk chunk)
         {
-            Color tint = Tint(LightingRules.City);
+            Color tint = Colors.White; // the hour's is the canvas's
             foreach (CityHouse house in chunk.Houses)
             {
                 DrawHouse(chunk.Node, house, tint);
@@ -301,6 +305,10 @@ namespace GolemFactory.Nodes
                 : CellCorner(house.X + window.Column, house.Y - 1) + CityArt.WindowAt(window.Slot);
         }
 
+        /// <summary>A lit window's rectangle, in world pixels, for a scenario.</summary>
+        public static Rect2 PlaceOf(CityLight light) =>
+            new Rect2(WindowAt(CityBackdrop.Houses[light.House], light.Window), CityArt.Piece(light.Window.Slot == CityWindow.Skylight ? "skylight_lit" : "window_lit").Size);
+
         private static Rect2 LotOf(CityLandmark landmark) =>
             new Rect2(CellCorner(landmark.X, landmark.Y + landmark.Depth - 1), CityArt.Place(landmark).Size);
 
@@ -319,7 +327,7 @@ namespace GolemFactory.Nodes
 
         private void DrawLit(Chunk chunk)
         {
-            Color glow = Tint(LightingRules.CityWindow);
+            Color glow = Colors.White; // the hour's is the canvas's
             // The shops and the landmarks are lit from the first evening.
             foreach (CityHouse house in chunk.Houses)
             {

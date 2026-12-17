@@ -30,16 +30,23 @@ namespace GolemFactory.Nodes
         public int PropCount { get; private set; }
         public int SconceCount { get; private set; }
 
-        /// <summary>The room's tint, for the `world` scenario to compare with the rules.</summary>
+        /// <summary>The whole world's tint: <see cref="WorldSky.World"/>, by the hour and by whether the view is indoors.</summary>
         public CanvasModulate Ambient { get; private set; }
 
         public override void _EnterTree() => AddToGroup(GroupName);
 
         private FloorBounds _bounds;
+        private WorldSky _sky;
+        private int _skyVersion = -1;
         private int _docksBuilt = Docks.Closed;
 
         public override void _Process(double delta)
         {
+            if (_sky.Version != _skyVersion)
+            {
+                _skyVersion = _sky.Version;
+                Ambient.Color = Ugui.ToGodot(_sky.World);
+            }
             // The Docks' walls follow their gate and their rows (docs/region-design.md §1).
             if (_bounds != null && _bounds.DocksNorth != _docksBuilt)
             {
@@ -56,6 +63,7 @@ namespace GolemFactory.Nodes
             Callable.From(() => GetParent().AddChild(ambient)).CallDeferred();
 
             WorldNode world = WorldNode.Find(this);
+            _sky = world.Sandbox.Sky;
             FloorBounds bounds = world.Bounds;
             _bounds = bounds;
             RebuildWalls(bounds.NorthExtent);

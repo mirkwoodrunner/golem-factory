@@ -9,7 +9,7 @@ namespace GolemFactory.Tests.EditMode
         [Test]
         public void RoundTrip_KeepsEveryValue()
         {
-            var s = new GameSettings { Display = DisplayMode.Fullscreen, ReducedMotion = true, ColorBlindMarks = true };
+            var s = new GameSettings { Display = DisplayMode.Fullscreen, ReducedMotion = true, ColorBlindMarks = true, DayAndNight = false };
             s.SetUiScale(1.25f);
             s.Keys.Rebind("interact", "F");
 
@@ -19,6 +19,7 @@ namespace GolemFactory.Tests.EditMode
             Assert.AreEqual(1.25f, back.UiScale);
             Assert.IsTrue(back.ReducedMotion);
             Assert.IsTrue(back.ColorBlindMarks);
+            Assert.IsFalse(back.DayAndNight);
             Assert.AreEqual("F", back.Keys.Get("interact")[0]);
         }
 
@@ -31,6 +32,7 @@ namespace GolemFactory.Tests.EditMode
             });
             Assert.AreEqual(DisplayMode.Windowed, s.Display);
             Assert.AreEqual(1f, s.UiScale);
+            Assert.IsTrue(s.DayAndNight, "on in a file from before it");
             Assert.AreEqual("E", s.Keys.Get("interact")[0]);
         }
 

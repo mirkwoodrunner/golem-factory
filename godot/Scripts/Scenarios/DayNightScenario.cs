@@ -1,0 +1,235 @@
+using System;
+using System.Linq;
+using Godot;
+using GolemFactory.Compat;
+using GolemFactory.Golems;
+using GolemFactory.Menus;
+using GolemFactory.World;
+using CoreVector2Int = GolemFactory.Compat.Vector2Int;
+using Color = Godot.Color;
+using Vector2 = Godot.Vector2;
+
+namespace GolemFactory.Nodes.Scenarios
+{
+    /// <summary>
+    /// Day and night (docs/day-night-design.md §7, step 1), with real keys and clicks, over
+    /// <see cref="StreetFixture"/>'s golems:
+    /// <list type="number">
+    ///   <item>At noon, dusk, midnight and dawn: the player walks out of the shop front and back in. The world, the houses,
+    ///   the windows and the workshop's roof are drawn in the hour's light. Windowed, the city's pixels are no
+    ///   lighter than the street.</item>
+    ///   <item>As many windows are lit at every hour, and they stand out most at midnight.</item>
+    ///   <item>At dusk, Space stops the light with the clock.</item>
+    ///   <item>The setting keeps it day, and gives the night back.</item>
+    ///   <item>A save made at dusk and loaded at dawn opens at dusk.</item>
+    /// </list>
+    /// Writes only <c>user://scenario-saves</c>. The hours between are run through on the factory's own clock.
+    /// </summary>
+    public sealed class DayNightScenario : StreetFixture
+    {
+        private CityLayer City => Tree.GetFirstNodeInGroup(CityLayer.GroupName) as CityLayer;
+        private ShellNode Shell => Tree.GetFirstNodeInGroup(ShellNode.GroupName) as ShellNode;
+        private WorkshopRoofLayer Roof => Tree.GetFirstNodeInGroup(WorkshopRoofLayer.GroupName) as WorkshopRoofLayer;
+        private ManagementScreen Management => Tree.Root.FindChild("Management", true, false) as ManagementScreen;
+        private WorldSky Sky => World.Sky;
+
+        private static bool Windowed => DisplayServer.GetName() != "headless";
+
+        // How far the lit windows stand out from the city round them, by the hour, in light.
+        private double _noonGlow, _midnightGlow;
+
+        protected override void Plan()
+        {
+            int lit = 0;
+            Do("a new game's first morning, indoors", () =>
+            {
+                World.Tutorial?.Dismiss();
+                ProgramTheStuck();
+                lit = City.LitWindows;
+                return Sky.Hour is < 8f or > 8.2f ? $"it starts at {Sky.Hour}" : lit == 0 ? "no window is lit" : Drawn(indoors: true);
+            });
+            Do("two golems out on the street, one stopped and one with no steam", () =>
+            {
+                N.SetPlacement(new CoreVector2Int(-15, -16), Facing.East);
+                X.SetPlacement(new CoreVector2Int(-9, -18), Facing.East);
+                return null;
+            });
+
+            PlanHour("noon", 12f, LightingRules.Day, () => lit);
+            PlanHour("dusk", 18.5f, LightingRules.Dusk, () => lit);
+            PlanPause();
+            PlanSave();
+            PlanHour("midnight", 0f, LightingRules.Night, () => lit);
+            PlanSetting();
+            PlanHour("dawn", 6.5f, LightingRules.Dawn, () => lit);
+            PlanLoad();
+
+            Do("the windows stand out most at midnight", () =>
+            {
+                if (!Windowed)
+                {
+                    return null;
+                }
+                Log.Add($"a lit window is {_noonGlow:0.00} lighter than the city round it at noon and {_midnightGlow:0.00} at midnight");
+                return _midnightGlow > _noonGlow + 0.1 ? null : $"{_midnightGlow:0.00} lighter than the houses at midnight, {_noonGlow:0.00} at noon";
+            });
+        }
+
+        private void PlanHour(string name, float hour, SkyLight light, Func<int> lit)
+        {
+            Do($"on to {name}, indoors by the shop front", () =>
+            {
+                RunTo(hour);
+                Stand(-12f, -11f);
+                return null;
+            });
+            Wait(1.2);
+            Do($"{name} indoors; S", () =>
+            {
+                ScenarioCapture.Shot(Viewport, "day-night-" + name + "-indoors");
+                string problem = Near(Sky.Light.Outdoors, light.Outdoors) ?? Drawn(indoors: true) ?? Pixels(name + " indoors", out _);
+                Hold(Key.S, true);
+                return problem;
+            });
+            Until($"{name}: out on the cobbles, in the sky's light", 3, () => Drawn(indoors: false));
+            Do($"{name}: stop", () => { Hold(Key.S, false); Stand(-12f, -15f); return null; });
+            Wait(1.2);
+            Do($"{name} outdoors; W", () =>
+            {
+                ScenarioCapture.Shot(Viewport, "day-night-" + name);
+                string problem = Pixels(name, out double glow);
+                if (name == "noon")
+                {
+                    _noonGlow = glow;
+                }
+                if (name == "midnight")
+                {
+                    _midnightGlow = glow;
+                }
+                Hold(Key.W, true);
+                return problem ?? (City.LitWindows == lit() ? null : $"{City.LitWindows} windows lit at {name}, {lit()} in the morning");
+            });
+            Until($"{name}: back in, under the room's lamps", 3, () => Drawn(indoors: true));
+            Do($"{name}: stop again", () => { Hold(Key.W, false); return null; });
+        }
+
+        private void PlanPause()
+        {
+            int version = 0;
+            Do("Space, at dusk", () => { Tap(Key.Space); return null; });
+            Until("the clock is paused", 1, () => World.Clock.State == Simulation.ClockState.Paused ? null : "still running");
+            Wait(0.1);
+            Do("the light", () => { version = Sky.Version; return null; });
+            Wait(2.5);
+            Do("hasn't moved; Space", () => { Tap(Key.Space); return Sky.Version == version ? null : "it got darker while the game was paused"; });
+            Until("and goes on with the clock", 3, () => Sky.Version > version ? null : "it stands still");
+        }
+
+        private void PlanSetting()
+        {
+            foreach (bool on in new[] { false, true })
+            {
+                string state = on ? "on" : "off";
+                Do("Tab, at midnight", () => { Tap(Key.Tab); return null; });
+                Until("Management opens", 0.5, () => Management.IsOpen ? null : "not open");
+                Do("click the Settings tab", () => { Click(Management.TabButtons[UI.ManagementTab.Settings]); return null; });
+                Until("Settings shows", 0.5, () => Management.TabContent[UI.ManagementTab.Settings].Visible ? null : "not showing");
+                Do($"click Day and night {state}", () => { Click(Management.Settings.DayAndNight); return null; });
+                Until($"it's {state}", 0.5, () => GameSettingsStore.Current.DayAndNight == on ? null : "the click didn't take");
+                Do("capture it; Escape", () => { ScenarioCapture.Shot(Viewport, "day-night-setting-" + state); Tap(Key.Escape); return null; });
+                Until("Management closes", 0.5, () => !Management.IsOpen ? null : "still open");
+                Do($"the light is {(on ? "the night's" : "the day's")}, and it's still night by the clock", () =>
+                    Near(Sky.Light.Outdoors, (on ? LightingRules.Night : LightingRules.Day).Outdoors) ?? Drawn(indoors: true)
+                    ?? (Sky.Hour < 5f ? null : $"it's {Sky.Hour}"));
+            }
+        }
+
+        private string _path;
+        private float _savedHour;
+
+        private void PlanSave() => Do("a save at dusk", () =>
+        {
+            ScenarioSaves.Clear();
+            _path = SaveSlots.PathIn(SavePaths.Folder, "slot-1");
+            _savedHour = Sky.Hour;
+            World.SaveTo(_path);
+            return null;
+        });
+
+        private void PlanLoad()
+        {
+            Do("loaded at dawn", () => { World.LoadFrom(_path); return null; });
+            Wait(0.05);
+            Do("opens at dusk, at once", () =>
+            {
+                ScenarioSaves.Clear();
+                Log.Add($"a save from {_savedHour:0.0} opened at {Sky.Hour:0.0}");
+                return Math.Abs(Sky.Hour - _savedHour) < 0.1f ? Drawn(indoors: true) : $"it opened at {Sky.Hour}, and was saved at {_savedHour}";
+            });
+        }
+
+        /// <summary>Runs the factory's clock to the next time it's <paramref name="hour"/>.</summary>
+        private void RunTo(float hour)
+        {
+            float on = (hour - Sky.Hour + DayCycle.HoursPerDay) % DayCycle.HoursPerDay;
+            World.Clock.Advance(on * DayCycle.TicksPerHour / World.Clock.TicksPerSecond / World.Clock.Speed);
+        }
+
+        /// <summary>What every layer is drawn in, as it ends up on screen under the whole world's tint.</summary>
+        private string Drawn(bool indoors)
+        {
+            SkyLight light = Sky.Light;
+            Compat.Color dim = indoors ? light.CityFromIndoors : Compat.Color.white;
+            Color world = Shell.Ambient.Color;
+            string roof = indoors ? Roof.Visible ? "the roof is on" : null
+                : !Roof.Visible || Roof.Modulate.A < 0.99f ? "the roof isn't on" : Near(Roof.SelfModulate * world, light.Outdoors * light.WorkshopRoof, "the roof");
+            return Near(world, indoors ? light.Indoors : light.Outdoors, "the world")
+                ?? Near(City.HousesTint * world, light.Outdoors * light.Houses * dim, "the houses")
+                ?? Near(City.WindowsTint * world, light.Outdoors * light.Windows, "the windows") ?? roof;
+        }
+
+        private static string Near(Compat.Color drawn, Compat.Color wanted) => Near(Ugui.ToGodot(drawn), wanted, "the light");
+
+        private static string Near(Color drawn, Compat.Color wanted, string what) =>
+            Math.Abs(drawn.R - wanted.r) < 0.02f && Math.Abs(drawn.G - wanted.g) < 0.02f && Math.Abs(drawn.B - wanted.b) < 0.02f
+                ? null : $"{what}: drawn in {drawn}, not {wanted}";
+
+        /// <summary>The city on screen is no lighter than the street, and how far a lit window stands out from it.</summary>
+        private string Pixels(string name, out double glow)
+        {
+            glow = 0;
+            if (!Windowed)
+            {
+                return null;
+            }
+            double? light = CityLook.MeanLightness(Viewport, Tree.Root, out _);
+            if (light == null)
+            {
+                return name + ": no city in view";
+            }
+            double? windows = CityLook.WindowLightness(Viewport, Tree.Root, World.CityLights);
+            if (windows == null)
+            {
+                return name + ": no lit window in view";
+            }
+            glow = windows.Value - light.Value;
+            double most = CityLook.Most(Sky.Light);
+            Log.Add($"{name}: the city {light:0.000}, the street {most:0.000}");
+            return light <= most ? null : $"{name}: the city's mean lightness is {light:0.000}, over the street's {most:0.000}";
+        }
+
+        private static void Hold(Key key, bool down) =>
+            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = down });
+
+        private void Click(Control control)
+        {
+            Vector2 at = control.GetGlobalRect().GetCenter();
+            PointAt(at * Tree.Root.ContentScaleFactor);
+            Vector2 window = at * Tree.Root.ContentScaleFactor;
+            foreach (bool pressed in new[] { true, false })
+            {
+                Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = pressed, Position = window, GlobalPosition = window });
+            }
+        }
+    }
+}

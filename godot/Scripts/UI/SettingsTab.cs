@@ -32,6 +32,7 @@ namespace GolemFactory.Nodes
         public CheckBox Fullscreen { get; private set; }
         public HSlider UiScale { get; private set; }
         public CheckBox ReducedMotion { get; private set; }
+        public CheckBox DayAndNight { get; private set; }
         public CheckBox ColorBlindMarks { get; private set; }
         public Button ResetKeys { get; private set; }
 
@@ -91,6 +92,7 @@ namespace GolemFactory.Nodes
             column.AddChild(ScaleNote);
             ShowScale();
             ReducedMotion = Check(column, "ReducedMotion", "Reduced motion", Settings.ReducedMotion, on => { Settings.ReducedMotion = on; Commit(); });
+            DayAndNight = Check(column, "DayAndNight", "Day and night", Settings.DayAndNight, on => { Settings.DayAndNight = on; Commit(); });
             ColorBlindMarks = Check(column, "ColorBlindMarks", "Colour-blind marks", Settings.ColorBlindMarks, on => { Settings.ColorBlindMarks = on; Commit(); });
 
             // The reset sits beside the heading, not under the list: each key added would push it

@@ -22,6 +22,7 @@ namespace GolemFactory.Nodes.Scenarios
     {
         private WorkshopRoofLayer Roof => Tree.GetFirstNodeInGroup(WorkshopRoofLayer.GroupName) as WorkshopRoofLayer;
         private CityLayer City => Tree.GetFirstNodeInGroup(CityLayer.GroupName) as CityLayer;
+        private ShellNode Shell => Tree.GetFirstNodeInGroup(ShellNode.GroupName) as ShellNode;
         private CityOfficeView Office => (Tree.GetFirstNodeInGroup(BuildingsLayer.GroupName) as BuildingsLayer)?.Office;
         private GolemHoverNode Hover => Tree.Root.FindChild("GolemHover", true, false) as GolemHoverNode;
 
@@ -39,11 +40,20 @@ namespace GolemFactory.Nodes.Scenarios
 
         private string Inside() =>
             Roof.Visible ? $"the roof shows, {Roof.Modulate.A:0.00}"
-            : City.HousesTint.R > LightingRules.CityFromIndoors.r + 0.01f ? $"the city's tint is {City.HousesTint}" : null;
+            : CityTint(World.Sky.Light.Houses * World.Sky.Light.CityFromIndoors);
+
+        /// <summary>The houses as they end up on screen, under the whole world's tint: the hour's light, and this on top of it.</summary>
+        private string CityTint(Compat.Color onTop)
+        {
+            Color wanted = Ugui.ToGodot(World.Sky.Light.Outdoors * onTop);
+            Color drawn = City.HousesTint * Shell.Ambient.Color;
+            return Mathf.Abs(drawn.R - wanted.R) < 0.01f && Mathf.Abs(drawn.G - wanted.G) < 0.01f && Mathf.Abs(drawn.B - wanted.B) < 0.01f
+                ? null : $"the city's tint is {drawn}, not {wanted}";
+        }
 
         private string RoofOn() => Roof.Visible && Roof.Modulate.A > 0.99f ? null : $"the roof is {(Roof.Visible ? Roof.Modulate.A : 0f):0.00} on";
 
-        private string Street() => RoofOn() ?? (City.HousesTint.R < 0.99f ? $"the city's tint is {City.HousesTint}" : null);
+        private string Street() => RoofOn() ?? CityTint(World.Sky.Light.Houses);
 
         protected override void Plan()
         {
@@ -118,7 +128,7 @@ namespace GolemFactory.Nodes.Scenarios
                 return null;
             });
             Until("a tool in hand takes the roof off, the city as it was", 2, () =>
-                !World.Build.IsBuildToolActive ? "no tool in hand" : Roof.Visible ? "the roof is still there" : City.HousesTint.R < 0.99f ? "the city dimmed" : null);
+                !World.Build.IsBuildToolActive ? "no tool in hand" : Roof.Visible ? "the roof is still there" : CityTint(World.Sky.Light.Houses));
             Until("and the golem can be pointed at", 1, () => Hover.Hovered == N ? null : "nothing hovered");
             Do("capture it; Escape", () =>
             {

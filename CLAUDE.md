@@ -37,7 +37,7 @@ Read the docs before making design calls, not just the code:
 - `docs/city-backdrop-design.md` -- the city drawn around the workshop, in place of the grey. §0: invariants.
 - `docs/city-dressing-design.md` -- vouchers dress the square and street after the tower. §0: invariants.
 - `docs/layouts-design.md` -- copying a line and stamping it down again, outlines, pick and undo. §0: invariants.
-- `docs/day-night-design.md` -- the hour on the factory's clock, in the light only (approved). §0: invariants.
+- `docs/day-night-design.md` -- the hour on the factory's clock, in the light only (step 1 built). §0: invariants.
 - `docs/crossings-design.md` -- a steam pipe passing under a belt, two buildings on one tile. §0: invariants.
 - `docs/region-design.md` -- the second region, the Docks: east of the street, from chapter 9.
 - `docs/golem-sales-design.md` -- golem orders at the City Office from chapter 5; the Golem Foundry.
@@ -109,7 +109,7 @@ opens straight on a new game. It is the only scene.
 **Scenarios** (`Scripts/Scenarios/`) are the scene-level checks. `ScenarioRunner` is a node in the scene; `--
 --scenario <name>` runs one to a verdict, prints `[scenario <name>] PASS|FAIL …` and exits 0/1. An unknown name fails
 and lists the known ones. Current scenarios: `world`, `build`, `interact`, `golems`, `golem-motion`, `workbench`,
-`management`, `save`, `tutorial`, `playtest-kit`, `inventory`, `moods`, `hover`, `hud`, `font-glyphs`, `perf`, `art`, `audio`, `feel`, `settings`, `accessibility`, `title`, `slots`, `overview`, `creative`, `supply`, `contracts`, `endless`, `dressing`, `docks`, `golem-sales`, `gamepad`, `guide-ahead`, `gamepad-ui`, `tick-visuals`, `city`, `roof`, `layouts`, `crossings`; a line on
+`management`, `save`, `tutorial`, `playtest-kit`, `inventory`, `moods`, `hover`, `hud`, `font-glyphs`, `perf`, `art`, `audio`, `feel`, `settings`, `accessibility`, `title`, `slots`, `overview`, `creative`, `supply`, `contracts`, `endless`, `dressing`, `docks`, `golem-sales`, `gamepad`, `guide-ahead`, `gamepad-ui`, `tick-visuals`, `city`, `roof`, `day-night`, `layouts`, `crossings`; a line on
 each is in `godot/Scripts/Scenarios/CLAUDE.md`, and what each checks in full is in `docs/scenarios.md`.
 
 To add a scenario, implement `IScenario` and register it in `ScenarioRunner.Scenarios`. `--demo` (alias `--spike-demo`)
@@ -136,6 +136,10 @@ player must be in `CityBackdrop.IsKept`, or a house stands on it. `CityLights` l
 tower: a new authored contract changes `CityLights.ContractsOf`, and a new body that posts them needs a ward.
 **From the street the workshop has its roof on, and from inside the city is dimmed** (§2a): Core's `WorkshopView`. Anything that
 draws over the world for a thing inside the workshop, a badge or a pointer, asks `WorkshopView.Hides(cell)` first.
+
+**The light has an hour** (`docs/day-night-design.md`): `SandboxWorld.Sky` says every tint, and `LightingRules` keeps the colours. The
+whole world takes one tint, so art that the room's lamps shouldn't light sets its own from `WorldSky`. Never a blue light on
+the factory: blue means no steam. No rule reads the hour.
 
 ## The Sandbox is composed in Core
 

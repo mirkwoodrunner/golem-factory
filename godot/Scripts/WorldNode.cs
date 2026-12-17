@@ -124,8 +124,8 @@ namespace GolemFactory.Nodes
             // showcase never saves.
             Sandbox.SaveFolder = IsShowcase ? null : SavePaths.FolderFor(Sandbox.Creative);
 
-            // The player's Reduced motion (docs/menus-design.md §5), now and whenever it changes.
-            Sandbox.Motion.Reduced = GameSettingsStore.Load().ReducedMotion;
+            // The player's Reduced motion (docs/menus-design.md §5) and Day and night, now and whenever it changes.
+            OnSettingsApplied(GameSettingsStore.Load());
             GameSettingsStore.Applied += OnSettingsApplied;
 
             // The sound (docs/audio-design.md): plays what the world's AudioDirector decides.
@@ -164,7 +164,11 @@ namespace GolemFactory.Nodes
             }
         }
 
-        private void OnSettingsApplied(Settings.GameSettings settings) => Sandbox.Motion.Reduced = settings.ReducedMotion;
+        private void OnSettingsApplied(Settings.GameSettings settings)
+        {
+            Sandbox.Motion.Reduced = settings.ReducedMotion;
+            Sandbox.Sky.AlwaysDay = !settings.DayAndNight;
+        }
 
         public override void _ExitTree()
         {

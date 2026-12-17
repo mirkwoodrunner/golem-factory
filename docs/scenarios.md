@@ -309,6 +309,13 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   from deliveries, and its windows wait for the bell. A save and a load bring the same windows back at once. With every
   contract and stage done, three in five are lit and the lightness still holds. Captures `city-<place>-normal`,
   `city-<place>-wide`, `city-smoke`, `city-roof-click`, `city-contract-before`, `city-contract-after`, `city-stage`.
+- `day-night` (Sandbox): the hour's light (`docs/day-night-design.md`) with real keys and clicks, over `StreetFixture`'s golems, two
+  of them out on the street with no steam. A new game starts at 8 AM. At noon, dusk, midnight and dawn, the player walks out of the
+  shop front and back: the world, the houses, the lit windows and the roof are in that hour's light, and as many windows are lit.
+  Windowed, the city's pixels are no lighter than the street, and the lit windows stand out most at midnight. Space at dusk stops the
+  light. The Day and night setting, clicked off at midnight, gives the day's light while the hour stays, and gives the night back. A save
+  from dusk, loaded at dawn, opens at dusk. Captures `day-night-<hour>`, `day-night-<hour>-indoors`, `day-night-setting-off` and
+  `-on`.
 - `roof` (Sandbox): the workshop from inside and from the street (`docs/city-backdrop-design.md` §2a), over
   `StreetFixture`'s golems. Inside, the roof is off and the city dimmed. S walks the player out of the shop front: the
   roof fades on, the city isn't dimmed, and as many windows are lit. With the wheel out, a stopped golem's badge is on

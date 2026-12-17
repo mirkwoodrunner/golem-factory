@@ -293,7 +293,8 @@ namespace GolemFactory.Nodes
             _dropTile.AddChild(_dropArrow);
 
             _badgeLayer = SharedBadgeLayer();
-            _badgeStyle = new StyleBoxFlat { ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 3, ContentMarginBottom = 3 };
+            _badgeStyle = new StyleBoxFlat { ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 3, ContentMarginBottom = 3, BorderColor = Ugui.ToGodot(GolemMoodPalette.BadgeEdge) };
+            _badgeStyle.SetBorderWidthAll(1);
             _badge = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
             _badge.AddThemeStyleboxOverride(PanelStyle, _badgeStyle);
             _badgeLabel = new Label { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };

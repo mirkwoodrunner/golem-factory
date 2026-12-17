@@ -999,7 +999,7 @@ banded texture's size, then boiler glows altogether (the hot pipes stay, as they
   - a boiler with no fuel has no glow; glow rises with load; a pipe is hot exactly when it
     carries steam (`SteamNetworkTests`: a dry boiler's pipes go cold, a pipe two boilers share
     stays hot while either has Coke).
-- `check_art.py` check 10 multiplies the golem tint check by `LightingRules.Ambient`, so a
+- `check_art.py` check 10 multiplies the golem tint check by `LightingRules.Ambient` (and, since 2026-12-17, by each light of `day-night-design.md` §3), so a
   darker room fails the golems before it ships.
 - The `world` scenario: the `CanvasModulate` colour is `LightingRules.Ambient`; still seven
   sconces; each boiler's light follows its state (a fuelled boiler glows, one run dry doesn't).

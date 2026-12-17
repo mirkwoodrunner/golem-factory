@@ -50,6 +50,7 @@ namespace GolemFactory.Nodes
         private Texture2D _sheet;
         private WorldNode _world;
         private int _drawnNorth = int.MinValue;
+        private int _skyVersion = -1;
 
         /// <summary>The floor's north row the roof was last drawn for, for a scenario.</summary>
         public int DrawnNorth => _drawnNorth;
@@ -88,6 +89,12 @@ namespace GolemFactory.Nodes
             {
                 Modulate = new Color(1f, 1f, 1f, shown);
             }
+            if (_world.Sandbox.Sky.Version != _skyVersion)
+            {
+                _skyVersion = _world.Sandbox.Sky.Version;
+                SelfModulate = Ugui.ToGodot(_world.Sandbox.Sky.WorkshopRoof); // its own: the smoke is a child
+                Smoke.Node.SelfModulate = Ugui.ToGodot(_world.Sandbox.Sky.Open);
+            }
             if (_world.Bounds.NorthExtent != _drawnNorth)
             {
                 _drawnNorth = _world.Bounds.NorthExtent;
@@ -97,7 +104,7 @@ namespace GolemFactory.Nodes
 
         public override void _Draw()
         {
-            Color tint = Ugui.ToGodot(LightingRules.WorkshopRoof);
+            Color tint = Colors.White; // the hour's is the node's
             const float left = -Bays * BayWidth / 2f;
             const float right = -left;
             const float foot = Foot, wallTop = WallTop;

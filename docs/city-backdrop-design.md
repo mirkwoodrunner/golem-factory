@@ -35,8 +35,8 @@ Tower lights more. By the time the tower chimes, the player can see the city the
    rule reads it.
 2. **Never mistaken for the factory.** No city piece looks like a golem, a crate, a belt or a cart, and
    none has a ring, a prompt or a badge.
-3. **Darker than the floor.** The houses' and lanes' mean lightness stays at or under 0.28. The mockup's is 0.27,
-   and the built city's is 0.25 to 0.28, with the most windows lit. The harbour is brighter near the quay, where it meets the Docks' own water.
+3. **No lighter than the street.** The houses' and lanes' mean lightness stays at or under the street's middle tone at the same
+   hour (`day-night-design.md` §3). Until day and night, the city was always dark and the limit was 0.28. The harbour is brighter near the quay, where it meets the Docks' own water.
 4. **Colours keep their meanings.** No saturated red, no steel blue. Windows are the sconces' amber.
 5. **Nothing is ever knocked down.** Ground the player can buy later is empty from the start (§2), so no
    house vanishes for a floor row.

@@ -20,24 +20,53 @@ namespace GolemFactory.World
         /// <summary>The 0.95 grey the room had before, Unity's third setting: what <see cref="FloorLightnessSlack"/> is measured from.</summary>
         public static readonly Color PreviousAmbient = new Color(0.95f, 0.95f, 0.95f);
 
-        // --- The city past the walls (docs/city-backdrop-design.md §0.3) ---------------------------
+        // --- The hours (docs/day-night-design.md §3) -----------------------------------------------
+        //
+        // Play tunes these. LightingRulesTests holds every hour between them to the limits below, and
+        // check_art.py reads each Outdoors and Indoors as it does Ambient (keep their new Color(...) form).
+
+        /// <summary>The room by night, as dark as the floor may get.</summary>
+        public static readonly Color NightIndoors = new Color(0.88f, 0.83f, 0.76f);
+
+        public static readonly Color DayOutdoors = new Color(1.25f, 1.21f, 1.12f);
+        public static readonly Color DuskOutdoors = new Color(1.10f, 0.93f, 0.78f);
 
         /// <summary>
-        /// What the city's houses, its ground and its lit windows are darkened by, before
-        /// <see cref="Ambient"/>: the houses sit behind the floor in lightness, and the windows don't.
+        /// Never blue: under a blue light a working golem is the colour of a starved one. And as dim as it may get:
+        /// any darker and the darkest chassis are too dark for their mood tints (check_art.py's check 10).
         /// </summary>
-        public static readonly Color City = new Color(0.60f, 0.55f, 0.535f);
-        public static readonly Color CityGround = new Color(0.69f, 0.65f, 0.65f);
-        public static readonly Color CityWindow = new Color(0.86f, 0.79f, 0.72f);
+        public static readonly Color NightOutdoors = new Color(0.81f, 0.75f, 0.76f);
+        public static readonly Color DawnOutdoors = new Color(1.02f, 0.94f, 0.90f);
 
-        /// <summary>What the houses and lanes are darkened by again while the view is inside the workshop.</summary>
-        public static readonly Color CityFromIndoors = new Color(0.42f, 0.40f, 0.47f);
+        public static readonly SkyLight Day = new SkyLight(
+            outdoors: DayOutdoors, indoors: Ambient,
+            houses: new Color(0.77f, 0.75f, 0.73f), ground: new Color(0.80f, 0.78f, 0.76f),
+            windows: new Color(0.70f, 0.62f, 0.56f), workshopRoof: new Color(0.95f, 0.93f, 0.90f),
+            cityFromIndoors: new Color(0.70f, 0.69f, 0.70f));
 
-        /// <summary>The workshop's own roof, from the street: lighter than the city's, as it's the player's.</summary>
-        public static readonly Color WorkshopRoof = new Color(0.80f, 0.76f, 0.74f);
+        public static readonly SkyLight Dusk = new SkyLight(
+            outdoors: DuskOutdoors, indoors: Ambient,
+            houses: new Color(0.72f, 0.64f, 0.62f), ground: new Color(0.80f, 0.74f, 0.74f),
+            windows: new Color(1.00f, 0.94f, 0.88f), workshopRoof: new Color(0.88f, 0.80f, 0.76f),
+            cityFromIndoors: new Color(0.62f, 0.60f, 0.63f));
 
-        /// <summary>The most the city's mean lightness (OKLab) may be on screen. The street's is 0.30.</summary>
-        public const float CityMaxLightness = 0.28f;
+        public static readonly SkyLight Night = new SkyLight(
+            outdoors: NightOutdoors, indoors: NightIndoors,
+            houses: new Color(0.43f, 0.46f, 0.60f), ground: new Color(0.48f, 0.51f, 0.63f),
+            windows: new Color(1.20f, 1.03f, 0.84f), workshopRoof: new Color(0.74f, 0.74f, 0.78f),
+            cityFromIndoors: new Color(0.42f, 0.40f, 0.47f));
+
+        public static readonly SkyLight Dawn = new SkyLight(
+            outdoors: DawnOutdoors, indoors: Ambient,
+            houses: new Color(0.68f, 0.66f, 0.72f), ground: new Color(0.76f, 0.74f, 0.78f),
+            windows: new Color(0.95f, 0.88f, 0.82f), workshopRoof: new Color(0.87f, 0.84f, 0.86f),
+            cityFromIndoors: new Color(0.60f, 0.58f, 0.62f));
+
+        /// <summary>
+        /// The street's middle tone, off <c>street_cobble.png</c> and <c>street_cobble_b.png</c>. Under the same hour's
+        /// light, the city's mean lightness (OKLab) is no more than its: the houses stay behind the ground in front of them.
+        /// </summary>
+        public static readonly Color StreetTone = new Color(0.204f, 0.200f, 0.224f);
 
         // --- The wall sconces ----------------------------------------------------------------
 

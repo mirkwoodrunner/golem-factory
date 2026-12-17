@@ -77,6 +77,12 @@ namespace GolemFactory.Save
         public List<SavedLayoutEntry> savedLayouts;
 
         /// <summary>
+        /// The city's time, in ticks since its first morning (docs/day-night-design.md §0.7): the clock's own count
+        /// starts again at a load. 0 in an older save, which opens in the morning.
+        /// </summary>
+        public long skyTicks;
+
+        /// <summary>
         /// What a save slot shows about this save (docs/menus-design.md §7): when it was written,
         /// where the guide was, how big the factory is. Null in a save from before slots; a slot
         /// then falls back to the file's own time. Nothing here is read back into the world.

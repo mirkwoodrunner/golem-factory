@@ -68,6 +68,8 @@ namespace GolemFactory.Settings
         public DisplayMode Display = DisplayMode.Windowed;
         public float UiScale = 1f;
         public bool ReducedMotion;
+        /// <summary>Off, it's always day (docs/day-night-design.md §5). Looks only: the hour still goes by.</summary>
+        public bool DayAndNight = true;
         /// <summary>Stripes on a golem's source tile, and the guide naming them (<see cref="ColourMarks"/>).</summary>
         public bool ColorBlindMarks;
         public KeyBindings Keys = KeyBindings.Defaults();
@@ -106,6 +108,7 @@ namespace GolemFactory.Settings
                 ["display"] = Display.ToString(),
                 ["ui_scale"] = UiScale.ToString("0.##", CultureInfo.InvariantCulture),
                 ["reduced_motion"] = ReducedMotion ? "1" : "0",
+                ["day_and_night"] = DayAndNight ? "1" : "0",
                 ["colorblind_marks"] = ColorBlindMarks ? "1" : "0",
             };
             foreach (KeyValuePair<string, string> pair in Keys.ToPairs())
@@ -132,6 +135,7 @@ namespace GolemFactory.Settings
                 s.SetUiScale(scale);
             }
             s.ReducedMotion = pairs.TryGetValue("reduced_motion", out string r) && r == "1";
+            s.DayAndNight = !pairs.TryGetValue("day_and_night", out string n) || n != "0";
             s.ColorBlindMarks = pairs.TryGetValue("colorblind_marks", out string c) && c == "1";
             foreach (KeyValuePair<string, string> pair in pairs)
             {

@@ -1,6 +1,7 @@
 # Day and night
 
-**Status: approved 2026-12-17.** The user took every recommendation (§8). Nothing is built. The mockups are
+**Status: approved 2026-12-17.** The user took every recommendation (§8). Step 1 of §7, the sky, is
+built. Where the build differs, the section says so. The mockups are
 `mock-outdoors.png`, `mock-indoors.png`, `mock-day.png`, `mock-dusk.png` and `mock-night.png` in `public/images/daynight/`
 (kept locally). They are real game frames, drawn with other light numbers and no painting over.
 
@@ -31,7 +32,8 @@ and the hour is seen past its walls.
 5. **The hour never changes which windows are lit.** The contracts and the tower do that (`city-backdrop-design.md` §3). The
    hour only changes how much they stand out.
 6. **The city doesn't outshine the street** at any hour (§3).
-7. **No save field.** The hour comes from the tick, which saves already keep, so an older save opens at its own hour.
+7. **A save opens at its own hour.** As approved, this said that saves already keep the tick. They don't: the clock starts
+   again at 0 on a load, so a save has one more number, `skyTicks`. An older save opens at 8 AM.
 8. **The frame budget holds,** as in `city-backdrop-design.md` §0.9.
 
 ## 1. The day
@@ -69,32 +71,34 @@ second. Seen from the street, the open rows behind the shop front are in dayligh
 
 ## 3. The numbers to start from
 
-Each is a multiplier on the art. Play judges them, and Core's `LightingRules` keeps them.
+Each is a multiplier on the art. Play judges them, and Core's `LightingRules` keeps them, with a dawn between night and day.
+These are as built:
 
-| | Now | Day | Dusk | Night |
+| | Before | Day | Dusk | Night |
 |---|---|---|---|---|
-| Outdoor light | 0.94, 0.88, 0.80 | 1.25, 1.21, 1.12 | 1.10, 0.93, 0.78 | 0.74, 0.68, 0.70 |
-| Indoor light | 0.94, 0.88, 0.80 | as now | as now | 0.88, 0.83, 0.76 |
-| Houses, on top of it | 0.60, 0.55, 0.54 | 0.86, 0.84, 0.82 | 0.72, 0.64, 0.62 | 0.46, 0.50, 0.64 |
+| Outdoor light | 0.94, 0.88, 0.80 | 1.25, 1.21, 1.12 | 1.10, 0.93, 0.78 | 0.81, 0.75, 0.76 |
+| Indoor light | 0.94, 0.88, 0.80 | as before | as before | 0.88, 0.83, 0.76 |
+| Houses, on top of the outdoor light | 0.60, 0.55, 0.54 | 0.77, 0.75, 0.73 | 0.72, 0.64, 0.62 | 0.43, 0.46, 0.60 |
+| The city again, seen from indoors | 0.42, 0.40, 0.47 | 0.70, 0.69, 0.70 | 0.62, 0.60, 0.63 | 0.42, 0.40, 0.47 |
 
-Measured on the mockups and the art, in OKLab. The golems' rows use one middle tone for a golem's body, and step 1 measures the
-real pictures:
+Measured in OKLab lightness, off windowed frames of the built game:
 
-| | Now | Day | Dusk | Night | Limit |
-|---|---|---|---|---|---|
-| The street's middle tone, lightness | 0.30 | 0.37 | 0.32 | 0.26 | |
-| The city from the street, mean lightness | 0.20 to 0.22 | 0.36 to 0.39 | 0.28 to 0.31 | 0.20 to 0.23 | The street's |
-| A starved golem from a working one | 0.125 | 0.160 | 0.140 | 0.102 | 0.10 |
-| A stalled golem from a working one | 0.152 | 0.198 | 0.152 | 0.124 | 0.10 |
-| The blue badge on the street | 0.18 | **0.13** | 0.18 | 0.21 | 0.15 |
+| | Day | Dusk | Night | Limit |
+|---|---|---|---|---|
+| The street's middle tone | 0.37 | 0.32 | 0.28 | |
+| The city, seen from the street | 0.34 to 0.37 | 0.31 | 0.24 | The street's |
+| The city, seen from indoors | 0.28 to 0.31 | 0.24 | 0.17 to 0.18 | |
+| A lit window, over the city round it | 0.31 | | 0.46 | |
 
-Two of these need work in step 1:
+What the build changed from the mockups:
 
-- **The blue badge is too close to the street by day.** Badges get a dark edge, one pixel wide, at every hour. If that isn't
-  enough, the day comes down to 1.15, which measured 0.15 but looked dull.
-- **The city is a touch lighter than the street by day.** Its houses come down a few hundredths. The city's own limit, a mean
-  of 0.28 (`city-backdrop-design.md` §0.3), was set for a city that is always dark. It becomes "no lighter than the street
-  at the same hour".
+- **The night is a little lighter outdoors.** `check_art.py` now measures every golem picture under every light, not only the
+  room's. At the mockup's 0.74, the darkest chassis were too dark for their mood tints to read.
+- **The houses are a little darker by day,** so the city is never lighter than the street. That replaces the city's fixed limit of
+  0.28 (`city-backdrop-design.md` §0.3), which was set for a city that is always dark.
+- **Every badge has a thin dark edge.** The blue "no steam" plate alone is 0.13 from the street by day, where 0.15 is the least.
+- **The city is dimmed less from indoors by day.** At the mockup's numbers, noon and dusk looked alike from the workshop, where the
+  player spends most of the game.
 
 ## 4. The clock shows the hour
 
@@ -111,10 +115,11 @@ night hard to see or the change a distraction. Lamps and windows then stay as th
 
 ## 6. In code
 
-- **Core:** `World/DayCycle`, a static class like `TickVisuals`. It turns a tick into an hour, a day, and the colours of §3, and says
-  whether the lamps are lit. `LightingRules` keeps the colours, with today's as the indoor day.
-- **Nodes:** one node reads it each frame. It sets the room's tint (`ShellNode.Ambient`) and, when a step has passed, the city's. The
-  city's tint moves from its drawings to their canvases, which it already dims that way, so no house is drawn again.
+- **Core:** `World/DayCycle`, a static class like `TickVisuals`, turns a tick into an hour and an hour into the colours of §3.
+  `LightingRules` keeps the colours. `WorldSky`, on `SandboxWorld`, says what each thing is tinted with now: Godot tints the whole
+  world with one colour, so the room's is divided out of the city's.
+- **Nodes:** `ShellNode` sets the world's tint, and `CityLayer` and `WorkshopRoofLayer` their own, each only when `WorldSky.Version` has
+  moved. The city's tints are on its canvases, not in its drawings, so no house is drawn again for the hour.
 - **Lamps:** `CityDressingView` turns its lights off by day, and its lamps need a picture with the flame out. The script that drew them
   can draw that.
 - **Cost:** no new lights and no new draws. By day there are fewer lights than now.
@@ -123,10 +128,11 @@ night hard to see or the change a distraction. Lamps and windows then stay as th
 
 Each step ends with the Core tests, every scenario, `perf` and frames to look at, and can be kept without the next.
 
-1. **The sky.** `DayCycle`, the light outdoors, indoors and on the city, the badge's edge, and the setting. A new `day-night` scenario
+1. **The sky (built 2026-12-17).** `DayCycle`, the light outdoors, indoors and on the city, the badge's edge, and the setting. A new `day-night` scenario
    walks in and out at noon, dusk and midnight, and reads the pixels. It pauses at dusk, and loads a save at its own hour. `LightingRulesTests`
    checks §3's limits at every step of the day, not at one light.
-2. **The clock and the lamps.** The short hand, the hover line, and the street lamps at dusk.
+2. **The clock and the lamps.** The short hand, the hover line, and the street lamps at dusk. And the workshop's own roof windows: as
+   step 1 left them, they take the whole roof's tint, so they glow by day and are dull at night, which is backwards.
 3. **The city lives by it.** Small things, one at a time, each only if it looks right: shop windows throw light on the pavement at night,
    and the carts hang a lantern. The finished Clock Tower strikes at 8 AM and 8 PM, quietly, with the bell the game already has.
 
