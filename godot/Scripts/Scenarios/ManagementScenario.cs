@@ -547,10 +547,11 @@ namespace GolemFactory.Nodes.Scenarios
         private void Click(Control control)
         {
             Vector2 at = control.GetGlobalRect().GetCenter();
-            _tree.Root.WarpMouse(at);
-            Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
-            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at });
-            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at });
+            _tree.Root.WarpMouse(at); // canvas pixels, where an event takes window pixels
+            Vector2 window = at * _tree.Root.ContentScaleFactor;
+            Input.ParseInputEvent(new InputEventMouseMotion { Position = window, GlobalPosition = window });
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = window, GlobalPosition = window });
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = window, GlobalPosition = window });
         }
 
         private void Tap(Key key)

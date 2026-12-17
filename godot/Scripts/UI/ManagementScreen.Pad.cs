@@ -60,6 +60,16 @@ namespace GolemFactory.Nodes
             }
             // The Start that opened the screen is still "just pressed" in the frame it opens.
             bool opening = Engine.GetProcessFrames() <= _padOpenedFrame + 1;
+            if (_typingRow != null)
+            {
+                bool keep = Input.IsActionJustPressed(PlayerNode.Interact);
+                if (!opening && (keep || Input.IsActionJustPressed(BuildCursorNode.CancelAction)))
+                {
+                    StopTyping(keep);
+                }
+                _pad.Update(PadStops(), delta);
+                return;
+            }
             if (!opening && (Input.IsActionJustPressed(BuildCursorNode.CancelAction) || Input.IsActionJustPressed(ToggleAction)))
             {
                 Close();

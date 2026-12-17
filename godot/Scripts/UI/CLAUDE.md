@@ -45,6 +45,13 @@ a fixed height over the rack:** the plate comes and goes, so a panel above it as
 `BuildMenuNode.Top`, and what must clear the bench's panel too asks `HandCrankPanelNode.Top`. The
 column's fullest state ends 4 px over the rack: a taller piece in either fails the `hud` scenario.
 
+# The one text field
+
+A kept layout's name (`ManagementScreen.Layouts.cs`). A focused `LineEdit` takes key events before any
+`_UnhandledInput`, but a screen's `_Input` runs first, so what ends the typing (Escape, Tab, a click elsewhere) is handled
+there. Its row is updated in place, never rebuilt, or the button the player clicked next is gone before it's pressed.
+A key that opens a field is still down: its echo is swallowed.
+
 # Screens and the player's hands
 
 **The player's hands are Core's `PlayerInteractor`** (`SandboxWorld.Interactor`). `PlayerNode`

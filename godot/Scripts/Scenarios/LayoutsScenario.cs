@@ -29,6 +29,9 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>With an empty pack a click leaves the whole line as outlines. They can be walked over, and a
     ///   save keeps them. Beside them, E builds what the goods allow, buildings first, and the pad's A the rest. Z
     ///   puts them back, and the wrecking bar clears them.</item>
+    ///   <item>The plate's button keeps a layout in hand, and nothing lands under it. G then opens the Patents
+    ///   tab on its name, where the letters of the game's keys are only letters. The list's buttons rename it, use it and,
+    ///   on a second press, delete it, and the pad does the same.</item>
     ///   <item>Z does nothing with a screen open, says so with nothing left, and a rebound key works.</item>
     ///   <item>On the pad, Left on the d-pad picks with empty hands and undoes with a tool in hand.
     ///   L1's last stop is the copy tool: R2 and the right stick draw the box, R1 turns, R2 stamps.</item>
@@ -80,14 +83,16 @@ namespace GolemFactory.Nodes.Scenarios
             PlanGolem();
             PlanCopy();
             PlanOutlines();
+            PlanSaved();
             PlanRefusals();
             PlanPad();
             PlanPadCopy();
+            PlanPadSaved();
         }
 
         protected override void Cleanup()
         {
-            foreach (JoyButton b in new[] { JoyButton.A, JoyButton.DpadLeft, JoyButton.B, JoyButton.LeftShoulder, JoyButton.RightShoulder })
+            foreach (JoyButton b in new[] { JoyButton.A, JoyButton.X, JoyButton.DpadLeft, JoyButton.B, JoyButton.LeftShoulder, JoyButton.RightShoulder })
             {
                 Button(b, false);
             }
@@ -440,6 +445,185 @@ namespace GolemFactory.Nodes.Scenarios
                 Log("a line stamped with an empty pack: outlined, saved, built by E and by the pad in two visits, undone and cleared");
                 return null;
             });
+        }
+
+        private ManagementScreen Management => (ManagementScreen)Sandbox.ManagementScreen;
+        private ManagementScreen.LayoutRow Row => Management.LayoutRows.FirstOrDefault();
+
+        private void Copy()
+        {
+            Do("C", () => { Tap(Key.C); PointAtCell(From); return null; });
+            Do("press", () => { Mouse(From, true); return null; });
+            Do("drag over the line", () => { PointAtCell(To + new CoreVector2Int(1, 0)); return null; });
+            Do("let go", () => { Mouse(To + new CoreVector2Int(1, 0), false); return null; });
+            Wait(0.4);
+        }
+
+        // A letter at a time, as a keyboard sends them: the key, and what it writes.
+        private void Type(string text)
+        {
+            foreach (char c in text)
+            {
+                var key = (Key)char.ToUpperInvariant(c);
+                Do($"type '{c}'", () => { Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Unicode = c, Pressed = true }); return null; });
+                Do($"'{c}' up", () => { Press(key, false); return null; });
+            }
+        }
+
+        private void PlanSaved()
+        {
+            Copy();
+            Do("the plate offers to keep it", () => Menu.Held.ButtonText == "[G] Save layout" && Menu.Held.NameText == "Layout"
+                ? HudCheck.Problem(Tree) : $"'{Menu.Held.NameText}', '{Menu.Held.ButtonText}'");
+            Do("the pointer on the button", () => { PointAt(Menu.Held.Button); return null; });
+            Wait(0.2);
+            Picture("save");
+            Do("click beside it", () =>
+            {
+                _before = Build.Buildings.Count + Build.Outlines.All.Count;
+                Click(Menu.Held.Button.GetGlobalRect().Position + new Vector2(-4f, 10f));
+                return null;
+            });
+            Wait(0.2);
+            Do("nothing landed under the plate", () => Build.Buildings.Count + Build.Outlines.All.Count == _before ? null : "a piece was built: " + _said);
+            Do("click it", () => { Click(Menu.Held.Button); return null; });
+            Wait(0.2);
+            Do("kept, said, named on the plate, and still in hand", () =>
+                Sandbox.SavedLayouts.All.Count != 1 || Build.Buildings.Count + Build.Outlines.All.Count != _before ? $"{Sandbox.SavedLayouts.All.Count} kept"
+                : _said != "Saved as Layout 1" || Tool.Held == null || Menu.Held.NameText != "Layout 1" || Menu.Held.ButtonText != "[G] Rename"
+                    ? $"said '{_said}', the plate '{Menu.Held.NameText}', '{Menu.Held.ButtonText}'" : HudCheck.Problem(Tree));
+            Do("the widest name there is", () => { Sandbox.SavedLayouts.Rename(Sandbox.SavedLayouts.All[0], new string('W', Layouts.SavedLayouts.NameLength)); return null; });
+            Wait(0.3);
+            Do("still whole, and clear of the rest", () => Menu.Held.NameText.Length == Layouts.SavedLayouts.NameLength ? HudCheck.Problem(Tree) : $"'{Menu.Held.NameText}'");
+            Picture("widest");
+            Do("its first name", () => { Sandbox.SavedLayouts.Rename(Sandbox.SavedLayouts.All[0], "Layout 1"); return null; });
+            Do("R, then G", () => { Tap(Key.R); return null; });
+            Do("G", () => { Press(Key.G, true); return null; });
+            Wait(0.2);
+            Do("held, it repeats", () => { Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.G, Keycode = Key.G, Unicode = 'g', Pressed = true, Echo = true }); return null; });
+            Do("G up", () => { Press(Key.G, false); return null; });
+            Wait(0.3);
+            Do("the Patents tab, its name ready to type over", () => !Management.IsOpen || Management.Tabs.ActiveTab != ManagementTab.Patents ? "the tab isn't open"
+                : Management.TypingRow != Row || !Row.Field.HasFocus() || Row.Field.GetSelectedText() != "Layout 1" ? $"the field says '{Row?.Field.Text}', '{Row?.Field.GetSelectedText()}' selected" : null);
+            Type("gear zxceiq 1");
+            Wait(0.2);
+            Picture("naming");
+            Do("every key was a letter", () => Management.IsOpen && Row.Field.Text == "gear zxceiq 1" && Tool.Held != null && !Build.IsDemolishActive ? null : $"'{Row?.Field.Text}', open {Management.IsOpen}");
+            Do("Enter", () => { Tap(Key.Enter); return null; });
+            Wait(0.2);
+            Do("it has the name", () => Management.TypingRow == null && Row.Name.IsVisibleInTree() && Row.Name.Text == "gear zxceiq 1" ? null : $"'{Row.Name.Text}'");
+            Do("Rename", () => { Click(Row.Rename); return null; });
+            Wait(0.2);
+            Type("no");
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Wait(0.2);
+            Do("the old name, and the screen still open", () => Management.IsOpen && Management.TypingRow == null && Row.Name.Text == "gear zxceiq 1" ? null : $"open {Management.IsOpen}, '{Row.Name.Text}'");
+            Do("Rename", () => { Click(Row.Rename); return null; });
+            Wait(0.2);
+            Type("Gears");
+            Picture("saved");
+            // Down in one frame and up some frames later, as a hand clicks: what was typed is kept in between.
+            Do("straight on to Use", () => { Button use = Row.Use; _at = use.GetGlobalRect().GetCenter(); ButtonAt(_at, true); return null; });
+            Wait(0.1);
+            Do("and up", () => { ButtonAt(_at, false); return null; });
+            Wait(0.5);
+            Do("in hand, with the name that was typed, the way it was kept", () => !Management.IsOpen && Tool.Held == Sandbox.SavedLayouts.All[0].Layout && Menu.Held.NameText == "Gears"
+                ? null : $"open {Management.IsOpen}, the plate '{Menu.Held.NameText}'");
+            Do("over bare floor", () => { PointAtCell(Outlined + new CoreVector2Int(1, 1)); return null; });
+            Wait(0.5);
+            Picture("used");
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Copy();
+            Do("the same line, copied again, is the one that's kept", () => Menu.Held.NameText == "Gears" ? null : $"'{Menu.Held.NameText}'");
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Do("save and load", () =>
+            {
+                string path = ProjectSettings.GlobalizePath("user://scenario-saves/saved-layouts.json");
+                Sandbox.SaveTo(path);
+                Sandbox.LoadFrom(path);
+                System.IO.File.Delete(path);
+                Sandbox.Wallet.Pack.SetCapacityPerType(1000);
+                return null;
+            });
+            Do("Tab", () => { Tap(Key.Tab); return null; });
+            Wait(0.2);
+            Do("the Patents tab", () => { Click(Management.TabButtons[ManagementTab.Patents]); return null; });
+            Wait(0.3);
+            Do("Delete", () => Row?.Name.Text == "Gears" ? Pressed(Row.Delete) : $"the list has '{Row?.Name.Text}'");
+            Wait(0.2);
+            Do("it asks first", () => Sandbox.SavedLayouts.All.Count == 1 && Row.DeleteText == LayoutBrowser.DeleteArmed ? null : $"{Sandbox.SavedLayouts.All.Count} left, '{Row?.DeleteText}'");
+            Picture("delete");
+            Do("again", () => Pressed(Row.Delete));
+            Wait(0.2);
+            Do("gone", () => Sandbox.SavedLayouts.All.Count == 0 && Row == null ? null : $"{Sandbox.SavedLayouts.All.Count} left");
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Wait(0.2);
+            Do("back in the workshop", () => { Log("a layout kept, named over the game's own keys, used, loaded and deleted"); return Management.IsOpen ? "still open" : null; });
+        }
+
+        private Vector2 _at;
+
+        private void ButtonAt(Vector2 canvas, bool down)
+        {
+            PointAt(canvas);
+            Vector2 window = canvas * Tree.Root.ContentScaleFactor;
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, Position = window, GlobalPosition = window });
+        }
+
+        private string Pressed(Button button)
+        {
+            Click(button);
+            return null;
+        }
+
+        private void PlanPadSaved()
+        {
+            Do("the line in hand again", () => { Sandbox.Build.Layouts.Hold(FactoryCopy()); return null; });
+            Wait(0.4);
+            Do("the plate names the pad's button", () => Menu.Held.ButtonText == "[X] Save layout" ? null : $"'{Menu.Held.ButtonText}'");
+            PadPress(JoyButton.X);
+            Do("X keeps it", () => Sandbox.SavedLayouts.All.Count == 1 ? null : "said '" + _said + "'");
+            PadPress(JoyButton.X);
+            Do("X asks for its name", () => Management.IsOpen && Management.TypingRow != null ? null : "no field");
+            Picture("pad-naming");
+            PadPress(JoyButton.B);
+            Do("B lets it go, and the screen stays", () => Management.IsOpen && Management.TypingRow == null ? null : $"open {Management.IsOpen}");
+            PadStep(() => Management.PadFocusControl == Row.Delete, JoyButton.DpadDown); // from the patent's Load, over it
+            PadStep(() => Management.PadFocusControl == Row.Use, JoyButton.DpadLeft);
+            PadStep(() => Management.PadFocusControl == Row.Use, JoyButton.DpadLeft);
+            Do("the ring is on Use", () => Management.PadFocusControl == Row.Use ? null : $"on {Management.PadFocusControl?.Name}");
+            PadPress(JoyButton.A);
+            Do("A puts it in hand", () =>
+            {
+                Log("the pad kept a layout, named it and used it");
+                return !Management.IsOpen && Tool.Held == Sandbox.SavedLayouts.All[0].Layout ? null : $"open {Management.IsOpen}";
+            });
+            PadPress(JoyButton.B);
+            Do("B puts it away", () => Tool.IsActive ? "still in hand" : null);
+        }
+
+        private Layouts.FactoryLayout FactoryCopy()
+        {
+            Tool.Take();
+            Build.Click(From, false);
+            Build.Hover(To + new CoreVector2Int(1, 0));
+            Build.Release();
+            return Tool.Held;
+        }
+
+        private void PadPress(JoyButton button)
+        {
+            Do(button + "", () => { Button(button, true); return null; });
+            Do(button + " up", () => { Button(button, false); return null; });
+            Wait(0.3);
+        }
+
+        // One push of the d-pad unless the ring is there already.
+        private void PadStep(System.Func<bool> there, JoyButton way)
+        {
+            Do(way + "", () => { if (!there()) { Button(way, true); } return null; });
+            Do(way + " up", () => { Button(way, false); return null; });
+            Wait(0.1);
         }
 
         // Where the turned copy goes: three wide, two tall, its corner one west and one south of the pointer.

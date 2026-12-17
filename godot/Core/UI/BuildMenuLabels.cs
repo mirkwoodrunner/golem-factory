@@ -111,6 +111,8 @@ namespace GolemFactory.UI
         public const string CopyHint = "Drag a box over what you want to copy";
         public const string LayoutName = "Layout";
         public const string LayoutHint = "[[rotate]] turns it, [[cancel]] puts it away";
+        public const string SaveLayout = "Save layout";
+        public const string RenameLayout = "Rename";
         public const string LayoutBuilt = "Already built here";
 
         public const string DemolishName = "Demolish";

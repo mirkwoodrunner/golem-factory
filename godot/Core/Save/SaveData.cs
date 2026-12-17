@@ -73,6 +73,9 @@ namespace GolemFactory.Save
         /// </summary>
         public List<LayoutEntry> outlines;
 
+        /// <summary>The layouts the player kept (docs/layouts-design.md §5). Null with none, and in an older save.</summary>
+        public List<SavedLayoutEntry> savedLayouts;
+
         /// <summary>
         /// What a save slot shows about this save (docs/menus-design.md §7): when it was written,
         /// where the guide was, how big the factory is. Null in a save from before slots; a slot

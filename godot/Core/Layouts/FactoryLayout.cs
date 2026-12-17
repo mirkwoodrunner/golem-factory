@@ -5,6 +5,7 @@ using GolemFactory.Buildings;
 using GolemFactory.Compat;
 using GolemFactory.Golems;
 using GolemFactory.Player;
+using GolemFactory.PunchCards;
 using GolemFactory.Steam;
 using GolemFactory.UI;
 using GolemFactory.World;
@@ -139,6 +140,10 @@ namespace GolemFactory.Layouts
         internal static FactoryLayout Of(GolemCopy golem, Func<string, PlaceableBuilding> prefabs) =>
             Trimmed(new List<BuildingCopy>(), new List<GolemCopy> { golem }, Array.Empty<string>(), prefabs);
 
+        /// <summary>Pieces read back from a save, trimmed to what's left of them.</summary>
+        internal static FactoryLayout Of(List<BuildingCopy> buildings, List<GolemCopy> golems, Func<string, PlaceableBuilding> prefabs) =>
+            Trimmed(buildings, golems, Array.Empty<string>(), prefabs);
+
         /// <summary>Pieces on the world's own cells, as outlines are kept.</summary>
         internal static FactoryLayout InPlace(IEnumerable<BuildingCopy> buildings, IEnumerable<GolemCopy> golems, Func<string, PlaceableBuilding> prefabs) =>
             new FactoryLayout(buildings, golems, Array.Empty<string>(), Vector2Int.zero, prefabs);
@@ -176,6 +181,37 @@ namespace GolemFactory.Layouts
                 Buildings.Select(b => b.At(Turn(b.Cell), FacingUtility.RotateClockwise(b.Facing))),
                 Golems.Select(g => g.At(Turn(g.Cell), FacingUtility.RotateClockwise(g.Facing))),
                 LeftOut, new Vector2Int(Size.y, Size.x), _prefabs);
+        }
+
+        /// <summary>What all of it costs to build, each good once.</summary>
+        public IReadOnlyList<RecipeIngredient> Price => _price ??= BuildModeController.Totals(
+            Buildings.SelectMany(b => PrefabOf(b).Cost).Concat(Golems.SelectMany(g => g.Chassis.cost)));
+
+        private IReadOnlyList<RecipeIngredient> _price;
+
+        /// <summary>Whether <paramref name="other"/> is this layout, whichever way either is turned. Who the golems were doesn't count.</summary>
+        internal bool IsSameAs(FactoryLayout other)
+        {
+            if (other.Buildings.Count != Buildings.Count || other.Golems.Count != Golems.Count)
+            {
+                return false;
+            }
+            for (int turn = 0; turn < 4; turn++, other = other.Turned())
+            {
+                if (other.Size == Size && HasAllOf(other))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private bool HasAllOf(FactoryLayout other)
+        {
+            ILookup<Vector2Int, BuildingCopy> buildings = Buildings.ToLookup(b => b.Cell);
+            ILookup<Vector2Int, GolemCopy> golems = Golems.ToLookup(g => g.Cell);
+            return other.Buildings.All(o => buildings[o.Cell].Any(b => LayoutStamp.IsSame(b, o, PrefabOf(o)) && b.Labels.SequenceEqual(o.Labels)))
+                && other.Golems.All(o => golems[o.Cell].Any(g => g.Facing == o.Facing && g.SameProgram(o)));
         }
 
         /// <summary>"2 golems, 6 buildings".</summary>

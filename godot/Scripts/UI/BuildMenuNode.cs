@@ -65,6 +65,7 @@ namespace GolemFactory.Nodes
         private Button _demolishRow;
         private Button _copyRow;
         private object _shownLayout;
+        private int _shownSaved;
         private BuildModeController _build;
         private World.SandboxWorld _world;
 
@@ -152,6 +153,7 @@ namespace GolemFactory.Nodes
             copy.AddChild(_copyRow);
 
             _held.Plate.Visible = false;
+            _held.Button.Pressed += () => _world.KeepLayout();
             AddChild(_held.Plate);
             BuildHoverCard();
             PlaceBottomCentre();
@@ -319,6 +321,7 @@ namespace GolemFactory.Nodes
             // The row under the mouse, asked of the viewport each frame rather than tracked
             // through enter/exit signals, which a row can miss (headless runs never send them).
             Control under = Panel.Visible ? GetViewport().GuiGetHoveredControl() : null;
+            _held.PointAt(under == _held.Button && !InputDevices.PadInUse);
             _hovered = under is Button button && _rowKeys.ContainsKey(button) ? button : null;
             if (InputDevices.PadInUse && Panel.Visible)
             {
@@ -353,7 +356,8 @@ namespace GolemFactory.Nodes
             _untilRefresh -= delta;
             Layouts.LayoutTool layouts = _build.Layouts;
             object layout = (object)layouts.Stamp ?? (object)layouts.InBox ?? (layouts.IsCopying ? layouts : null);
-            if (_untilRefresh > 0f && _shownTool == _build.ActivePrefab && _shownDemolish == _build.IsDemolishActive && _shownLayout == layout)
+            if (_untilRefresh > 0f && _shownTool == _build.ActivePrefab && _shownDemolish == _build.IsDemolishActive && _shownLayout == layout
+                && _shownSaved == _world.SavedLayouts.Version)
             {
                 return;
             }
@@ -361,6 +365,7 @@ namespace GolemFactory.Nodes
             _shownTool = _build.ActivePrefab;
             _shownDemolish = _build.IsDemolishActive;
             _shownLayout = layout;
+            _shownSaved = _world.SavedLayouts.Version;
             SetDim(_copyRow, !layouts.IsOpen);
             foreach ((PlaceableBuilding prefab, Button row) in _rows)
             {

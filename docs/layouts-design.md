@@ -1,6 +1,6 @@
 # Layouts: copy a line and stamp it down again
 
-**Status: approved 2026-12-16.** The user took every recommendation (§8). Steps 1 to 3 of §7, pick, undo, copy and stamp, and outlines, are built. The mockups are
+**Status: approved 2026-12-16.** The user took every recommendation (§8). All four steps of §7 are built. The mockups are
 `mock-copy.png`, `mock-stamp.png` and `mock-outlines.png` in `public/images/blueprints/` (kept locally): a real
 chapter 6 frame with the tool painted over it by a script.
 
@@ -173,6 +173,23 @@ A copy in hand is gone once it's put away. To keep one, press **Save layout** on
 are a second list on the Patents tab, each with a small drawing of its shape, its price and three buttons:
 **Use**, **Rename** and **Delete**. They're kept in the save, beside the patents.
 
+**As built** (2026-12-17, `Core/Layouts/SavedLayouts` and `Scripts/UI/ManagementScreen.Layouts.cs`):
+- **It's kept at once, as "Layout 1", and named after.** The button then says **Rename**, and opens the Patents tab with
+  the name ready to type over. A text field on the plate would have opened in the middle of play, and W, A, S and D
+  would have gone into the name.
+- **The carry key presses the button** while a layout is in hand: G, or X on the pad. With a golem in their arms, the player
+  sets that down first.
+- **A layout is kept once**, whichever way it's turned and whichever line it was copied from. Copying that line
+  again shows its name on the plate.
+- **A name is up to 24 letters**, of those the game's font has. Two layouts never share one: the second "Gears" becomes
+  "Gears 2".
+- **Enter keeps the name, and so does anything else the player goes on to do.** Escape lets it go. By pad, A keeps it and B
+  lets it go. A pad has no letters, so typing needs a keyboard, or the Steam Deck's on-screen one (not tried on a Deck).
+- **Delete asks once more**, like a save slot's. Undo doesn't cover it.
+- **The drawing** is the pieces' own pictures while a tile gets 14 pixels, up to about five tiles tall. A larger one is
+  drawn in the overview map's colours, a tile for each piece, because its pictures were a speckle.
+- **What a later build can't name is left out** of a kept layout, as with outlines.
+
 ## 6. Keys and the pad
 
 C, Q and Z are free today, and all three join the rebindable keys. On the pad, only the d-pad's left is free:
@@ -181,6 +198,7 @@ C, Q and Z are free today, and all three join the rebindable keys. On the pad, o
 |---|---|
 | Copy tool | The left bumper's cycle, after the last building |
 | Drag the box | Hold the right trigger and move the cursor |
+| Keep the layout in hand, then name it | X, the carry button |
 | Turn, stamp, put away | The right bumper, the right trigger and B, as for a building |
 | Pick | D-pad left with nothing in hand |
 | Undo | D-pad left with a tool in hand |

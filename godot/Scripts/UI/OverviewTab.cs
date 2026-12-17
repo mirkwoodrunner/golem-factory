@@ -741,6 +741,16 @@ namespace GolemFactory.Nodes
                 }
             }
 
+            /// <summary>What a building of <paramref name="kind"/> is drawn in, here and in a kept layout's drawing.</summary>
+            public static Color ColourOf(MapMarkKind kind) => kind switch
+            {
+                MapMarkKind.Belt => Belt,
+                MapMarkKind.Crate => Crate,
+                MapMarkKind.Steam => Steam,
+                MapMarkKind.Station => Station,
+                _ => Machine,
+            };
+
             public static Color MoodColour(GolemMood mood) => mood switch
             {
                 GolemMood.Working or GolemMood.Straining => Working,

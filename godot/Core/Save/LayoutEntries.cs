@@ -21,6 +21,14 @@ namespace GolemFactory.Save
         public List<GolemEntry> golems = new List<GolemEntry>();
     }
 
+    /// <summary>A layout the player kept, and its name (docs/layouts-design.md §5).</summary>
+    [Serializable]
+    public sealed class SavedLayoutEntry
+    {
+        public string name;
+        public LayoutEntry layout = new LayoutEntry();
+    }
+
     /// <summary>Copies to a save's entries and back.</summary>
     public static class LayoutEntries
     {

@@ -117,6 +117,7 @@ namespace GolemFactory.Nodes
             }
             _world.Sandbox.Screens.Register(this);
             _world.Sandbox.ConfigureScreens(null, null, this);
+            _world.Sandbox.NamingLayout += OpenToName;
         }
 
         /// <summary>A tab whose content another node builds (the Assembly Line, the Ledger).</summary>
@@ -146,6 +147,8 @@ namespace GolemFactory.Nodes
         {
             Settings?.CancelCapture();
             DisarmSlots();
+            StopTyping(keep: true);
+            DisarmLayout();
             _tabs.Close();
             _root.Visible = false;
         }
@@ -165,6 +168,8 @@ namespace GolemFactory.Nodes
         public void SelectTab(ManagementTab tab)
         {
             DisarmSlots();
+            StopTyping(keep: true);
+            DisarmLayout();
             _tabs.SelectTab(tab);
             ApplyTabs();
         }
@@ -175,7 +180,7 @@ namespace GolemFactory.Nodes
         /// </summary>
         public override void _Input(InputEvent e)
         {
-            if (IsOpen && Settings != null && Settings.TryCapture(e))
+            if (IsOpen && (TypingInput(e) || (Settings != null && Settings.TryCapture(e))))
             {
                 GetViewport().SetInputAsHandled();
             }
@@ -217,6 +222,7 @@ namespace GolemFactory.Nodes
             }
             _renderedInventory = null;
             _renderedPatents = -1;
+            _renderedLayouts = -1;
             if (IsOpen && _tabs.IsContentShown(ManagementTab.SaveLoad))
             {
                 ReadSlots(); // what is on disk now, every time the tab is shown
@@ -236,6 +242,7 @@ namespace GolemFactory.Nodes
                     break;
                 case ManagementTab.Patents:
                     RefreshPatents();
+                    RefreshLayouts();
                     break;
             }
             foreach (IManagementTab tab in _extraTabs)
@@ -426,13 +433,11 @@ namespace GolemFactory.Nodes
                 child.QueueFree();
             }
 
+            _patents.AddChild(ListHeading(LayoutBrowser.PatentsHeading));
             string empty = PatentBrowser.EmptyMessage(registry);
             if (empty != null)
             {
-                Label message = Ugui.Text("Message", empty, 12, DimInk);
-                message.CustomMinimumSize = new Vector2(0f, 40f);
-                message.VerticalAlignment = VerticalAlignment.Top;
-                _patents.AddChild(message);
+                _patents.AddChild(ListMessage(empty));
                 return;
             }
             foreach (Blueprint blueprint in PatentBrowser.Rows(registry))
@@ -496,7 +501,10 @@ namespace GolemFactory.Nodes
             _root.AddChild(content);
 
             _inventory = ScrollList(content, ManagementTab.Inventory, "InventoryTab");
-            _patents = ScrollList(content, ManagementTab.Patents, "PatentsTab");
+            VBoxContainer library = ScrollList(content, ManagementTab.Patents, "PatentsTab");
+            library.AddThemeConstantOverride("separation", 14);
+            _patents = ListIn(library, "Patents");
+            _layouts = ListIn(library, "Layouts");
             _tabContent[ManagementTab.AssemblyLine] = TabHolder(content, "AssemblyLineTab");
             _tabContent[ManagementTab.TechTree] = TabHolder(content, "TechTreeTab");
             _tabContent[ManagementTab.Settings] = TabHolder(content, "SettingsTab");
@@ -509,6 +517,14 @@ namespace GolemFactory.Nodes
             var holder = Ugui.Fill(new Control { Name = name, MouseFilter = Control.MouseFilterEnum.Pass });
             parent.AddChild(holder);
             return holder;
+        }
+
+        private static VBoxContainer ListIn(Control parent, string name)
+        {
+            var list = new VBoxContainer { Name = name, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
+            list.AddThemeConstantOverride("separation", 2);
+            parent.AddChild(list);
+            return list;
         }
 
         private VBoxContainer ScrollList(Control parent, ManagementTab tab, string name)

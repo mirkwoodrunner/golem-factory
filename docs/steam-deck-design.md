@@ -165,7 +165,7 @@ This phase is only to be done if D1 chose (b) or (c). It lays the foundation wit
    | Move | left stick |
    | Move the build cursor | right stick |
    | Interact | A |
-   | Carry / drop | X |
+   | Carry / drop, and keep a layout in hand (`layouts-design.md` §5) | X |
    | Inventory | Y |
    | Cancel / back | B |
    | Place | right trigger |

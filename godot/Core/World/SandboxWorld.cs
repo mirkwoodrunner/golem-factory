@@ -231,6 +231,9 @@ namespace GolemFactory.World
         /// <summary>The named-program library the Workbench's Patent button stamps into.</summary>
         public PatentRegistry Patents { get; } = new PatentRegistry();
 
+        /// <summary>The layouts the player kept, listed beside the patents.</summary>
+        public Layouts.SavedLayouts SavedLayouts { get; } = new Layouts.SavedLayouts();
+
         /// <summary>The player's hands: [E], hold-to-crank, [R], [G], the prompt. Wired to this world.</summary>
         public PlayerInteractor Interactor { get; } = new PlayerInteractor();
 
@@ -776,6 +779,7 @@ namespace GolemFactory.World
             data.golemOrders = GolemOrders?.Capture();
             data.dressing = Dressing?.Capture();
             data.outlines = Build.Outlines.Capture();
+            data.savedLayouts = SavedLayouts.Capture();
             data.meta = CaptureMeta(live.Count, data.buildings.Count, autosaveReason);
             data.creative = Creative;
             SaveFileIO.WriteToFile(data, path);
@@ -888,6 +892,7 @@ namespace GolemFactory.World
                 data, Buffers, Patents, LiveGolems(), Definitions.ToCatalog(), respawner,
                 new BuildModeBuildingRebuilder(Build), Wallet.PackId);
             Build.Outlines.Restore(data.outlines, Definitions.ToCatalog());
+            SavedLayouts.Restore(data.savedLayouts, Definitions.ToCatalog(), Build.FindPrefab);
             Interactor.RefreshInteractables();
 
             // The guide last, once its golems are back: entering a step notes which golems were
@@ -1440,6 +1445,29 @@ namespace GolemFactory.World
             {
                 Interactor.Announce(Layouts.LayoutTool.Closed, refused: true);
             }
+        }
+
+        /// <summary>The player wants to name a kept layout: the Management screen shows it, ready to type.</summary>
+        public event Action<Layouts.SavedLayout> NamingLayout;
+
+        /// <summary>
+        /// The plate's button, and the carry key while a layout is in hand (docs/layouts-design.md §5):
+        /// keeps it, or for one that's kept, asks for its name. Returns whether there was anything to keep.
+        /// </summary>
+        public bool KeepLayout()
+        {
+            Layouts.FactoryLayout held = Build.Layouts.Held;
+            if (held == null)
+            {
+                return false;
+            }
+            if (SavedLayouts.Find(held) is Layouts.SavedLayout kept)
+            {
+                NamingLayout?.Invoke(kept);
+                return true;
+            }
+            Interactor.Announce("Saved as " + SavedLayouts.Save(held).Name);
+            return true;
         }
 
         /// <summary>The pick key: what's on <paramref name="cell"/>, unless the workshop's roof hides it (city-backdrop-design §2a).</summary>

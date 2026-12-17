@@ -48,7 +48,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `gamepad` | every verb by pad, joypad events only | `steam-deck-design.md` D4 |
 | `guide-ahead` | the guide's program step over the Workbench ahead of the guide | `guide-chapters-design.md` §9 |
 | `gamepad-ui` | the screens by pad, joypad events only | `steam-deck-design.md` D6 |
-| `layouts` | picking, undo, copying and stamping a line, and its outlines, by key, mouse and pad | `layouts-design.md` |
+| `layouts` | picking, undo, copying and stamping a line, its outlines, and keeping layouts, by key, mouse and pad | `layouts-design.md` |
 | `crossings` | a steam pipe under a belt, by key, mouse and pad | `crossings-design.md` |
 | `tick-visuals` | the shaders on the factory's clock and the tile batches |  |
 

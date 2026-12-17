@@ -212,9 +212,14 @@ namespace GolemFactory.Overview
             return null;
         }
 
-        public static MapMarkKind KindOf(PlaceableBuilding building)
+        // An authored station or bench has no prefab key: it is named for its part.
+        public static MapMarkKind KindOf(PlaceableBuilding building) => KindOf(building.PrefabKey)
+            ?? (building.GetPart<GolemConstructionStation>() != null ? MapMarkKind.Station : MapMarkKind.Machine);
+
+        /// <summary>The kind of a building the build menu names, or null for one it has no kind for.</summary>
+        public static MapMarkKind? KindOf(string prefabKey)
         {
-            switch (building.PrefabKey)
+            switch (prefabKey)
             {
                 case "BeltPrefab":
                 case "BeltSplitterPrefab":
@@ -230,8 +235,7 @@ namespace GolemFactory.Overview
                 case "HandCrankBenchPrefab":
                     return MapMarkKind.Station;
                 default:
-                    // An authored station or bench has no prefab key: it is named for its part.
-                    return building.GetPart<GolemConstructionStation>() != null ? MapMarkKind.Station : MapMarkKind.Machine;
+                    return null;
             }
         }
 

@@ -16,7 +16,7 @@ namespace GolemFactory.Nodes
     /// extends a live drag), release = <c>Release</c>. R turns the placement (<c>RotateKey</c>).
     /// Right-click or Escape puts the tool down (<c>CancelPlacement</c>). Q takes the tool for the
     /// building under the pointer, Z undoes and C takes the copy tool, whose box and ghost
-    /// <see cref="LayoutGhost"/> draws (docs/layouts-design.md). Clicks a UI control
+    /// <see cref="LayoutGhost"/> draws (docs/layouts-design.md). The carry key keeps the layout in hand. Clicks a UI control
     /// consumed never arrive here -- this listens on <c>_UnhandledInput</c> -- which is what
     /// Unity's <c>pointerOverUi</c> argument guarded against: selecting a row in the build menu
     /// must not also build on the tile under the menu.
@@ -170,6 +170,15 @@ namespace GolemFactory.Nodes
             if (e.IsActionPressed(CopyAction) && !ModalScreens.AnyOpen(GetTree()))
             {
                 _world.Sandbox.ToggleCopyTool();
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+
+            // The carry key keeps the layout in hand. A golem in the arms is set down first.
+            if (e.IsActionPressed(PlayerNode.Carry) && Build.Layouts.Held != null && _world.Sandbox.Interactor.CarriedGolem == null
+                && !ModalScreens.AnyOpen(GetTree()))
+            {
+                _world.Sandbox.KeepLayout();
                 GetViewport().SetInputAsHandled();
                 return;
             }

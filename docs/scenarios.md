@@ -398,7 +398,10 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   its three buildings, then on a second click its golem, for the golem's price alone. The new line moves Gears. A third goes
   in one Z. Stamped with an empty pack, the line is all outlines: drawn, walked over, and kept by a save. The prompt is grey
   and names the goods. With 60 Scrap, E builds the buildings and leaves the golem, and the pad's A builds the golem. Two Z put
-  the outlines back, and the wrecking bar clears them by a drag and a click, for nothing. Q over the golem holds a copy of it, and the lit tile puts the tool down. By pad, L1's last stop, R2 with the
+  the outlines back, and the wrecking bar clears them by a drag and a click, for nothing. The plate's button keeps the line, a
+  click beside it builds nothing, and the widest name fits. G opens its name on the Patents tab, where Z, X, C, E, I and Q are
+  letters. Escape lets a name go, a click on Use keeps it, a save keeps the list, and Delete asks first. The pad's X keeps and names
+  one, and A on Use holds it. Q over the golem holds a copy of it, and the lit tile puts the tool down. By pad, L1's last stop, R2 with the
   right stick, R1, R2, d-pad left and B do the same. `HudCheck` reads the HUD in each state. Captures `layouts-*`.
 - `crossings` (Sandbox): a steam pipe under a belt (`crossings-design.md`), with real keys, the mouse and the
   pad. The ghost over a belt is gold for a pipe and red for a boiler. One drag takes a pipe under two

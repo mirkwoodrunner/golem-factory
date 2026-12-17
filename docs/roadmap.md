@@ -34,8 +34,8 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
   and the four landmarks of step 4 stand. Next, ask about its tram, dome, belfry and barge (§4). Not yet played by hand.
 - **Layouts** (`layouts-design.md`, approved 2026-12-16): copy a line that works and stamp it down
   again, with outlines for what the pack can't pay for yet, a pick key and undo. The user took every
-  recommendation (its §8). Steps 1 to 3 of its §7 are built: pick (Q), undo (Z), copying a line with its golems and stamping it (C), and outlines. A steam pipe can pass under a belt
-  (`docs/crossings-design.md`). Next is step 4, saved layouts. Not yet played by hand.
+  recommendation (its §8). All four steps of its §7 are built: pick (Q), undo (Z), copying a line with its golems and stamping it (C), outlines, and layouts kept on the Patents tab. A steam pipe can pass under a belt
+  (`docs/crossings-design.md`). Not yet played by hand.
 - **Open questions for play**, from the design pass. Whether the city's plots
   (`city-dressing-design.md`, built 2026-12-15) are worth a voucher beside a cart's rungs, and which
   of their placeholder pieces to redraw. Whether chapters 1 and 3 still crank too long (the boiler's 10 Plate
