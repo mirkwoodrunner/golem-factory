@@ -74,8 +74,8 @@ namespace GolemFactory.Nodes.Scenarios
             PlanPause();
             PlanSave();
             PlanHour("midnight", 0f, LightingRules.Night, () => lit);
-            PlanLook("cart", () => { Compat.Vector2Int at = Carts[0].Spot.Cell; Stand(at.x + 5f, at.y - 1f); });
-            PlanLook("square", () => Stand(TownSquare.OfficeCell.x - 4f, TownSquare.OfficeCell.y - 2f));
+            PlanLook("midnight-cart", () => { Compat.Vector2Int at = Carts[0].Spot.Cell; Stand(at.x + 5f, at.y - 1f); });
+            PlanLook("midnight-square", () => Stand(TownSquare.OfficeCell.x - 4f, TownSquare.OfficeCell.y - 2f));
             Do("back indoors", () => { Stand(-12f, -11f); return null; });
             Until("under the room's lamps", 4, () => Drawn(indoors: true));
             PlanSetting();
@@ -146,7 +146,7 @@ namespace GolemFactory.Nodes.Scenarios
         {
             Do("to the " + name, () => { go(); return null; });
             Wait(1.5);
-            Do("capture it", () => { ScenarioCapture.Shot(Viewport, "day-night-midnight-" + name); return null; });
+            Do("capture it", () => { ScenarioCapture.Shot(Viewport, "day-night-" + name); return null; });
         }
 
         private void PlanLamps(string when, float hour, bool on)
@@ -178,6 +178,28 @@ namespace GolemFactory.Nodes.Scenarios
                 : Math.Abs(shops - Sky.Light.Spill) > 0.02f ? $"the shops' light on the lane is {shops}, not {Sky.Light.Spill}" : null;
         }
 
+        private TowerClock TowerFace => Tree.Root.FindChild("TowerClock", true, false) as TowerClock;
+
+        /// <summary>The tower's hands point where the HUD's do, and its glass is lit at night alone.</summary>
+        private void PlanTowerClock(string when, float lit)
+        {
+            PlanLook("tower-" + when.Replace(":", "").Replace(" ", "-"), () => Stand(TownSquare.TowerCentre.x + 4f, TownSquare.TowerCentre.y + 3f));
+            Do("the tower's clock at " + when, () =>
+            {
+                TowerClock face = TowerFace;
+                if (face == null || !face.IsVisibleInTree())
+                {
+                    return "the finished tower has no clock";
+                }
+                if (Math.Abs(face.LongTurn - Sky.Hour % 1f) > 0.02f || Math.Abs(face.ShortTurn - Sky.Hour % 12f / 12f) > 0.005f)
+                {
+                    return $"its hands are at {face.LongTurn:0.00} and {face.ShortTurn:0.00} turns, at {Sky.Hour:0.00}";
+                }
+                return Math.Abs(face.GlowTint.A - lit) < 0.02f ? Near(face.GlowTint * Shell.Ambient.Color, Sky.Light.Outdoors * Sky.Light.Windows, "the tower's glass")
+                    : $"its glass is lit {face.GlowTint.A:0.00}";
+            });
+        }
+
         private void PlanBell()
         {
             int Struck() => World.Audio.Requested(Audio.AudioRules.TowerBell);
@@ -195,10 +217,14 @@ namespace GolemFactory.Nodes.Scenarios
                     return $"{Struck()} strikes from no tower";
                 }
                 World.ClockTower.Site.RestoreProgress(World.ClockTower.Site.StageCount, 0L, true);
-                return null;
+                return TowerFace == null ? null : "the unfinished tower has a clock";
             });
             At(20f, "8 PM", 1);
+            PlanTowerClock("8 PM", lit: 1f);
             At(8f, "8 AM", 2);
+            PlanTowerClock("8 AM", lit: 0f);
+            Do("on to 3:30 in the afternoon", () => { RunTo(15.5f); return null; });
+            PlanTowerClock("3:30 PM", lit: 0f);
             Do("the bell", () => { Log.Add("the finished tower struck at 8 PM and 8 AM, and the unfinished one never"); return null; });
         }
 

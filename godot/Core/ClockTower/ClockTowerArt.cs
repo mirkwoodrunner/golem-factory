@@ -20,6 +20,10 @@ namespace GolemFactory.ClockTower
         public const int CanvasWidth = 192;
         public const int CanvasHeight = 640;
 
+        /// <summary>The middle of the finished tower's clock on the canvas, where its hands turn (docs/finale-design.md §6).</summary>
+        public const int FaceColumn = 96;
+        public const int FaceRow = 144;
+
         // Where each stage's building ends on the finished tower, as rows from the top: the wall
         // and the door, the lantern's storey, the shaft under the clock, the spire. Read off the
         // stage pictures.

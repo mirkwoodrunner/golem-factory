@@ -1811,6 +1811,20 @@
     "footSlack": 2,
     "footNote": "the hand-composited redraw's base sits 2 rows above the canvas bottom (measured 2026-10-23)"
   },
+  "clock_tower_glow.png": {
+    "set": "reference",
+    "kind": "tile",
+    "size": [
+      192,
+      640
+    ],
+    "footRow": null,
+    "owner": "generated:generate_tower_glow_art.py",
+    "palette": "bible",
+    "readers": [
+      "TowerClock"
+    ]
+  },
   "clock_tower_stage4.png": {
     "set": "reference",
     "kind": "standing",

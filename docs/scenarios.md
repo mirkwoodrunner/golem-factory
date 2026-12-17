@@ -315,9 +315,10 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   Windowed, the city's pixels are no lighter than the street, and the lit windows stand out most at midnight. The clock is pointed at
   each hour: its hands and its plate give the sky's. A lamp of each kind, on the street, goes on at 6 PM and out at 6 AM, picture and
   light together, and is out while the setting keeps it day. So do the cart's lantern and its pool, and the shops' light on the lane
-  fades in with the dark. Last, the finished tower strikes once at 8 PM and once at 8 AM, where the unfinished one never did. Space at dusk stops the
+  fades in with the dark. Last, the finished tower strikes once at 8 PM and once at 8 AM, where the unfinished one never did. Its
+  hands point where the hour says at 8 PM, 8 AM and 3:30 PM, and its glass is lit at 8 PM alone. Space at dusk stops the
   light. The Day and night setting, clicked off at midnight, gives the day's light while the hour stays, and gives the night back. A save
-  from dusk, loaded at dawn, opens at dusk. Captures `day-night-<hour>`, `day-night-<hour>-indoors`, `day-night-<hour>-clock`, `day-night-midnight-cart` and `-square`, `day-night-setting-off` and
+  from dusk, loaded at dawn, opens at dusk. Captures `day-night-<hour>`, `day-night-<hour>-indoors`, `day-night-<hour>-clock`, `day-night-midnight-cart` and `-square`, `day-night-tower-*`, `day-night-setting-off` and
   `-on`.
 - `roof` (Sandbox): the workshop from inside and from the street (`docs/city-backdrop-design.md` §2a), over
   `StreetFixture`'s golems. Inside, the roof is off and the city dimmed. S walks the player out of the shop front: the

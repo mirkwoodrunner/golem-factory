@@ -106,7 +106,8 @@ If an image-generation MCP server is configured in the user's global Claude conf
   `ClockTowerArt.CanvasHeight` is 640. Any change to the tower's art has to keep all three
   in step. The HUD's small blueprint of it is reduced from `clock_tower_stage4` by
   `generate_hud_art.py`: run that again, and check `ClockTowerArt.StageTops`, the row each stage
-  reaches on it.
+  reaches on it. Its clock has no hands in the picture (`TowerClock` draws them), and `clock_tower_glow.png` is read off
+  it by `generate_tower_glow_art.py`: run that again too.
 - **And a second: the five market carts** (`stall_scrap`, `stall_coal`, `stall_copper_ore`,
   `stall_zinc_ore`, `stall_aether`). They were redrawn in ComfyUI from hand-drawn drafts, then softened
   to match the props: the near-black ink became warm brown outlines, and the wood was shifted

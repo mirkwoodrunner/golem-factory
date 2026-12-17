@@ -1,6 +1,6 @@
 # The finale
 
-**Status: approved 2026-12-17.** The user took the recommendations in §8, and changed the skip to a hold (decision 4). Nothing is built yet. The mockups are `mock-1-strike.png`,
+**Status: approved 2026-12-17.** The user took the recommendations in §8, and changed the skip to a hold (decision 4). Step 1 of §7 is built. The mockups are `mock-1-strike.png`,
 `mock-2-lanterns.png` and `mock-3-end-card.png` in `public/images/finale/` (kept locally). The first is a real game frame. The
 other two are real frames with the lanterns and the card painted over by a script.
 
@@ -106,12 +106,15 @@ This is worth having without the rest, so it's the first step.
 - The hands come off the finished tower's picture, and are drawn in their place from the city's hour. The HUD's clock already works this way.
 - At night the clock's face and the lantern in the arch glow, as the City Office's windows do.
 - The first three stages have no clock, so they don't change.
+- **As built,** `TowerClock` is a child of the finished tower's sprite. `clock_tower_stage4.png` lost its painted hands, and
+  `clock_tower_glow.png` is the lit face and lantern, read off that picture by `generate_tower_glow_art.py`. The glow fades in through
+  dusk with the shops' light on the lane.
 
 ## 7. Steps
 
 Each one is shown to the user in frames before it's committed.
 
-1. **The tower tells the time** (§6).
+1. **The tower tells the time** (§6). Built 2026-12-17.
 2. **The strike:** the event waits for a screen, the hands sweep, dusk falls, the rings light and the camera draws back (§1 to §3). A save
    made in the middle plays it again on load. Two fields: `finaleDue`, and the city's time at which the long night ends.
 3. **The lanterns and the music.** One small picture, drawn by script like the cart's lantern, in one batch as the chimney smoke is. Two

@@ -404,7 +404,21 @@ namespace GolemFactory.Nodes
             _sprite.Texture = GD.Load<Texture2D>("res://art/" + name + ".png");
             _sprite.Centered = false;
             _sprite.Offset = new Vector2(-ClockTowerArt.CanvasWidth / 2f, -ClockTowerArt.CanvasHeight);
+            // Only the finished tower has a clock, so its hands and its light come with that picture.
+            bool finished = name == FinishedTower;
+            if (finished && _clock == null)
+            {
+                _clock = new TowerClock(_world.Sandbox.Sky);
+                _sprite.AddChild(_clock);
+            }
+            if (_clock != null)
+            {
+                _clock.Visible = finished;
+            }
         }
+
+        private static readonly string FinishedTower = ClockTowerArt.Stage(ClockTowerArt.FinalPicture);
+        private TowerClock _clock;
 
         private bool _pipeHot;
 
