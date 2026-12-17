@@ -54,9 +54,18 @@ namespace GolemFactory.Player
             public GolemCopy GolemCopy;
         }
 
+        // What one undo takes back. The outlines follow the pieces: they go back to what they were
+        // once everything built is gone and everything demolished stands.
+        private sealed class Step
+        {
+            public readonly List<Piece> Pieces = new List<Piece>();
+            public readonly List<Outline> Drawn = new List<Outline>();
+            public readonly List<Outline> Gone = new List<Outline>();
+        }
+
         private readonly BuildModeController _build;
-        private readonly List<List<Piece>> _steps = new List<List<Piece>>();
-        private List<Piece> _gesture; // the step the live click or drag adds to
+        private readonly List<Step> _steps = new List<Step>();
+        private Step _gesture; // the step the live click or drag adds to
         private bool _inGesture;
         private bool _undoing;
 
@@ -133,24 +142,38 @@ namespace GolemFactory.Player
         internal void GolemStamped(GolemEntity golem) =>
             Note(new Piece { Built = true, Golem = golem, GolemCopy = GolemCopy.Of(golem) });
 
-        private void Note(Piece piece)
+        /// <summary>Outlines that came and went with what the player did: part of its step, or one of its own.</summary>
+        internal void Outlined(IReadOnlyCollection<Outline> drawn, IReadOnlyCollection<Outline> gone)
+        {
+            if (NextStep() is Step step)
+            {
+                // One that came and went in the same step was never there.
+                step.Gone.AddRange(gone.Where(o => !step.Drawn.Remove(o)));
+                step.Drawn.AddRange(drawn);
+            }
+        }
+
+        private void Note(Piece piece) => NextStep()?.Pieces.Add(piece);
+
+        // The step to add to, or null while nothing is noted.
+        private Step NextStep()
         {
             if (_undoing || Suspended?.Invoke() == true)
             {
-                return;
+                return null;
             }
             if (_inGesture && _gesture != null)
             {
-                _gesture.Add(piece);
-                return;
+                return _gesture;
             }
-            var step = new List<Piece> { piece };
+            var step = new Step();
             _steps.Add(step);
             if (_steps.Count > Depth)
             {
                 _steps.RemoveAt(0);
             }
             _gesture = _inGesture ? step : null;
+            return step;
         }
 
         /// <summary>Undoes the newest step that still can be.</summary>
@@ -159,9 +182,11 @@ namespace GolemFactory.Player
             _build.EndDrag(); // a run being laid is finished first, then taken back whole
             while (_steps.Count > 0)
             {
-                List<Piece> step = _steps[_steps.Count - 1];
+                Step last = _steps[_steps.Count - 1];
+                List<Piece> step = last.Pieces;
                 step.RemoveAll(IsStale);
-                if (step.Count == 0)
+                last.Drawn.RemoveAll(o => !_build.Outlines.IsDrawn(o));
+                if (step.Count == 0 && last.Drawn.Count == 0 && !last.Gone.Any(_build.Outlines.CanReturn))
                 {
                     _steps.RemoveAt(_steps.Count - 1);
                     continue;
@@ -169,6 +194,7 @@ namespace GolemFactory.Player
 
                 var refunded = new List<RecipeIngredient>();
                 var charged = new List<RecipeIngredient>();
+                string outlines = "";
                 _undoing = true;
                 try
                 {
@@ -180,16 +206,21 @@ namespace GolemFactory.Player
                     {
                         return new Result(false, refusal);
                     }
+                    _build.Outlines.Remove(last.Drawn);
+                    int back = _build.Outlines.PutBack(last.Gone);
+                    outlines = last.Drawn.Count > 0 ? "Took back " + Outlines(last.Drawn.Count) : "Put back " + Outlines(back);
                 }
                 finally
                 {
                     _undoing = false;
                 }
                 _steps.RemoveAt(_steps.Count - 1);
-                return new Result(true, Describe(step) + Goods("+", refunded) + Goods("-", charged));
+                return new Result(true, (step.Count == 0 ? outlines : Describe(step)) + Goods("+", refunded) + Goods("-", charged));
             }
             return new Result(false, Nothing);
         }
+
+        private static string Outlines(int count) => count + (count == 1 ? " outline" : " outlines");
 
         private static bool IsStale(Piece piece) =>
             piece.Built && (piece.Golem != null
@@ -213,7 +244,7 @@ namespace GolemFactory.Player
             {
                 charged.AddRange(piece.GolemCopy.Chassis.cost);
                 // An older step may be the one that built it.
-                foreach (Piece older in _steps.SelectMany(s => s).Where(p => p.Golem == piece.Golem && p != piece))
+                foreach (Piece older in _steps.SelectMany(s => s.Pieces).Where(p => p.Golem == piece.Golem && p != piece))
                 {
                     older.Golem = golem;
                 }
@@ -297,7 +328,7 @@ namespace GolemFactory.Player
             foreach (Piece p in again)
             {
                 PlaceableBuilding rebuilt = _build.PutBack(p.BuildingCopy);
-                foreach (Piece older in _steps.SelectMany(s => s).Where(o => o.Building == p.Building && o != p))
+                foreach (Piece older in _steps.SelectMany(s => s.Pieces).Where(o => o.Building == p.Building && o != p))
                 {
                     older.Building = rebuilt;
                 }

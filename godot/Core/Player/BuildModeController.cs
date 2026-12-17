@@ -121,10 +121,14 @@ namespace GolemFactory.Player
         {
             History = new BuildHistory(this);
             Layouts = new LayoutTool(this);
+            Outlines = new LayoutOutlines(this);
         }
 
         /// <summary>The copy tool, and the layout in hand (docs/layouts-design.md §2).</summary>
         public LayoutTool Layouts { get; }
+
+        /// <summary>What was stamped and couldn't be paid for yet (docs/layouts-design.md §3).</summary>
+        public LayoutOutlines Outlines { get; }
 
         /// <summary>What the player built and demolished, and the way back (docs/layouts-design.md §4).</summary>
         public BuildHistory History { get; }
@@ -700,7 +704,7 @@ namespace GolemFactory.Player
 
         /// <summary>Whether the wrecking bar has something to take back at this cell.</summary>
         public bool HasRemovableThing(Vector2Int cell) =>
-            HasRemovableBuilding(cell) || (_golemDismantler != null && TryFindGolemAt(cell, out _));
+            HasRemovableBuilding(cell) || (_golemDismantler != null && TryFindGolemAt(cell, out _)) || Outlines.All.Any(o => o.Cell == cell);
 
         /// <summary>
         /// Whether the active prefab's cost is currently payable. With no stockpile wired
@@ -899,6 +903,7 @@ namespace GolemFactory.Player
             {
                 DemolishBuilding(building, cell, refund: true);
             }
+            Outlines.Clear(cell);
         }
 
         // One cell of a run. Deliberately NOT PlaceOrRemove: that method is the player's CLICK,
@@ -1089,7 +1094,8 @@ namespace GolemFactory.Player
 
             if (IsDemolishActive)
             {
-                Popup(cell, "nothing here", BuildPopupKind.Refused);
+                bool cleared = Outlines.Clear(cell) > 0;
+                Popup(cell, cleared ? "outline cleared" : "nothing here", cleared ? BuildPopupKind.Refund : BuildPopupKind.Refused);
                 return;
             }
 
@@ -1149,6 +1155,7 @@ namespace GolemFactory.Player
             Stand(instance, cell);
             _buildings.Add(instance);
             RegisterPlacedEndpoints(instance, cell, facing);
+            Outlines.Built(instance);
             BuildingPlaced?.Invoke(instance);
 
             // Its own publish: a save restore builds the instance here rather than through
@@ -1189,6 +1196,7 @@ namespace GolemFactory.Player
             // What the player did, and what they copied, belong to the world this one replaces.
             History.Clear();
             Layouts.PutAway();
+            Outlines.ClearAll();
 
             return placed.Count;
         }
@@ -1346,6 +1354,7 @@ namespace GolemFactory.Player
             RefreshCrossing(cell);
             _buildings.Remove(building);
             building.MarkRemoved();
+            Outlines.StandingChanged();
             BuildingRemoved?.Invoke(building);
             if (refund)
             {
@@ -1486,9 +1495,9 @@ namespace GolemFactory.Player
         }
 
         /// <summary>
-        /// Builds what <paramref name="stamp"/> says this click can, as one step for undo, and says at
-        /// <paramref name="pointer"/> what it took and how much is left to build. Blocked anywhere, it
-        /// builds nothing.
+        /// Builds what <paramref name="stamp"/> says this click can and leaves the rest as outlines, as
+        /// one step for undo, and says at <paramref name="pointer"/> what it took and how much is left.
+        /// Blocked anywhere, it does nothing.
         /// </summary>
         internal void Stamp(LayoutStamp stamp, Vector2Int pointer)
         {
@@ -1502,15 +1511,58 @@ namespace GolemFactory.Player
                 Say(pointer, "already built here");
                 return;
             }
-            string rest = stamp.WorkshopFull ? LayoutStamp.NoMoreGolems
-                : UI.ConstructionCostPolicy.FormatShortfall(_wallet, stamp.Price);
-            if (stamp.Builds == 0)
+            string rest = RestOf(stamp);
+            if (stamp.Builds == 0 && !Outlines.WouldChange(stamp))
             {
                 Say(pointer, rest);
                 return;
             }
 
             History.BeginGesture();
+            Outlines.MakeWay(stamp);
+            BuildPieces(stamp);
+            Outlines.Leave(stamp);
+            History.EndGesture();
+            SayBuilt(stamp, pointer, rest);
+        }
+
+        /// <summary>
+        /// E beside an outline (docs/layouts-design.md §3): builds what the pack can pay for of all that
+        /// was stamped with it, one step for undo. What's blocked is passed over. Returns false, having
+        /// said why, when nothing can be built.
+        /// </summary>
+        public bool BuildOutlines(Outline outline)
+        {
+            LayoutStamp plan = Outlines.PlanFor(outline, fresh: true);
+            string rest = RestOf(plan);
+            if (plan.Builds == 0 && plan.ToBuild > 0)
+            {
+                Say(outline.Cell, rest);
+                return false;
+            }
+            List<Outline> done = Outlines.DoneBy(plan, outline.Site);
+            History.BeginGesture();
+            BuildPieces(plan);
+            Outlines.Remove(done);
+            History.EndGesture();
+            SayBuilt(plan, outline.Cell, rest);
+            return true;
+        }
+
+        // Why a plan's other pieces aren't built: the workshop is full, the goods that are short, or what's in the way.
+        private string RestOf(LayoutStamp plan)
+        {
+            string shortfall = plan.WorkshopFull ? LayoutStamp.NoMoreGolems
+                : _wallet?.CostsWaived == true ? "" : UI.ConstructionCostPolicy.FormatShortfall(_wallet, plan.Price);
+            return shortfall.Length > 0 ? shortfall : plan.Refusal ?? "";
+        }
+
+        private void BuildPieces(LayoutStamp stamp)
+        {
+            if (stamp.Builds == 0)
+            {
+                return;
+            }
             Batch(() =>
             {
                 foreach (StampPiece piece in stamp.Pieces.Where(p => p.State == StampState.Built))
@@ -1529,9 +1581,17 @@ namespace GolemFactory.Player
                     }
                 }
             });
-            History.EndGesture();
+        }
 
+        private void SayBuilt(LayoutStamp stamp, Vector2Int pointer, string rest)
+        {
             LastStatusMessage = "";
+            if (stamp.Builds == 0 && stamp.ToBuild > 0)
+            {
+                LastStatusMessage = rest;
+                Popup(pointer, "outlined  ·  " + rest, BuildPopupKind.Spent);
+                return;
+            }
             var said = new List<string>();
             if (_wallet != null && !_wallet.CostsWaived && stamp.Cost.Count > 0)
             {
@@ -1652,6 +1712,7 @@ namespace GolemFactory.Player
             Stand(instance, cell);
             _buildings.Add(instance);
             RegisterPlacedEndpoints(instance, cell, PlacementFacing);
+            Outlines.Built(instance);
             BuildingPlaced?.Invoke(instance);
             History.Placed(instance);
             if (_stockpile != null && _buildingPrefab.Cost != null && _buildingPrefab.Cost.Count > 0)

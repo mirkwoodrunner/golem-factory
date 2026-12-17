@@ -26,11 +26,14 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>C says what opens copying, then copies that working line in a dragged box. Turned, it's
     ///   refused over the line, built in two visits as the goods allow, and works; a second one goes
     ///   in one press of Z. Q over the golem holds a copy of it.</item>
+    ///   <item>With an empty pack a click leaves the whole line as outlines. They can be walked over, and a
+    ///   save keeps them. Beside them, E builds what the goods allow, buildings first, and the pad's A the rest. Z
+    ///   puts them back, and the wrecking bar clears them.</item>
     ///   <item>Z does nothing with a screen open, says so with nothing left, and a rebound key works.</item>
     ///   <item>On the pad, Left on the d-pad picks with empty hands and undoes with a tool in hand.
     ///   L1's last stop is the copy tool: R2 and the right stick draw the box, R1 turns, R2 stamps.</item>
     /// </list>
-    /// Writes only <c>user://scenario-settings.cfg</c>.
+    /// Writes only <c>user://scenario-settings.cfg</c> and <c>user://scenario-saves</c>.
     /// </summary>
     public sealed class LayoutsScenario : StepScenario
     {
@@ -76,6 +79,7 @@ namespace GolemFactory.Nodes.Scenarios
             PlanCrate();
             PlanGolem();
             PlanCopy();
+            PlanOutlines();
             PlanRefusals();
             PlanPad();
             PlanPadCopy();
@@ -83,7 +87,7 @@ namespace GolemFactory.Nodes.Scenarios
 
         protected override void Cleanup()
         {
-            foreach (JoyButton b in new[] { JoyButton.DpadLeft, JoyButton.B, JoyButton.LeftShoulder, JoyButton.RightShoulder })
+            foreach (JoyButton b in new[] { JoyButton.A, JoyButton.DpadLeft, JoyButton.B, JoyButton.LeftShoulder, JoyButton.RightShoulder })
             {
                 Button(b, false);
             }
@@ -327,6 +331,115 @@ namespace GolemFactory.Nodes.Scenarios
             Do("a new box to draw", () => Tool.IsCopying && Tool.Held == null ? null : "C kept the layout");
             Do("click the lit tile", () => { Click(Menu.CopyRow); return null; });
             Do("put down", () => { Log("a working line copied, turned, stamped in two visits, and it works; a third undone in one Z"); return Build.IsBuildToolActive ? "the tile kept the tool" : null; });
+        }
+
+        private static readonly CoreVector2Int Outlined = new CoreVector2Int(-8, 3); // the line's south-west corner
+        private static readonly CoreVector2Int OutlinedGolem = Outlined + new CoreVector2Int(0, 1);
+
+        private PlayerInteractor Hands => Sandbox.Interactor;
+
+        private string Drawn(int outlines) => Build.Outlines.All.Count == outlines && Cursor.Outlines.PiecesDrawn == outlines && Cursor.Outlines.IsVisibleInTree()
+            ? null : $"{Build.Outlines.All.Count} outlines, {Cursor.Outlines.PiecesDrawn} drawn; said '{_said}'";
+
+        private void Pay(params (string good, int count)[] goods)
+        {
+            foreach (string good in new[] { ItemType.Scrap, ItemType.IronPlate, ItemType.Gear })
+            {
+                Sandbox.Wallet.Pack.TryWithdraw(good, Sandbox.Wallet.Pack.GetQuantity(good));
+                Sandbox.Wallet.Pack.Deposit(good, goods.Where(g => g.good == good).Sum(g => g.count));
+            }
+        }
+
+        private void PlanOutlines()
+        {
+            Do("C", () => { Tap(Key.C); PointAtCell(From); return null; });
+            Do("press", () => { Mouse(From, true); return null; });
+            Do("drag over the line", () => { PointAtCell(To + new CoreVector2Int(1, 0)); return null; });
+            Do("let go", () => { Mouse(To + new CoreVector2Int(1, 0), false); return null; });
+            Do("an empty pack, over bare floor", () => { Pay(); PointAtCell(Outlined + new CoreVector2Int(1, 1)); return null; });
+            Wait(0.5);
+            Do("all of it grey", () => Tool.Stamp?.Count(StampState.Short) == 4 ? null : $"{Tool.Stamp?.Count(StampState.Short)} grey, refusal '{Tool.Stamp?.Refusal}'");
+            Do("click", () => { _before = Build.Buildings.Count; ClickCell(Outlined + new CoreVector2Int(1, 1)); return null; });
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Wait(0.2);
+            Do("the line is outlined, and nothing built", () => Build.Buildings.Count == _before ? Drawn(4) : $"{Build.Buildings.Count - _before} built");
+            Wait(0.8);
+            Picture("outlines");
+            Do("from far off", () => { while (Sandbox.Camera.ZoomStep(-1)) { } return null; });
+            Wait(0.8);
+            Picture("outlines-far");
+            Do("and back", () => { Sandbox.Camera.ZoomStep(1); Sandbox.Camera.ZoomStep(1); return null; });
+            Wait(0.8);
+            Do("A, to walk over them", () => { Press(Key.A, true); return null; });
+            Until("through the line", 4, () => Hands.Position.x < Outlined.x - 0.2f ? null : $"stopped at {Hands.Position.x:0.0}");
+            Do("stop", () => { Press(Key.A, false); return null; });
+            Do("beside it", () => { Hands.Teleport(new CoreVector3(Outlined.x + 2f, Outlined.y + 1f, 0f)); return null; });
+            Wait(0.5);
+            Do("grey, saying what it needs", () => Hands.CurrentAffordance == InteractionAffordance.Unavailable && Hands.CurrentPrompt.StartsWith("Outlines  -  needs ")
+                ? HudCheck.Problem(Tree) : $"{Hands.CurrentAffordance}, '{Hands.CurrentPrompt}'");
+            Picture("outlines-needs");
+            Do("save and load", () =>
+            {
+                string path = ProjectSettings.GlobalizePath("user://scenario-saves/outlines.json");
+                Sandbox.SaveTo(path);
+                Sandbox.LoadFrom(path);
+                System.IO.File.Delete(path);
+                Sandbox.Wallet.Pack.SetCapacityPerType(1000);
+                Pay((ItemType.Scrap, 60), (ItemType.IronPlate, 100), (ItemType.Gear, 100));
+                return null;
+            });
+            Wait(0.5);
+            Do("still drawn, and E can build some", () => Drawn(4) ?? (Hands.CurrentPrompt.StartsWith("[E]  Build the rest  -  needs ") ? null : "'" + Hands.CurrentPrompt + "'"));
+            Picture("outlines-ready");
+            Do("E", () => { Tap(Key.E); return null; });
+            Wait(0.3);
+            Do("its buildings stand, and the golem is still outlined", () => CrateAt(Outlined) != null && CrateAt(Outlined + new CoreVector2Int(0, 2)) != null ? Drawn(1) : "not built: said '" + Build.LastStatusMessage + "'");
+            Wait(0.8);
+            Picture("outlines-rest");
+            Do("a step nearer", () => { Hands.Teleport(new CoreVector3(OutlinedGolem.x - 1f, OutlinedGolem.y, 0f)); return null; });
+            Wait(0.4);
+            Do("between empty crates it says what the golem needs", () => Hands.CurrentPrompt.StartsWith("Outlines  -  needs ") ? null : "'" + Hands.CurrentPrompt + "'");
+            Do("Scrap, and the pad", () =>
+            {
+                Pay((ItemType.Scrap, 500), (ItemType.IronPlate, 100), (ItemType.Gear, 100));
+                Axis(JoyAxis.RightX, 1f); // any pad event hands the prompts over
+                return null;
+            });
+            Do("the stick back", () => { Axis(JoyAxis.RightX, 0f); return null; });
+            Wait(0.5);
+            Do("the prompt names the pad's button", () => Hands.CurrentPrompt.StartsWith("[A]  Build the rest") ? null : "'" + Hands.CurrentPrompt + "'");
+            Do("A", () => { Button(JoyButton.A, true); return null; });
+            Do("the golem stands there, programmed and drawn", () =>
+            {
+                Button(JoyButton.A, false);
+                return !Build.TryFindGolemAt(OutlinedGolem, out GolemEntity golem) ? "no golem: said '" + Build.LastStatusMessage + "'"
+                    : golem.Program.appendages.Count != 2 ? "it has no program"
+                    : GolemNode.All.Any(n => n.Entity == golem && n.IsVisibleInTree()) ? null : "it isn't drawn";
+            });
+            Wait(0.2);
+            Do("nothing left to draw", () => Drawn(0));
+            Do("Z", () => { Tap(Key.Z); return null; });
+            Wait(0.2);
+            Do("the golem is an outline again", () => Build.TryFindGolemAt(OutlinedGolem, out _) ? "it still stands: said '" + _said + "'" : Drawn(1));
+            Do("Z", () => { Tap(Key.Z); return null; });
+            Wait(0.2);
+            Do("so are the buildings", () => CrateAt(Outlined) == null ? Drawn(4) : "a crate stands: said '" + _said + "'");
+            Do("X, at the line's end", () => { Tap(Key.X); PointAtCell(Outlined); return null; });
+            Do("press", () => { Mouse(Outlined, true); return null; });
+            Do("sweep north", () => { PointAtCell(Outlined + new CoreVector2Int(0, 2)); return null; });
+            Do("let go", () => { Mouse(Outlined + new CoreVector2Int(0, 2), false); return null; });
+            Wait(0.2);
+            Do("only the boiler's is left", () => Drawn(1));
+            Do("click it", () => { _before = Scrap; ClickCell(Outlined + new CoreVector2Int(1, 1)); return null; });
+            Wait(0.2);
+            Do("cleared, for nothing", () => Scrap == _before ? Drawn(0) : $"{Scrap - _before} Scrap");
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Do("a full pack again", () =>
+            {
+                Pay((ItemType.Scrap, 900), (ItemType.IronPlate, 500), (ItemType.Gear, 500));
+                Log("a line stamped with an empty pack: outlined, saved, built by E and by the pad in two visits, undone and cleared");
+                return null;
+            });
         }
 
         // Where the turned copy goes: three wide, two tall, its corner one west and one south of the pointer.

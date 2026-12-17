@@ -106,7 +106,7 @@ namespace GolemFactory.UI
         public const string CopyName = "Copy a layout";
         public const string CopyDescription =
             "Copies a piece of your factory: buildings, crate labels, and golems with their programs. Drag a box over it, then "
-            + "click where you want another. [[rotate]] turns it, and [[cancel]] puts it away.";
+            + "click where you want another. What you can't pay for yet stays as outlines. [[rotate]] turns it, and [[cancel]] puts it away.";
         public const string CopyPrice = "Each piece at its own price";
         public const string CopyHint = "Drag a box over what you want to copy";
         public const string LayoutName = "Layout";

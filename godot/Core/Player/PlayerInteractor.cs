@@ -964,7 +964,41 @@ namespace GolemFactory.Player
             PromptPosition = targetPosition;
         }
 
+        /// <summary>What's left of the layout whose outline E would act on, or null.</summary>
+        public Layouts.LayoutStamp OutlinesInReach =>
+            CurrentPick.Kind == InteractionKind.Outline && CurrentPick.IsInRange(_interactRange) && CurrentPick.Index < OutlineCount
+                ? _buildMode.Outlines.PlanFor(_buildMode.Outlines.All[CurrentPick.Index]) : null;
+
+        private int OutlineCount => _buildMode?.Outlines.All.Count ?? 0;
+
         private InteractionPick SelectNearestPick()
+        {
+            InteractionPick pick = SelectNearestThing();
+            int nearest = -1;
+            float best = float.PositiveInfinity;
+            for (int i = 0; i < OutlineCount; i++)
+            {
+                float sqr = (CellCentre(_buildMode.Outlines.All[i].Cell) - Position).sqrMagnitude;
+                if (sqr < best)
+                {
+                    best = sqr;
+                    nearest = i;
+                }
+            }
+            var outline = new InteractionPick(InteractionKind.Outline, nearest, Mathf.Sqrt(best));
+            if (nearest < 0 || outline.Distance >= pick.Distance)
+            {
+                return pick;
+            }
+            // A drawing takes E from something in reach only when E would build it, or would do nothing
+            // there either: an empty crate. A full one is what the player is there for.
+            return !pick.IsInRange(_interactRange) || (outline.IsInRange(_interactRange)
+                && (_buildMode.Outlines.PlanFor(_buildMode.Outlines.All[nearest]).Builds > 0
+                    || (ResolveTarget(pick, out _) is object target && IsUnavailable(pick, target, out _))))
+                ? outline : pick;
+        }
+
+        private InteractionPick SelectNearestThing()
         {
             FillPositions();
             InteractionPick pick = InteractionTargeting.SelectNearest(
@@ -1014,6 +1048,9 @@ namespace GolemFactory.Player
                 case InteractionKind.Office when i == 0 && (_officeCrate != null || _dressing != null):
                     position = _officePositions[0];
                     return (object)_officeCrate ?? _dressing;
+                case InteractionKind.Outline when i >= 0 && i < OutlineCount:
+                    position = CellCentre(_buildMode.Outlines.All[i].Cell);
+                    return _buildMode.Outlines.All[i];
                 default:
                     return null;
             }
@@ -1041,6 +1078,8 @@ namespace GolemFactory.Player
 
                     return marker.IsDepleted;
                 }
+                case InteractionKind.Outline:
+                    return _buildMode.Outlines.PlanFor((Layouts.Outline)target).Builds == 0;
                 case InteractionKind.Refuel:
                     return BoilerRefuelPolicy.AmountToLoad(StockpileCoke, room: RoomIn(target)) <= 0;
                 case InteractionKind.Office:
@@ -1096,6 +1135,10 @@ namespace GolemFactory.Player
                     }
                     break;
                 }
+                case InteractionKind.Outline:
+                    targetName = CurrentAffordance == InteractionAffordance.Unavailable ? "Outlines" : "the rest";
+                    detail = _buildMode.Outlines.Needs(_buildMode.Outlines.PlanFor((Layouts.Outline)target));
+                    break;
                 case InteractionKind.Supply:
                     targetName = "this spot";
                     detail = "roped off";
@@ -1197,6 +1240,10 @@ namespace GolemFactory.Player
                     return TryOpenSupply(target as CartSpot);
                 case InteractionKind.Office:
                     return OfficeWouldSell ? TrySellCarriedGolem() : TryOpenOffice();
+                case InteractionKind.Outline:
+                    bool built = _buildMode.BuildOutlines((Layouts.Outline)target);
+                    LastStatusMessage = _buildMode.LastStatusMessage;
+                    return built;
                 default:
                     LastStatusMessage = "Nothing in range to interact with.";
                     return false;
@@ -1249,8 +1296,8 @@ namespace GolemFactory.Player
             // A boiler empties like a crate (2026-11-21), and so do a Slag Heap and a Scrap Recycler
             // (2026-11-26): [I] takes the Coke into the pack, so each can always be emptied, and
             // then demolished. An empty one is passed over (2026-11-26), as its prompt offers no
-            // take: [I] then opens the nearest crate or the Pack screen.
-            InteractionPick pick = SelectNearestPick();
+            // take: [I] then opens the nearest crate or the Pack screen. An outline has nothing to open.
+            InteractionPick pick = SelectNearestThing();
             if (pick.Kind == InteractionKind.Refuel && pick.IsInRange(_interactRange)
                 && ResolveTarget(pick, out _) is ICokeHolder { CokeStock: > 0 } boiler)
             {

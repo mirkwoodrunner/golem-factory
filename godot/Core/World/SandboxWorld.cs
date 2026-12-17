@@ -775,6 +775,7 @@ namespace GolemFactory.World
             data.civic = Civic?.Capture();
             data.golemOrders = GolemOrders?.Capture();
             data.dressing = Dressing?.Capture();
+            data.outlines = Build.Outlines.Capture();
             data.meta = CaptureMeta(live.Count, data.buildings.Count, autosaveReason);
             data.creative = Creative;
             SaveFileIO.WriteToFile(data, path);
@@ -886,6 +887,7 @@ namespace GolemFactory.World
             SaveLoadService.RestoreReport report = SaveLoadService.RestoreState(
                 data, Buffers, Patents, LiveGolems(), Definitions.ToCatalog(), respawner,
                 new BuildModeBuildingRebuilder(Build), Wallet.PackId);
+            Build.Outlines.Restore(data.outlines, Definitions.ToCatalog());
             Interactor.RefreshInteractables();
 
             // The guide last, once its golems are back: entering a step notes which golems were
@@ -1616,6 +1618,7 @@ namespace GolemFactory.World
             GolemOrders?.Settle();
             CityLights?.Advance(seconds, held: CityHidden, atOnce: Motion.Reduced);
             Build.Layouts.Advance(seconds);
+            Build.Outlines.Advance(seconds);
             WorkshopView?.Advance(seconds, ViewPoint(), building: Build.IsBuildToolActive, atOnce: Motion.Reduced);
             Tutorial?.Update();
             Audio.Update(seconds, Clock, _golems, Steam.LastEvaluatedWorkingCount);
@@ -1688,8 +1691,12 @@ namespace GolemFactory.World
         /// <summary>The goods of the pack the HUD shows (docs/hud-design.md §2.6). <see cref="LookInPack"/> refreshes it.</summary>
         public PackGlance Glance { get; } = new PackGlance();
 
-        /// <summary>Looks at the pack for the HUD, the tool in hand's price first. Creative charges none.</summary>
-        public void LookInPack() => Glance.Look(Wallet.Pack, Wallet.CostsWaived ? null : Build.Layouts.Stamp?.Price ?? Build.ActivePrefab?.Cost);
+        /// <summary>
+        /// Looks at the pack for the HUD, the tool in hand's price first; with empty hands, the price of
+        /// the outlines beside the player. Creative charges none.
+        /// </summary>
+        public void LookInPack() => Glance.Look(Wallet.Pack, Wallet.CostsWaived ? null
+            : Build.Layouts.Stamp?.Price ?? Build.ActivePrefab?.Cost ?? Interactor.OutlinesInReach?.Price);
 
         /// <summary>The full screens, one up at a time.</summary>
         public ScreenCoordinator Screens { get; } = new ScreenCoordinator();

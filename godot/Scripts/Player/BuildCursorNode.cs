@@ -91,12 +91,19 @@ namespace GolemFactory.Nodes
             _ghost.AddChild(_arrow);
             _reticle = new Sprite2D { Texture = _ghost.Texture, Modulate = ReticleTint, Visible = false };
             AddChild(_reticle);
-            Layout = new LayoutGhost(_world.Sandbox);
+            var pictures = new LayoutPictures(_world.Sandbox);
+            Outlines = new LayoutOutlineLayer(_world.Sandbox, pictures);
+            AddChild(Outlines);
+            MoveChild(Outlines, 0); // the ghost is over them
+            Layout = new LayoutGhost(_world.Sandbox, pictures);
             AddChild(Layout);
         }
 
         /// <summary>The copy tool's box, and the layout in hand.</summary>
         public LayoutGhost Layout { get; private set; }
+
+        /// <summary>What's still to build of the layouts stamped.</summary>
+        public LayoutOutlineLayer Outlines { get; private set; }
 
         /// <summary>Whether the ghost is drawn, and where (Core cell) -- for a scenario to check.</summary>
         public bool GhostVisible => _ghost.Visible;

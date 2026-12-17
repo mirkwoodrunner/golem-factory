@@ -1,6 +1,6 @@
 # Layouts: copy a line and stamp it down again
 
-**Status: approved 2026-12-16.** The user took every recommendation (§8). Steps 1 and 2 of §7, pick, undo, copy and stamp, are built. The mockups are
+**Status: approved 2026-12-16.** The user took every recommendation (§8). Steps 1 to 3 of §7, pick, undo, copy and stamp, and outlines, are built. The mockups are
 `mock-copy.png`, `mock-stamp.png` and `mock-outlines.png` in `public/images/blueprints/` (kept locally): a real
 chapter 6 frame with the tool painted over it by a script.
 
@@ -119,8 +119,23 @@ for something else.
 
 The cap works the same way: at 112 golems, the rest stay outlines, and the prompt says why.
 
-**Until outlines are built** (step 3), what a click can't pay for isn't built, and nothing marks its place. The layout stays
-in hand, so a second click on the same spot builds the rest. If one building is short, every golem waits for it.
+**As built** (2026-12-17, `Core/Layouts/LayoutOutlines` and `Scripts/Player/LayoutOutlineLayer`):
+- **One press of E is for one stamp's outlines.** Two layouts outlined side by side are built one at a time, so the
+  prompt's price is for one line. The layout also stays in hand after a stamp, so a second click on the same spot builds
+  the rest as well.
+- **If one building is short, every golem waits for it.**
+- **What has come to an outline's tile since is passed over**, and the rest is built. The golems wait for that
+  building too.
+- **The prompt is grey while the pack can pay for nothing**, and the pack's plate shows the goods it names. The goods still
+  short come first, and at most four are named. In Creative it counts the pieces.
+- **An outline takes E from a nearer thing only when E does something**: it can be built, or the thing beside it has
+  nothing to offer, like an empty crate. [I] ignores outlines.
+- **A golem set down by hand takes its outline's place** if its program and facing are the same.
+- **Undo covers outlines.** Z after a stamp takes its outlines up, Z after E draws them again, and Z after the wrecking bar
+  puts back what it cleared, where nothing stands.
+- **They're drawn in the ghost's grey, on the floor**, under everything that stands, with a frame around each tile that
+  stays a screen pixel wide or more at any zoom. They're drawn again only when something changes.
+- **Copying doesn't take outlines**, only what stands.
 
 ## 4. The pick key and undo
 
@@ -191,7 +206,7 @@ watches that frame.
 **Build order.** Each step ships on its own, pad and scenario included:
 
 1. **Pick and undo.** Useful from chapter 1, and undo is the safety net for the rest.
-2. **Copy and stamp**, with golems. Until step 3, what can't be paid for isn't built.
+2. **Copy and stamp**, with golems.
 3. **Outlines.**
 4. **Saved layouts.**
 

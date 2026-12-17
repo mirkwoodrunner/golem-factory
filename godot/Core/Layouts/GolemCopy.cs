@@ -28,21 +28,22 @@ namespace GolemFactory.Layouts
         public static GolemCopy Of(GolemEntity golem)
         {
             GolemProgram program = golem?.Program;
-            if (program?.chassis == null || !golem.IsRuntimeSpawned)
-            {
-                return null;
-            }
+            return program?.chassis == null || !golem.IsRuntimeSpawned ? null : Of(program, golem.GolemId, golem.Cell, golem.Facing);
+        }
+
+        internal static GolemCopy Of(GolemProgram program, string golemId, Vector2Int cell, Facing facing)
+        {
             int[] slots = Enumerable.Range(0, program.appendages.Count).ToArray();
             return new GolemCopy
             {
-                GolemId = golem.GolemId,
+                GolemId = golemId,
                 Chassis = program.chassis,
                 LogicCore = program.logicCore,
                 Cards = program.appendages.ToArray(),
                 ItemTypes = slots.Select(program.GetItemTypeAt).ToArray(),
                 Quantities = slots.Select(program.GetQuantityAt).ToArray(),
-                Cell = golem.Cell,
-                Facing = golem.Facing,
+                Cell = cell,
+                Facing = facing,
             };
         }
 
@@ -59,7 +60,12 @@ namespace GolemFactory.Layouts
         public bool SameProgram(GolemEntity golem)
         {
             GolemCopy now = Of(golem);
-            return now != null && now.Chassis == Chassis && now.LogicCore == LogicCore && now.Cards.SequenceEqual(Cards)
+            return now != null && SameProgram(now);
+        }
+
+        internal bool SameProgram(GolemCopy now)
+        {
+            return now.Chassis == Chassis && now.LogicCore == LogicCore && now.Cards.SequenceEqual(Cards)
                 && now.ItemTypes.SequenceEqual(ItemTypes) && now.Quantities.SequenceEqual(Quantities);
         }
     }

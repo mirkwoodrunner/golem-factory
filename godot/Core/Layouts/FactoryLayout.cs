@@ -139,6 +139,10 @@ namespace GolemFactory.Layouts
         internal static FactoryLayout Of(GolemCopy golem, Func<string, PlaceableBuilding> prefabs) =>
             Trimmed(new List<BuildingCopy>(), new List<GolemCopy> { golem }, Array.Empty<string>(), prefabs);
 
+        /// <summary>Pieces on the world's own cells, as outlines are kept.</summary>
+        internal static FactoryLayout InPlace(IEnumerable<BuildingCopy> buildings, IEnumerable<GolemCopy> golems, Func<string, PlaceableBuilding> prefabs) =>
+            new FactoryLayout(buildings, golems, Array.Empty<string>(), Vector2Int.zero, prefabs);
+
         private static string NameOf(PlaceableBuilding building) =>
             building.GetPart<PlaceableClockTower>()?.DisplayName ?? BuildMenuLabels.NameFor(building.PrefabKey ?? building.name);
 

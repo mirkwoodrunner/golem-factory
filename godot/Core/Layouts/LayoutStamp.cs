@@ -36,6 +36,7 @@ namespace GolemFactory.Layouts
 
         /// <summary>The same piece as the layout has it, for its picture.</summary>
         public BuildingCopy Drawn { get; internal set; }
+        internal GolemCopy DrawnGolem { get; set; }
         public StampState State { get; internal set; }
 
         public Vector2Int Cell => Building?.Cell ?? Golem.Cell;
@@ -66,7 +67,10 @@ namespace GolemFactory.Layouts
         /// <summary>The price of what this click builds.</summary>
         public List<RecipeIngredient> Cost { get; private set; }
 
-        /// <summary>Why nothing can be stamped here, in a few words for the cursor, or null.</summary>
+        /// <summary>
+        /// Why nothing can be stamped here, in a few words for the cursor, or null. With outlines, why
+        /// the first blocked one stays.
+        /// </summary>
         public string Refusal { get; private set; }
 
         /// <summary>How many pieces aren't standing yet, and how many of them this click builds.</summary>
@@ -78,8 +82,9 @@ namespace GolemFactory.Layouts
 
         public int Count(StampState state) => _pieces.Count(p => p.State == state);
 
+        /// <param name="passOver">For outlines: a blocked piece stays behind, and the rest is built.</param>
         internal static LayoutStamp Plan(BuildModeController build, FactoryLayout layout, Vector2Int corner,
-            IEnumerable<GolemEntity> golems, int golemRoom)
+            IEnumerable<GolemEntity> golems, int golemRoom, bool passOver = false)
         {
             var plan = new LayoutStamp { Corner = corner };
             var standing = new Dictionary<Vector2Int, GolemEntity>();
@@ -105,9 +110,9 @@ namespace GolemFactory.Layouts
             foreach (GolemCopy drawn in layout.Golems)
             {
                 GolemCopy copy = drawn.At(corner + drawn.Cell, drawn.Facing);
-                plan._pieces.Add(new StampPiece { Golem = copy, State = plan.Ground(build, copy, standing, alreadyBuilt) });
+                plan._pieces.Add(new StampPiece { Golem = copy, DrawnGolem = drawn, State = plan.Ground(build, copy, standing, alreadyBuilt) });
             }
-            plan.Pay(build, layout, golemRoom);
+            plan.Pay(build, layout, golemRoom, passOver);
             return plan;
         }
 
@@ -169,9 +174,14 @@ namespace GolemFactory.Layouts
         // A facing is part of what a belt and a station do. On anything else it's only how it was set
         // down, and a depot laid facing east is still the depot.
         private static bool IsSame(PlaceableBuilding there, BuildingCopy copy, PlaceableBuilding prefab) =>
-            there != null && there.PrefabKey == copy.PrefabKey && (there.Facing == copy.Facing
+            there != null && there.PrefabKey == copy.PrefabKey && SameWay(there.Facing, copy, prefab);
+
+        internal static bool IsSame(BuildingCopy there, BuildingCopy copy, PlaceableBuilding prefab) =>
+            there.PrefabKey == copy.PrefabKey && SameWay(there.Facing, copy, prefab);
+
+        private static bool SameWay(Facing facing, BuildingCopy copy, PlaceableBuilding prefab) => facing == copy.Facing
                 || prefab.GetPart<PlaceableBeltSplitter>() != null
-                || (prefab.GetPart<PlaceableBelt>() == null && prefab.GetPart<GolemConstructionStation>() == null));
+                || (prefab.GetPart<PlaceableBelt>() == null && prefab.GetPart<GolemConstructionStation>() == null);
 
         // A plan is made at every cell the pointer crosses, so this makes no lists.
         private static bool Covers(IReadOnlyList<RecipeIngredient> cost, Func<string, int> left)
@@ -192,7 +202,7 @@ namespace GolemFactory.Layouts
         }
 
         // Builds down the list while the goods last, passing over a piece they don't cover.
-        private void Pay(BuildModeController build, FactoryLayout layout, int golemRoom)
+        private void Pay(BuildModeController build, FactoryLayout layout, int golemRoom, bool passOver)
         {
             PlayerWallet wallet = build.Wallet;
             bool free = wallet == null || wallet.CostsWaived;
@@ -209,6 +219,7 @@ namespace GolemFactory.Layouts
                 ToBuild++;
                 if (piece.State == StampState.Blocked)
                 {
+                    buildingShort |= passOver && piece.Building != null;
                     continue;
                 }
                 bool paid = free || Covers(pieceCost, Left);

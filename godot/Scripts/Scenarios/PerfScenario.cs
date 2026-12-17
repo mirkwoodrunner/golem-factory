@@ -157,6 +157,8 @@ namespace GolemFactory.Nodes.Scenarios
             _phases.Add(new Phase { Name = "flowing-far", Enter = () => { DrawWorld(true); Flowing(1f); ZoomFarthest(); } });
             // The copy tool with the largest layout in hand, moved over the factory, then stamped and undone.
             _phases.Add(new Phase { Name = "layout", Enter = () => { _player.TeleportTo(Standing); HoldLayout(); } });
+            // The same layout as outlines, the player among them, then built by one E and undone.
+            _phases.Add(new Phase { Name = "outlines", Enter = OutlineLayout });
             if (Dressed)
             {
                 Dress(true);
@@ -281,6 +283,35 @@ namespace GolemFactory.Nodes.Scenarios
             _pointer = () => _viewport.GetCanvasTransform() * GridConversions.CellToWorld(new CoreVector2Int(_frame / 6 % 24 - 12, 12));
         }
 
+        private void OutlineLayout()
+        {
+            if (_room == null)
+            {
+                HoldLayout();
+            }
+            if (_failure != null)
+            {
+                return;
+            }
+            _pointer = null;
+            _isStamped = false;
+            _world.Wallet.Pack.ClearContents();
+            _world.Buffers.CostsWaived = false;
+            _world.Build.Hover(_room.Value);
+            _world.Build.Click(_room.Value, false);
+            _world.Build.Release();
+            _world.Build.CancelPlacement();
+            int outlined = _world.Build.Outlines.All.Count;
+            if (outlined < 200)
+            {
+                _failure = $"outlines: {outlined} drawn ({_world.Build.LastStatusMessage})";
+                return;
+            }
+            _lines.Add($"[perf] {outlined} outlines");
+            CoreVector2Int beside = _world.Build.Outlines.All[outlined / 2].Cell;
+            _player.TeleportTo(new CoreVector3(beside.x, beside.y, 0f));
+        }
+
         // With the stamp standing, the factory has 157 golems and 160 more buildings. The p95 budget is for the
         // endgame's 96, so those frames, up to the last piece's coming down, are timed apart: held to the
         // stamp's own budget, and their p95 printed.
@@ -297,7 +328,8 @@ namespace GolemFactory.Nodes.Scenarios
             // Twice: the first stamp of a game is the slower, and the second finds what the first left behind.
             int at8 = (_frame - WarmupFrames) * 8 / MeasureFrames;
             bool stamp = at8 == 2 || at8 == 5;
-            if (_phases[_phase].Name != "layout" || (_frame - WarmupFrames) % (MeasureFrames / 8) != 0 || (!stamp && at8 != 4 && at8 != 7))
+            bool outlines = _phases[_phase].Name == "outlines";
+            if ((_phases[_phase].Name != "layout" && !outlines) || (_frame - WarmupFrames) % (MeasureFrames / 8) != 0 || (!stamp && at8 != 4 && at8 != 7))
             {
                 return;
             }
@@ -305,7 +337,13 @@ namespace GolemFactory.Nodes.Scenarios
             int before = _world.Build.Buildings.Count + _world.Golems.Count;
             ulong at = Time.GetTicksUsec();
             string did;
-            if (stamp)
+            if (stamp && outlines)
+            {
+                _world.Buffers.CostsWaived = true;
+                _world.Build.BuildOutlines(_world.Build.Outlines.All[0]);
+                did = "built the outlines";
+            }
+            else if (stamp)
             {
                 _world.Build.Hover(_room.Value);
                 _world.Build.Click(_room.Value, false);
@@ -315,6 +353,7 @@ namespace GolemFactory.Nodes.Scenarios
             else
             {
                 did = _world.Undo().Text;
+                _world.Buffers.CostsWaived = !outlines;
             }
             _isStamped = true;
             _undone = !stamp;

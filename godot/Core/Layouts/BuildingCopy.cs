@@ -36,6 +36,15 @@ namespace GolemFactory.Layouts
             };
         }
 
+        /// <summary>A copy read back from a save.</summary>
+        internal static BuildingCopy Of(string prefabKey, Vector2Int cell, Facing facing, IEnumerable<string> labels) => new BuildingCopy
+        {
+            PrefabKey = prefabKey,
+            Cell = cell,
+            Facing = facing,
+            Labels = labels?.ToArray() ?? Array.Empty<string>(),
+        };
+
         /// <summary>The same building to build on another cell, facing another way.</summary>
         public BuildingCopy At(Vector2Int cell, Facing facing)
         {

@@ -1,9 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using GolemFactory.Buildings;
-using GolemFactory.Data;
-using GolemFactory.Golems;
 using GolemFactory.Layouts;
 using GolemFactory.Player;
 using GolemFactory.World;
@@ -33,15 +30,13 @@ namespace GolemFactory.Nodes
             public override void _Draw() => Paint?.Invoke(this);
         }
 
-        private readonly Dictionary<string, (Texture2D texture, Vector2 offset)> _pictures = new Dictionary<string, (Texture2D, Vector2)>();
-        private readonly Dictionary<string, PlaceableEntry> _entries;
+        private readonly LayoutPictures _pictures;
         private readonly SandboxWorld _world;
         private readonly Sheet _floor;
         private readonly Sheet _standing;
         private readonly Sheet _box;
         private readonly Label _count;
         private Texture2D _tile;
-        private Texture2D _arrow;
         private readonly ShaderMaterial _tinted;
         private LayoutStamp _drawn;
         private FactoryLayout _drawnLayout;
@@ -55,11 +50,11 @@ namespace GolemFactory.Nodes
 
         public LayoutGhost() { } // Godot needs a parameterless constructor for every node type.
 
-        public LayoutGhost(SandboxWorld world)
+        public LayoutGhost(SandboxWorld world, LayoutPictures pictures)
         {
             Name = "LayoutGhost";
             _world = world;
-            _entries = world.AllPlaceables.ToDictionary(p => p.Key);
+            _pictures = pictures;
             _tinted = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/layout_ghost.gdshader") };
             _floor = new Sheet { Name = "Floor", Paint = PaintFloor, Material = _tinted, Visible = false };
             _standing = new Sheet { Name = "Standing", Paint = PaintStanding, Material = _tinted, ZAsRelative = false, ZIndex = StandingZ, Visible = false };
@@ -89,7 +84,6 @@ namespace GolemFactory.Nodes
         public override void _Ready()
         {
             _tile = GD.Load<Texture2D>("res://art/build_ghost_tile.png");
-            _arrow = GD.Load<Texture2D>("res://art/facing_arrow.png");
             AddChild(_floor);
             AddChild(_standing);
             AddChild(_box);
@@ -180,14 +174,6 @@ namespace GolemFactory.Nodes
 
         private IEnumerable<StampPiece> Drawn => _drawn.Pieces.Where(p => p.State != StampState.Standing);
 
-        private bool IsFloor(StampPiece piece, out PlaceableBelt belt, out PlaceableSteamPipe pipe)
-        {
-            PlaceableBuilding prefab = piece.Building == null ? null : _world.Build.Layouts.Held.PrefabOf(piece.Building);
-            belt = prefab?.GetPart<PlaceableBelt>();
-            pipe = prefab?.GetPart<PlaceableSteamPipe>();
-            return belt != null || pipe != null;
-        }
-
         private void PaintFloor(Node2D on)
         {
             FactoryLayout layout = _world.Build.Layouts.Held;
@@ -201,27 +187,10 @@ namespace GolemFactory.Nodes
                 Color tint = TintOf(piece);
                 on.DrawSetTransform(at);
                 on.DrawTexture(_tile, -_tile.GetSize() / 2f, tint);
-                if (!IsFloor(piece, out PlaceableBelt belt, out PlaceableSteamPipe pipe))
+                if (_pictures.IsFloor(piece.Building))
                 {
-                    continue;
+                    _pictures.DrawFloor(on, layout, piece.Drawn, at, tint);
                 }
-                string role;
-                Facing facing;
-                if (pipe != null)
-                {
-                    role = BuildingView.RoleOf(layout.PipeShapeOf(piece.Drawn, out facing));
-                }
-                else if (_world.Build.Layouts.Held.PrefabOf(piece.Building).GetPart<PlaceableBeltSplitter>() != null)
-                {
-                    (role, facing) = ("splitter", Facing.East); // its one picture isn't turned
-                }
-                else
-                {
-                    (role, facing) = (BuildingView.RoleOf(layout.BeltShapeOf(piece.Drawn)), piece.Building.Facing);
-                }
-                Texture2D texture = Picture(_entries[piece.Building.PrefabKey].ShapeSprites[role]).texture;
-                on.DrawSetTransform(at, GridConversions.FacingToRotation(facing));
-                on.DrawTexture(texture, -texture.GetSize() / 2f, tint);
             }
             on.DrawSetTransform(Vector2.Zero);
         }
@@ -232,21 +201,14 @@ namespace GolemFactory.Nodes
             {
                 return;
             }
-            // North first, so a piece is over the one behind it.
-            foreach (StampPiece piece in Drawn.Where(p => !IsFloor(p, out _, out _)).OrderByDescending(p => p.Cell.y))
+            StampPiece[] standing = Drawn.Where(p => !_pictures.IsFloor(p.Building)).OrderByDescending(p => p.Cell.y).ToArray();
+            foreach (StampPiece piece in standing) // north first, so a piece is over the one behind it
             {
-                (Texture2D texture, Vector2 offset) = piece.Golem != null
-                    ? Standing(GolemNode.PictureOf(piece.Golem.Chassis, piece.Golem.Facing))
-                    : Picture(_entries[piece.Building.PrefabKey].Sprite);
-                on.DrawSetTransform(Vector2.Zero);
-                on.DrawTexture(texture, PlaceOf(piece) + offset, TintOf(piece));
+                _pictures.DrawStanding(on, piece.Building, piece.Golem, PlaceOf(piece), TintOf(piece));
             }
-            // Which way each golem works and each station builds, over the pictures.
-            foreach (StampPiece piece in Drawn.Where(p => p.Golem != null || p.Building.PrefabKey == "GolemConstructionStationPrefab"))
+            foreach (StampPiece piece in standing)
             {
-                Facing facing = piece.Golem?.Facing ?? piece.Building.Facing;
-                on.DrawSetTransform(PlaceOf(piece) + GridConversions.FacingStep(facing) * 0.5f, GridConversions.FacingToRotation(facing));
-                on.DrawTexture(_arrow, -_arrow.GetSize() / 2f, TintOf(piece));
+                _pictures.DrawArrow(on, piece.Building, piece.Golem, PlaceOf(piece), TintOf(piece));
             }
             on.DrawSetTransform(Vector2.Zero);
         }
@@ -264,21 +226,6 @@ namespace GolemFactory.Nodes
             Color gold = Ugui.ToGodot(BuildGhostVisuals.ValidTint);
             on.DrawRect(BoxRect(), new Color(gold, BoxFill));
             on.DrawRect(BoxRect().Grow(-1f), gold, filled: false, width: 2f);
-        }
-
-        private static (Texture2D, Vector2) Standing(Texture2D texture) =>
-            (texture, new Vector2(-texture.GetWidth() / 2f, -texture.GetHeight()));
-
-        private (Texture2D texture, Vector2 offset) Picture(string name)
-        {
-            if (!_pictures.TryGetValue(name, out (Texture2D, Vector2) picture))
-            {
-                Sprite2D sprite = SpritePivots.Make(name);
-                picture = (sprite.Texture, sprite.Offset);
-                sprite.Free();
-                _pictures[name] = picture;
-            }
-            return picture;
         }
     }
 }

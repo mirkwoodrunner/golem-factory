@@ -148,10 +148,11 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   fonts with it behind them (`HudStyle`). Those have plain text and the · of their own, and digits of one
   width.
 - `perf` (Sandbox): the endgame profile (`docs/performance-report-template.md` §4). Core's
-  `Diagnostics/EndgameLoad` builds 96 golems, 500 belt items and 12 boilers; eight phases of
+  `Diagnostics/EndgameLoad` builds 96 golems, 500 belt items and 12 boilers; nine phases of
   1,200 frames (flowing at 1× and 4×, starved, hover, unlit, world drawing hidden, and flowing at
   the farthest zoom, where off-screen skipping saves least,
-  and the largest layout in hand, stamped and undone twice) are timed with
+  the largest layout in hand, stamped and undone twice, and the same layout as outlines, built by one
+  E and undone twice) are timed with
   `SandboxWorld.Perf` (Core's sections) and `NodePerf` (the nodes'). Windowed it must hold frame
   p95 ≤ 16.6 ms and max ≤ 33.3 ms, and the lighting (flowing-1x less unlit median render CPU)
   ≤ 1.0 ms; headless, Core's share p95 ≤ 6 ms. From a stamp until
@@ -395,7 +396,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   Before a patent, C and its tile's card say what opens copying. After one, C, a dragged box and a release hold that line,
   counted over the box and on the plate. It's refused over the line it came from. Turned by R and short of Scrap, it builds
   its three buildings, then on a second click its golem, for the golem's price alone. The new line moves Gears. A third goes
-  in one Z. Q over the golem holds a copy of it, and the lit tile puts the tool down. By pad, L1's last stop, R2 with the
+  in one Z. Stamped with an empty pack, the line is all outlines: drawn, walked over, and kept by a save. The prompt is grey
+  and names the goods. With 60 Scrap, E builds the buildings and leaves the golem, and the pad's A builds the golem. Two Z put
+  the outlines back, and the wrecking bar clears them by a drag and a click, for nothing. Q over the golem holds a copy of it, and the lit tile puts the tool down. By pad, L1's last stop, R2 with the
   right stick, R1, R2, d-pad left and B do the same. `HudCheck` reads the HUD in each state. Captures `layouts-*`.
 - `crossings` (Sandbox): a steam pipe under a belt (`crossings-design.md`), with real keys, the mouse and the
   pad. The ghost over a belt is gold for a pipe and red for a boiler. One drag takes a pipe under two

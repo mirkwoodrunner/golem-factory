@@ -35,6 +35,8 @@ one `BuildingView` each, by listening to `BuildingPlaced`, `BuildingRemoved` and
   build or remove something notes it there; a load, the kit and an undo itself never do. What stands is
   copied by `Layouts/BuildingCopy` and `Layouts/GolemCopy`: a new setting the player gives a building
   joins its copy as well as its save entry.
+- **An outline (`Layouts/LayoutOutlines`, on `BuildModeController.Outlines`) is only a drawing**: in no grid, and nothing
+  may treat it as a building. A new way to put something on a tile calls `Outlines.Built`, or an outline is left under it.
 - **Building or removing many pieces as one act goes through `BuildModeController.Batch`**: belt links, every belt's and
   pipe's shape and the interactor's snapshot then run once, at its end. Run for each piece, they cost the square of the factory.
 - **Golems are NOT `GridMap` occupants**; only buildings are. Anything asking "what stands

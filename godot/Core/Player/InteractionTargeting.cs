@@ -36,7 +36,11 @@ namespace GolemFactory.Player
 
         // The City Office in the town square (docs/contracts-design.md §1): E opens its notice.
         // Appended, last: a golem delivering beside it is the one the player means on a tie.
-        Office = 7
+        Office = 7,
+
+        // What a stamp left to build (docs/layouts-design.md §3): E builds what the pack can pay for.
+        // Never in SelectNearest: PlayerInteractor decides when a drawing comes before a thing.
+        Outline = 8
     }
 
     /// <summary>
@@ -198,6 +202,7 @@ namespace GolemFactory.Player
                 case InteractionKind.Sort: return "Collect from";
                 case InteractionKind.Supply: return "Add a cart at";
                 case InteractionKind.Office: return "Open";
+                case InteractionKind.Outline: return "Build";
                 default: return "";
             }
         }

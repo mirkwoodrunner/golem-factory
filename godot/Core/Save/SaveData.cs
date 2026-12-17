@@ -68,6 +68,12 @@ namespace GolemFactory.Save
         public GolemOrdersEntry golemOrders;
 
         /// <summary>
+        /// The outlines still to build (docs/layouts-design.md §3), one entry for what each stamp left.
+        /// Null with none, and in an older save.
+        /// </summary>
+        public List<LayoutEntry> outlines;
+
+        /// <summary>
         /// What a save slot shows about this save (docs/menus-design.md §7): when it was written,
         /// where the guide was, how big the factory is. Null in a save from before slots; a slot
         /// then falls back to the file's own time. Nothing here is read back into the world.
