@@ -36,6 +36,11 @@
     "music.tower-fanfare": {"generator": "synth_music.py"},
     "amb.tower-bell": {"generator": "synth_music.py"},
     "amb.tower-stroke": {"generator": "synth_music.py"},
-    "music.finale": {"generator": "synth_music.py"}
+    "music.finale": {"generator": "synth_music.py"},
+    "voice.scavenger": {"generator": "synth_voices.py"},
+    "voice.overclocker": {"generator": "synth_voices.py"},
+    "voice.presser": {"generator": "synth_voices.py"},
+    "voice.hauler": {"generator": "synth_voices.py"},
+    "voice.zeppelin": {"generator": "synth_voices.py"}
   }
 }

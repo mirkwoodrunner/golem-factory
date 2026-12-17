@@ -347,6 +347,7 @@ namespace GolemFactory.Nodes
             player.Stream = stream;
             player.Bus = bus;
             player.VolumeDb = slot.volumeDb;
+            player.PitchScale = request.Pitch; // set every time: the player is one used before
             player.MaxDistance = view.X / Mathf.Max(0.01f, zoom) * 0.9f;
             // This node isn't a Node2D, so a child's position is its world position.
             player.Position = GridConversions.PointToWorld(request.Position);

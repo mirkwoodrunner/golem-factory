@@ -16,8 +16,12 @@ namespace GolemFactory.Audio
         /// <summary>Where it plays, in cells (Core's frame); meaningless unless <see cref="HasPosition"/>.</summary>
         public readonly Vector2 Position;
 
-        public AudioRequest(string slot, bool hasPosition, Vector2 position)
+        /// <summary>How fast it plays, so how high it sounds: 1 is the file as it is.</summary>
+        public readonly float Pitch;
+
+        public AudioRequest(string slot, bool hasPosition, Vector2 position, float pitch = 1f)
         {
+            Pitch = pitch;
             Slot = slot;
             HasPosition = hasPosition;
             Position = position;
@@ -131,7 +135,7 @@ namespace GolemFactory.Audio
         /// Dropped, returning false, for an unknown slot, while suppressed, off screen, or with
         /// the slot's <see cref="AudioSlotDefinition.maxCopies"/> already playing (§5).
         /// </summary>
-        public bool Play(string slot, Vector2? position = null)
+        public bool Play(string slot, Vector2? position = null, float pitch = 1f)
         {
             if (Suppressed || slot == null || !_slots.TryGetValue(slot, out AudioSlotDefinition def) || def.loop)
             {
@@ -155,7 +159,7 @@ namespace GolemFactory.Audio
             }
             ends.Add(_now + (_lengths.TryGetValue(slot, out float length) ? length : DefaultLengthSeconds));
 
-            _pending.Add(new AudioRequest(slot, placed, placed ? position.Value : default));
+            _pending.Add(new AudioRequest(slot, placed, placed ? position.Value : default, pitch));
             _requested[slot] = Requested(slot) + 1;
             return true;
         }

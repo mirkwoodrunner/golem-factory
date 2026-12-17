@@ -100,6 +100,9 @@ namespace GolemFactory.World
         /// <summary>Whether the workshop has its roof on and the city is dimmed (docs/city-backdrop-design.md §2a).</summary>
         public WorkshopView WorkshopView { get; private set; }
 
+        /// <summary>The golems' hellos to the player (docs/golem-character-design.md §2). Looks and sound only.</summary>
+        public GolemGreetings Greetings { get; } = new GolemGreetings();
+
         /// <summary>The light of the hour (docs/day-night-design.md): looks only.</summary>
         public WorldSky Sky { get; } = new WorldSky();
 
@@ -411,6 +414,7 @@ namespace GolemFactory.World
                 cell => Grid.IsOccupied(cell) || GolemOn(cell), free: Creative);
             CityLights = new CityLights(Contracts, StagesBuilt, Creative);
             WorkshopView = new WorkshopView(Bounds);
+            _underTheRoof = WorkshopView.Hides;
             Finale = new Finale(ClockTower?.Site?.LastStage, Camera, Sky, CityLights, Motion,
                 slot => Audio.Play(slot), slot => Audio.FadeOut(slot), GolemsOnTheFloor);
             Screens.Register(Finale);
@@ -691,6 +695,9 @@ namespace GolemFactory.World
             Workbench.CardSeated += () => Audio.Play(AudioRules.CardSnap);
             Workbench.LeverPulled += () => Audio.Play(AudioRules.Engage);
             Workbench.Patented += _ => Audio.Play(AudioRules.Patent);
+            Workbench.CameAlive += Greetings.ComeAlive;
+            Greetings.Chirped += (golem, voice) =>
+                Audio.Play(voice, new Vector2(golem.Cell.x, golem.Cell.y), GolemGreetings.PitchOf(golem.GolemId));
             if (AssemblyLineBoard != null)
             {
                 AssemblyLineBoard.Claimed += () => Audio.Play(AudioRules.Claim);
@@ -944,6 +951,7 @@ namespace GolemFactory.World
             Build.Outlines.Restore(data.outlines, Definitions.ToCatalog());
             SavedLayouts.Restore(data.savedLayouts, Definitions.ToCatalog(), Build.FindPrefab);
             Interactor.RefreshInteractables();
+            Greetings.Reset(_golems);
 
             // The guide last, once its golems are back: entering a step notes which golems were
             // already standing, and a role names a golem by id, so both want the loaded world.
@@ -1624,6 +1632,7 @@ namespace GolemFactory.World
             if (!_golems.Contains(golem))
             {
                 _golems.Add(golem);
+                Greetings.Meet(golem);
             }
 
             // Spawned and respawned alike (the respawner builds through the station), so a
@@ -1702,9 +1711,13 @@ namespace GolemFactory.World
             Sky.Advance(Clock.CurrentTick, WorkshopView?.CityDim ?? 0f);
             StrikeTheHour();
             Tutorial?.Update();
+            Greetings.Advance(seconds, new Vector2(Interactor.Position.x, Interactor.Position.y), _golems, Interactor.CarriedGolem,
+                Clock.State == ClockState.Running ? Clock.TickFraction : 0f, free: !Screens.AnyOpen && Finale?.Playing != true, _underTheRoof);
             Audio.LayersRest = Finale?.HasTheMusic == true;
             Audio.Update(seconds, Clock, _golems, Steam.LastEvaluatedWorkingCount);
         }
+
+        private Func<Vector2Int, bool> _underTheRoof;
 
         private long _strikes = DayCycle.StrikesBy(0);
 

@@ -160,5 +160,40 @@
     "bus": 0,
     "volumeDb": -5.0,
     "maxCopies": 1
+  },
+  "voice.scavenger": {
+    "path": "res://audio/voice.scavenger.wav",
+    "bus": 2,
+    "volumeDb": -18.0,
+    "maxCopies": 3,
+    "positional": 1
+  },
+  "voice.overclocker": {
+    "path": "res://audio/voice.overclocker.wav",
+    "bus": 2,
+    "volumeDb": -18.0,
+    "maxCopies": 3,
+    "positional": 1
+  },
+  "voice.presser": {
+    "path": "res://audio/voice.presser.wav",
+    "bus": 2,
+    "volumeDb": -18.0,
+    "maxCopies": 3,
+    "positional": 1
+  },
+  "voice.hauler": {
+    "path": "res://audio/voice.hauler.wav",
+    "bus": 2,
+    "volumeDb": -18.0,
+    "maxCopies": 3,
+    "positional": 1
+  },
+  "voice.zeppelin": {
+    "path": "res://audio/voice.zeppelin.wav",
+    "bus": 2,
+    "volumeDb": -18.0,
+    "maxCopies": 3,
+    "positional": 1
   }
 }

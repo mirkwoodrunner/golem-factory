@@ -65,6 +65,7 @@ The roadmap's list, as slots. "Trigger" is the one place in code that asks for i
 | `music.layer.1`…`music.layer.4` | Music | looped together, layers faded in by factory size (§4) | one tempo and key, so they stack |
 | `music.tower-fanfare` | Music | `ClockTowerStageCompletedEvent` | ducks the layers while it plays |
 | `amb.tower-bell` | Ambience | 8 AM and 8 PM, once the tower is finished (`day-night-design.md` §7) | the fanfare's bell, low, struck twice |
+| `voice.scavenger`, `voice.overclocker`, `voice.presser`, `voice.hauler`, `voice.zeppelin` | Effects | a golem greets the player (`golem-character-design.md` §2); played at the golem's own pitch | a short chirp, high for the Scavenger and low for the Zeppelin |
 | `amb.tower-stroke` | Ambience | each of the finale's eight strokes (`finale-design.md` §1) | the same bell, one stroke, with longer to ring |
 | `music.finale` | Music | as the finale's hands start to move (`finale-design.md` §1); the layers rest for it | 28 s in the fanfare's D major, at the pace of the strokes |
 

@@ -112,6 +112,9 @@ namespace GolemFactory.UI
         /// <summary>A commit went through: run the lever's full throw.</summary>
         public event Action LeverPulled;
 
+        /// <summary>A golem that had nothing to run has its first program, right after <see cref="LeverPulled"/>.</summary>
+        public event Action<GolemEntity> CameAlive;
+
         /// <summary>A commit was refused: the lever's judder.</summary>
         public event Action LeverRefused;
 
@@ -486,6 +489,7 @@ namespace GolemFactory.UI
                 return false;
             }
 
+            bool hadProgram = TargetGolem.HasRunnableProgram;
             if (!GolemProgramWriter.TryWrite(TargetGolem.Program, _draftChassis, _draftLogicCore,
                     _draftAppendages, _draftItemTypes, _draftQuantities, out string refusal))
             {
@@ -496,6 +500,10 @@ namespace GolemFactory.UI
 
             SetStatus("Gears engaged. New configuration is live.", WorkbenchStatusReason.Info);
             LeverPulled?.Invoke();
+            if (!hadProgram && TargetGolem.HasRunnableProgram)
+            {
+                CameAlive?.Invoke(TargetGolem);
+            }
             Version++;
             return true;
         }

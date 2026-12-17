@@ -34,6 +34,7 @@ namespace GolemFactory.Tests.Audio
                 AudioRules.Engage, AudioRules.Patent, AudioRules.Claim, AudioRules.StallChime,
                 AudioRules.Place, AudioRules.Demolish, AudioRules.Collect, AudioRules.TowerFanfare, AudioRules.TowerBell, AudioRules.TowerStroke, AudioRules.FinaleMusic,
             };
+            asked.AddRange(AuthoredData.Load().Chassis.Keys.Select(GolemFactory.World.GolemGreetings.VoiceOf));
             asked.AddRange(Enumerable.Range(1, AudioRules.MusicLayerCount).Select(AudioRules.MusicLayer));
             foreach (GolemWorkMotion.Motion motion in System.Enum.GetValues(typeof(GolemWorkMotion.Motion)))
             {
@@ -99,6 +100,14 @@ namespace GolemFactory.Tests.Audio
             AudioRequest request = _director.Drain().Single();
             Assert.IsTrue(request.HasPosition);
             Assert.AreEqual(new Vector2(3f, 2f), request.Position);
+        }
+
+        [Test]
+        public void APitch_GoesWithItsSound_AndIsAsRecordedOtherwise()
+        {
+            Assert.IsTrue(_director.Play("voice.presser", new Vector2(0f, 0f), 1.1f));
+            Assert.IsTrue(_director.Play("work.stamp", new Vector2(0f, 0f)));
+            CollectionAssert.AreEqual(new[] { 1.1f, 1f }, _director.Drain().Select(r => r.Pitch));
         }
 
         [Test]

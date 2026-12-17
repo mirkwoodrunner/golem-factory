@@ -15,6 +15,7 @@ ORDER = [
     "ui.card-snap", "ui.engage", "ui.patent", "ui.claim", "ui.place", "ui.demolish", "ui.collect",
     "ui.stall-chime",
     "work.stamp", "work.fast-stamp", "work.tug", "work.heave", "work.lunge", "work.launch",
+    "voice.scavenger", "voice.overclocker", "voice.presser", "voice.hauler", "voice.zeppelin",
     "amb.clock", "amb.workshop", "amb.steam",
     "music.tower-fanfare", "amb.tower-bell", "amb.tower-stroke", "music.finale",
 ]

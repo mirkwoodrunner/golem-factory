@@ -146,6 +146,9 @@ namespace GolemFactory.Golems
         public static Vector2 Chimney(Facing facing) =>
             new Vector2(facing == Facing.East ? -5f : facing == Facing.West ? 4f : -1f, 67f);
 
+        /// <summary>Where a golem falls between the least and the most of something, 0 to 1: always the same for one golem.</summary>
+        public static float ShareOf(string golemId) => Share(SeedOf(golemId), 4);
+
         private static float Share(uint seed, uint salt) => Mix(seed + salt * 0x9E3779B9u) / 4294967296f;
 
         private static uint Mix(uint x)

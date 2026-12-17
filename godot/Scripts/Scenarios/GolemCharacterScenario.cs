@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using GolemFactory.Buildings;
 using GolemFactory.Diagnostics;
+using GolemFactory.Economy;
 using GolemFactory.Golems;
 using GolemFactory.Menus;
+using GolemFactory.UI;
 using GolemFactory.World;
 using CoreVector2Int = GolemFactory.Compat.Vector2Int;
 
@@ -17,6 +20,9 @@ namespace GolemFactory.Nodes.Scenarios
     /// <list type="bullet">
     ///   <item>One that waits, and each chassis with no program, has its habit. The Presser's sigh puffs from its chimney.</item>
     ///   <item>The stuck and the dark stand dead still all the while, and one at work has no habit.</item>
+    ///   <item>Walked past, each of the row blinks, hops and chirps in turn, in its own voice, and not again on the way back.
+    ///   One that's stuck and one with no steam say nothing.</item>
+    ///   <item>One given its first program at the Workbench greets as the screen closes.</item>
     ///   <item>After a load, no two breathe and blink together.</item>
     ///   <item>With Reduced motion nothing sways, and eyes still blink.</item>
     /// </list>
@@ -132,8 +138,158 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 return _seen[W].Habits == 0 ? null : $"W at work: {Moved(W)}";
             });
+            PlanGreetings();
+            PlanFirstProgram();
             PlanLoad();
             PlanReduced();
+            PlanReducedGreeting();
+        }
+
+        // --- The greeting (§2) -----------------------------------------------------------------
+
+        private readonly List<string> _voices = new List<string>();
+        private readonly Dictionary<GolemEntity, (float Lift, int Blinks, bool Lit)> _hops = new Dictionary<GolemEntity, (float, int, bool)>();
+
+        private void Hold(Key key, bool down) =>
+            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = down });
+
+        private int Chirps(string chassis) => World.Audio.Requested(GolemGreetings.VoiceOf(chassis));
+
+        private int AllChirps => World.Definitions.Chassis.Keys.Sum(Chirps);
+
+        private void WatchTheHops(IEnumerable<GolemEntity> golems)
+        {
+            foreach (GolemEntity golem in golems)
+            {
+                if (World.Greetings.AgeOf(golem) < 0f)
+                {
+                    continue;
+                }
+                GolemNode node = NodeOf(golem);
+                _hops.TryGetValue(golem, out (float Lift, int Blinks, bool Lit) seen);
+                bool lit = node.DrawnFrame.State == GolemFrameState.Idle;
+                _hops[golem] = (Math.Max(seen.Lift, -node.DrawnOffset.Y / GridConversions.CellPixels), seen.Blinks + (lit && !seen.Lit ? 1 : 0), lit);
+            }
+        }
+
+        private void PlanGreetings()
+        {
+            int before = 0;
+            Do("walk along the row", () =>
+            {
+                World.Greetings.Chirped += (golem, voice) => _voices.Add(voice);
+                Stand(-11f, 4f);
+                before = World.Greetings.Begun;
+                Hold(Key.D, true);
+                return null;
+            });
+            Until("past the last", 8, () =>
+            {
+                WatchTheHops(_row.Values);
+                return Player.Position.X / GridConversions.CellPixels > 4f ? null : $"at x {Player.Position.X / GridConversions.CellPixels:0.0}";
+            });
+            Do("stop", () => { Hold(Key.D, false); return null; });
+            Do("each said hello, in turn", () =>
+            {
+                var wanted = _row.Keys.Select(GolemGreetings.VoiceOf).ToList(); // the row's order, west to east
+                if (!_voices.SequenceEqual(wanted))
+                {
+                    return "heard " + string.Join(", ", _voices);
+                }
+                foreach ((string chassis, GolemEntity golem) in _row)
+                {
+                    if (!_hops.TryGetValue(golem, out (float Lift, int Blinks, bool Lit) seen) || seen.Lift < GolemGreetings.HopLift * 0.8f || seen.Blinks != 2)
+                    {
+                        return $"{chassis}: lift {seen.Lift:0.00}, {seen.Blinks} blinks";
+                    }
+                    if (Chirps(chassis) != 1)
+                    {
+                        return $"{chassis}: {Chirps(chassis)} chirps asked for";
+                    }
+                }
+                Log.Add("walked past, five greeted in turn");
+                return null;
+            });
+            Do("and back", () => { Hold(Key.A, true); return null; });
+            Until("past the first", 8, () => Player.Position.X / GridConversions.CellPixels < -10f ? null : "walking");
+            Do("nobody twice", () =>
+            {
+                Hold(Key.A, false);
+                return World.Greetings.Begun == before + 5 ? null : $"{World.Greetings.Begun - before} greetings";
+            });
+            foreach ((string name, Func<GolemEntity> golem) in new (string, Func<GolemEntity>)[] { ("stuck", () => N), ("dark", () => X) })
+            {
+                Do($"walk up to the {name}", () =>
+                {
+                    before = World.Greetings.Begun;
+                    Stand(golem().Cell.x, golem().Cell.y - 5f);
+                    Hold(Key.W, true);
+                    return null;
+                });
+                Until("beside it", 5, () => Math.Abs(golem().Cell.y - 1.2f + Player.Position.Y / GridConversions.CellPixels) < 0.3f ? null : $"at y {-Player.Position.Y / GridConversions.CellPixels:0.0}");
+                Do("stay", () => { Hold(Key.W, false); return null; });
+                Wait(GolemGreetings.PatienceSeconds + 1.0);
+                Do($"the {name} says nothing", () => World.Greetings.Begun == before ? null : "it greeted");
+            }
+        }
+
+        private void PlanFirstProgram()
+        {
+            int before = 0;
+            WorkbenchScreen Screen() => World.WorkbenchScreen as WorkbenchScreen;
+            Do("to one with no program, between two crates", () =>
+            {
+                Feed(Place<PlaceableDepot>("DepotPrefab", 5, -1), ItemType.Scrap, 20);
+                Place<PlaceableDepot>("DepotPrefab", 7, -1);
+                H.SetPlacement(new CoreVector2Int(6, -1), Facing.East); // away from the starter station, which E would open
+                Stand(6f, -2.2f);
+                return null;
+            });
+            Wait(0.5);
+            Do("E at it", () => { before = AllChirps; Tap(Key.E); return null; });
+            Until("the Workbench is open on it", 3, () => Screen()?.IsOpen == true && World.Workbench.TargetGolem == H ? null : $"open {Screen()?.IsOpen} on {World.Workbench.TargetGolem?.GolemId}, the pick was {World.Interactor.CurrentPick.Kind}");
+            Do("a card, and the lever by mouse", () =>
+            {
+                // A fresh golem's draft has the default core already. What drags do is the workbench scenario's.
+                World.Workbench.HandleDrop(WorkbenchCardRef.FromVault(World.Definitions.Appendages["HaulScrap"]), WorkbenchZone.Socket(0));
+                Vector2 at = Viewport.GetFinalTransform() * Screen().Lever.GetGlobalRect().GetCenter(); // a window of another size, too
+                PointAt(at);
+                foreach (bool down in new[] { true, false })
+                {
+                    Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, Position = at, GlobalPosition = at });
+                }
+                return null;
+            });
+            Wait(GolemGreetings.PatienceSeconds + 1.0); // long enough to have given up on a gap and spoken
+            Do("programmed, and not a word behind the screen", () =>
+                !H.HasRunnableProgram ? "no program: " + World.Workbench.StatusText : AllChirps == before ? null : "it chirped behind the Workbench");
+            Do("close it", () => { Tap(Key.Escape); return null; });
+            Until("it says hello", 4, () => AllChirps == before + 1 ? null : $"{AllChirps - before} chirps, {H.Mood}");
+            Do("alive", () => { Log.Add("a first program is greeted as the Workbench closes"); return null; });
+        }
+
+        private void PlanReducedGreeting()
+        {
+            int before = 0;
+            GolemEntity first = null;
+            Do("Reduced motion, another visit", () =>
+            {
+                World.Motion.Reduced = true;
+                _hops.Clear();
+                first = GolemNode.All.Select(n => n.Entity).First(g => g.Cell.x == -7 && g.Cell.y == 5);
+                before = AllChirps;
+                Stand(-11f, 2f);
+                return null;
+            });
+            Wait(0.5);
+            Do("walk up", () => { Stand(-7f, 3.8f); return null; });
+            Until("it blinks and chirps, and stays on the floor", 2, () => { WatchTheHops(new[] { first }); return "watching"; }, mayTimeOut: true);
+            Do("no hop", () =>
+            {
+                World.Motion.Reduced = false;
+                return !_hops.TryGetValue(first, out (float Lift, int Blinks, bool Lit) seen) ? "no greeting" : seen.Lift > 0f ? $"it hopped {seen.Lift:0.00}"
+                    : seen.Blinks != 2 ? $"{seen.Blinks} blinks" : AllChirps != before + 1 ? $"{AllChirps - before} chirps" : null;
+            });
         }
 
         private void PlanLoad()

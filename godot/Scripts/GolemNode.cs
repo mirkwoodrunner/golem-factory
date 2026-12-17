@@ -126,6 +126,8 @@ namespace GolemFactory.Nodes
                 }
                 return;
             }
+            // Only while it's drawn as one that runs: a badge still red for its dwell is red.
+            _greeting = GolemMoodRules.IsStopped(_mood) ? -1f : _world.Sandbox.Greetings.AgeOf(Entity);
             SyncToEntity();
             RefreshBadge((float)delta);
             Animate((float)delta, carried);
@@ -216,6 +218,9 @@ namespace GolemFactory.Nodes
 
         /// <summary>The habit it's in the middle of, or None -- for a scenario.</summary>
         public GolemHabits.Habit DrawnHabit => _habit;
+
+        // How far into its greeting it is (Core's GolemGreetings), or -1.
+        private float _greeting = -1f;
 
         /// <summary>The golem's mood as drawn (tint, bob, badge).</summary>
         public GolemMood DrawnMood => _mood;
@@ -474,6 +479,10 @@ namespace GolemFactory.Nodes
                 }
             }
             GolemFrameKey key = PinnedFrame ?? GolemFrames.FrameFor(_mood, motion, phase, carried, OwnTime, Entity.Facing);
+            if (_greeting >= 0f && !carried && PinnedFrame == null)
+            {
+                key = GolemGreetings.EyesLit(_greeting) ? new GolemFrameKey(GolemFrameState.Idle, 1, Entity.Facing) : GolemFrameKey.Base(Entity.Facing);
+            }
             DrawnFrame = key;
 
             string sprite = ResolveFrame(program.chassis?.chassisSprite, key);
@@ -609,6 +618,10 @@ namespace GolemFactory.Nodes
             if (!carried && GolemHabits.Has(_mood))
             {
                 DrawHabit(before);
+            }
+            if (_greeting >= 0f)
+            {
+                _body.Position += new Vector2(0f, -GolemGreetings.LiftAt(_greeting) * GridConversions.CellPixels);
             }
         }
 

@@ -1,6 +1,6 @@
 # Golems with character
 
-**Status: approved 2026-12-17.** The user took all five recommendations (§7). Step 1 of §6 is built. The mockups are `mock-1-hover.png`,
+**Status: approved 2026-12-17.** The user took all five recommendations (§7). Steps 1 and 2 of §6 are built. The mockups are `mock-1-hover.png`,
 `mock-2-workbench.png` and `drafts/mock-3-movement.gif` in `public/images/golems/` (kept locally). The first two are real frames with text painted
 over by a script. The third moves the golems' own pictures.
 
@@ -100,7 +100,7 @@ one from a list of about 60 (Rusty, Bramble, Pip, Cogsworth), which is also how 
 Each one is shown to the user before it's committed. Movement is shown as a short animation, and the voices as sound files.
 
 1. **The rhythm and the habits** (§1). Built 2026-12-17.
-2. **The greeting and the voices** (§2).
+2. **The greeting and the voices** (§2). Built 2026-12-17.
 3. **The record** (§3).
 4. **The name** (§4).
 
@@ -120,6 +120,19 @@ Each one is shown to the user before it's committed. Movement is shown as a shor
 - **The Hauler rolls the way its treads point,** so toward and away from the player when it faces north or south.
 - **Measured:** before this, after a load, every idle golem's eyes lit together for 35 of 482 frames. Now they never do. The frame times at 112
   golems are the same with it and without it.
+
+### Step 2 as built (2026-12-17)
+
+- **Core's `World/GolemGreetings`** says who greets and when, and how the eyes and the hop go. It only reads the factory. A test runs the same
+  minute with the player beside a golem and away from it, and compares every tick.
+- **A visit** starts when the player comes within 1.5 tiles and ends when they're 3 tiles away, so a step back and forth is one visit. A golem that was
+  built, loaded or put down beside the player greets the next time they come.
+- **A gap** is a quarter of a second with no stroke. A golem that works without a pause never has one, so it never greets.
+- **Its first program:** most golems start work at once, so after half a second without a gap the hello is the chirp alone. One that's stuck
+  says nothing.
+- **The voices** are from `Tools/Audio/synth_voices.py`, five slots named `voice.*` at −18 dB. Each golem's is up to 2.5 semitones higher or lower.
+- **The [E] prompt moved up for golems,** to over the head. It lay across the eyes, which are what greets the player.
+- **Nobody greets** while a screen is up, during the finale, or under the workshop's roof.
 
 ## 7. Decisions (the user's, 2026-12-17)
 
