@@ -53,6 +53,7 @@ namespace GolemFactory.Nodes
         public override void _Ready()
         {
             _world = WorldNode.Find(this);
+            _seed = GolemHabits.SeedOf(Entity.GolemId);
             BuildVisuals();
             SyncToEntity();
         }
@@ -127,7 +128,7 @@ namespace GolemFactory.Nodes
             }
             SyncToEntity();
             RefreshBadge((float)delta);
-            Animate((float)delta);
+            Animate((float)delta, carried);
         }
 
         // --- Presentation: Unity's GolemVisual, GolemFacingIndicator, GroundShadow and
@@ -207,6 +208,14 @@ namespace GolemFactory.Nodes
         private float _moodHeld;
         private float _shakeLeft;
         private float _time;
+
+        // Its breathing, blinking and habits run on a time of its own (GolemHabits), or every golem of a load moves in step.
+        private uint _seed;
+        private float OwnTime => GolemHabits.OwnTime(_seed, _time);
+        private GolemHabits.Habit _habit;
+
+        /// <summary>The habit it's in the middle of, or None -- for a scenario.</summary>
+        public GolemHabits.Habit DrawnHabit => _habit;
 
         /// <summary>The golem's mood as drawn (tint, bob, badge).</summary>
         public GolemMood DrawnMood => _mood;
@@ -464,7 +473,7 @@ namespace GolemFactory.Nodes
                     phase = GolemFrames.StrokePhase(motion, program.StepProgressTicks + fraction, Entity.StepDurationTicks);
                 }
             }
-            GolemFrameKey key = PinnedFrame ?? GolemFrames.FrameFor(_mood, motion, phase, carried, _time, Entity.Facing);
+            GolemFrameKey key = PinnedFrame ?? GolemFrames.FrameFor(_mood, motion, phase, carried, OwnTime, Entity.Facing);
             DrawnFrame = key;
 
             string sprite = ResolveFrame(program.chassis?.chassisSprite, key);
@@ -544,8 +553,10 @@ namespace GolemFactory.Nodes
         /// the moment a stall is published. Only the BODY moves; the node stays on its cell, so
         /// the bob never changes what the golem sorts behind.
         /// </summary>
-        private void Animate(float delta)
+        private void Animate(float delta, bool carried)
         {
+            GolemHabits.Habit before = _habit;
+            _habit = GolemHabits.Habit.None;
             Compat.Color tint = GolemMoodPalette.Tint(_mood);
             _body.Modulate = new Color(tint.r, tint.g, tint.b, tint.a);
 
@@ -593,8 +604,31 @@ namespace GolemFactory.Nodes
             _body.Scale = Vector2.One;
             _body.Skew = 0f;
             GolemAnimationUtility.BobParameters bob = GolemAnimationUtility.BobFor(_mood, BobAmplitude, BobFrequency);
-            float lift = GolemAnimationUtility.ComputeIdleBobOffset(_time, bob.Amplitude, bob.Frequency);
+            float lift = GolemAnimationUtility.ComputeIdleBobOffset(OwnTime, bob.Amplitude, bob.Frequency);
             _body.Position = new Vector2(0f, -lift * GridConversions.CellPixels);
+            if (!carried && GolemHabits.Has(_mood))
+            {
+                DrawHabit(before);
+            }
+        }
+
+        /// <summary>Its chassis's habit, over its breathing (docs/golem-character-design.md §1).</summary>
+        private void DrawHabit(GolemHabits.Habit before)
+        {
+            GolemHabits.Pose pose = GolemHabits.PoseAt(GolemHabits.HabitOf(Entity.Program.chassis?.name), _seed, OwnTime, _moodHeld);
+            _habit = pose.Habit;
+            if (_habit == GolemHabits.Habit.None)
+            {
+                return;
+            }
+            _body.Scale = new Vector2(1f, 1f - pose.Sink);
+            _body.Skew = pose.Skew;
+            _body.Position += new Vector2(pose.Shift, -pose.Lift) * GridConversions.CellPixels + GridConversions.FacingStep(Entity.Facing) * pose.Forward;
+            if (_habit == GolemHabits.Habit.Sigh && before != _habit)
+            {
+                Compat.Vector2 chimney = GolemHabits.Chimney(Entity.Facing);
+                (_fx ??= FxLayer.Find(this))?.Spawn(FxKind.Puff, GlobalPosition + new Vector2(chimney.x, -chimney.y));
+            }
         }
 
         // What the Overclocker's glow multiplies its tint toward: a forge-orange over-brightening.

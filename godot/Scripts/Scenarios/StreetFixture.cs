@@ -276,7 +276,7 @@ namespace GolemFactory.Nodes.Scenarios
             }
         }
 
-        private GolemEntity Build(string chassis)
+        protected GolemEntity Build(string chassis)
         {
             ChassisDefinition definition = World.Definitions.Chassis[chassis];
             Pay(definition.cost);

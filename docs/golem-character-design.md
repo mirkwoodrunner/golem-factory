@@ -1,6 +1,6 @@
 # Golems with character
 
-**Status: approved 2026-12-17.** The user took all five recommendations (§7). Nothing is built yet. The mockups are `mock-1-hover.png`,
+**Status: approved 2026-12-17.** The user took all five recommendations (§7). Step 1 of §6 is built. The mockups are `mock-1-hover.png`,
 `mock-2-workbench.png` and `drafts/mock-3-movement.gif` in `public/images/golems/` (kept locally). The first two are real frames with text painted
 over by a script. The third moves the golems' own pictures.
 
@@ -99,7 +99,7 @@ one from a list of about 60 (Rusty, Bramble, Pip, Cogsworth), which is also how 
 
 Each one is shown to the user before it's committed. Movement is shown as a short animation, and the voices as sound files.
 
-1. **The rhythm and the habits** (§1).
+1. **The rhythm and the habits** (§1). Built 2026-12-17.
 2. **The greeting and the voices** (§2).
 3. **The record** (§3).
 4. **The name** (§4).
@@ -109,6 +109,17 @@ Each one is shown to the user before it's committed. Movement is shown as a shor
 - Personalities that change how a golem works, or golems that like and dislike things. That breaks the rule that golems are rigid.
 - Speech bubbles. A badge over a golem means something, and a second kind would hide the first.
 - Hats, paint and medals. Each has to be drawn for 28 pictures of every chassis.
+
+### Step 1 as built (2026-12-17)
+
+- **Core's `GolemHabits`** has the rhythm, the habits and when each comes due. They're worked out from the golem's id and the time, so nothing is
+  kept or saved, and a golem has the same rhythm after a load.
+- **A habit that came due while the golem was busy isn't taken up halfway.** A golem in the player's hands has none.
+- **The moves are larger than in the mockup.** At the usual zoom a golem is drawn at half its size, where a pixel or two can't be seen. A habit moves
+  one 2 to 7 pixels on the screen, over 1.4 seconds, and the Overclocker's shiver about one.
+- **The Hauler rolls the way its treads point,** so toward and away from the player when it faces north or south.
+- **Measured:** before this, after a load, every idle golem's eyes lit together for 35 of 482 frames. Now they never do. The frame times at 112
+  golems are the same with it and without it.
 
 ## 7. Decisions (the user's, 2026-12-17)
 

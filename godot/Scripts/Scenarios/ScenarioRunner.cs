@@ -70,6 +70,7 @@ namespace GolemFactory.Nodes.Scenarios
                 ["interact"] = () => new InteractScenario(),
                 ["golems"] = () => new GolemsScenario(),
                 ["golem-motion"] = () => new GolemMotionScenario(),
+                ["golem-character"] = () => new GolemCharacterScenario(),
                 ["workbench"] = () => new WorkbenchScenario(),
                 ["management"] = () => new ManagementScenario(),
                 ["save"] = () => new SaveScenario(),

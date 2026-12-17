@@ -24,6 +24,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   run dry goes dark a frame later; every pipe wears its `_hot` picture exactly while it carries
   steam (`LightingRules.PipeHot`), so that boiler's run goes cold and a loose pipe never warms. Each golem draws its own chassis's frame for what it is doing,
   in its facing (`GolemFrames.Resolve`; the south base while a chassis has no frames).
+- `golem-character` (Sandbox): golems with character (`docs/golem-character-design.md`), on the `moods` street with one of each chassis beside it. Over
+  24 seconds a waiting Scavenger and each chassis with no program do their own habit, and the Presser's sigh puffs over its chimney. The stuck and the
+  dark don't move a pixel, and one at work has no habit. After a save and a load they never all blink at once. With Reduced motion nothing sways and eyes still blink.
 - `golem-motion` (Sandbox): every chassis at its signature verb on steam, side by side on the
   street and zoomed in, with stocks fed and drained so none stops. Each body must make its
   work motion (`Core/Golems/GolemWorkMotion`): the Presser stamps, the Overclocker stamps and
