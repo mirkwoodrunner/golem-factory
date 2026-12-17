@@ -154,7 +154,7 @@ namespace GolemFactory.Nodes.Scenarios
         }
 
         /// <summary>
-        /// Moves the pointer to a screen point by a motion event alone. The OS cursor is not
+        /// Moves the pointer to a point in the canvas's pixels by a motion event alone. The OS cursor is not
         /// warped: windowed, its own motion event arrived a frame later somewhere else and put
         /// the hover back on the last golem (the `hover` flake, open-items.md §4).
         /// </summary>
@@ -181,6 +181,7 @@ namespace GolemFactory.Nodes.Scenarios
                 return;
             }
             _lastWarp = at;
+            at *= Tree.Root.ContentScaleFactor; // an event is in the window's pixels
             // Flushed, then disposed at once: a scenario re-points every frame while it waits,
             // and hundreds of wrappers left to the finalizer crashed the engine on quit.
             using var motion = new InputEventMouseMotion { Position = at, GlobalPosition = at };

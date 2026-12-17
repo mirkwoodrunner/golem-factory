@@ -456,6 +456,10 @@ namespace GolemFactory.Buildings
             golem = SpawnGolem(copy.Chassis, golemId ?? NextGolemId(), copy.Cell, copy.Facing);
             assemblyBay?.TryAssignGolem(golem);
             GolemProgramWriter.TryWrite(golem.Program, copy.Chassis, copy.LogicCore, copy.Cards, copy.ItemTypes, copy.Quantities);
+            if (golemId != null)
+            {
+                golem.Record.TakeOver(copy.Record); // the same golem, back again
+            }
             GolemSpawned?.Invoke(golem);
             return true;
         }

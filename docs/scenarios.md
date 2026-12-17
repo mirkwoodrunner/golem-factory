@@ -28,7 +28,8 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   24 seconds a waiting Scavenger and each chassis with no program do their own habit, and the Presser's sigh puffs over its chimney. The stuck and the
   dark don't move a pixel, and one at work has no habit. The player
   walks past with D and A held, and the row blinks, hops and chirps in turn, once each. One given its first program with E and the lever chirps as the
-  Workbench closes. After a save and a load they never all blink at once. With Reduced motion nothing sways and eyes still blink.
+  Workbench closes. A golem's record is on its hover card, at the Workbench (where it counts on) and on the Overview, whose hardest worker is clicked to
+  go to it, and a stuck golem's card leaves it out. After a save and a load the record is the same and they never all blink at once. With Reduced motion nothing sways and eyes still blink.
 - `golem-motion` (Sandbox): every chassis at its signature verb on steam, side by side on the
   street and zoomed in, with stocks fed and drained so none stops. Each body must make its
   work motion (`Core/Golems/GolemWorkMotion`): the Presser stamps, the Overclocker stamps and

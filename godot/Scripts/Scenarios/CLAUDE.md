@@ -16,7 +16,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `build` | every placeable through the real build menu, drag runs, demolition refunds |  |
 | `interact` | [E], hold-[E] and [G] at the cart, the bench and the station |  |
 | `golems` | every chassis and every `AppendageActionType` on real steam |  |
-| `golem-character` | each chassis's habit while it waits, the stuck and the dark dead still and silent, the greetings on a real walk and after a first program, no two golems in step after a load, Reduced motion | `golem-character-design.md` |
+| `golem-character` | each chassis's habit while it waits, the stuck and the dark dead still and silent, the greetings on a real walk and after a first program, the record on the card, the Workbench and the Overview, no two golems in step after a load, Reduced motion | `golem-character-design.md` |
 | `golem-motion` | each chassis' work motion and frames, side by side |  |
 | `workbench` | programming end to end by real drags, the next-drag hint, the read head |  |
 | `management` | the HUD and the Management tabs, claims, pack upgrade, Extend, the Ledger |  |
@@ -79,7 +79,9 @@ already run that frame.
 
 **The pointer at another HUD scale:** an input event's position is in window pixels, and `WarpMouse` takes canvas
 pixels and scales them itself. Give it the same scaled point and the real mouse lands short, off 1280 x 720.
-`StepScenario.PointAt` and `Click` do both. Try a new windowed check at `--resolution 1152x720` too.
+`StepScenario.PointAt` and `Click` handle both: give them a control for a button and a point for a tile. A control gets the
+event alone, because moving the real mouse takes the hover away when another window lies over the game's. A tile gets both,
+because the building cursor reads the real mouse. Try a new windowed check at `--resolution 1152x720` too.
 
 A scenario that clicks a screen's control: see `godot/Scripts/UI/CLAUDE.md` (a control has no
 size until the frame after it's built). Scenario runs never write the player's save or

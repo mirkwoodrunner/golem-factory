@@ -952,6 +952,10 @@ namespace GolemFactory.World
             SavedLayouts.Restore(data.savedLayouts, Definitions.ToCatalog(), Build.FindPrefab);
             Interactor.RefreshInteractables();
             Greetings.Reset(_golems);
+            foreach (GolemEntity golem in _golems)
+            {
+                golem.Record.EnterService(Today); // a save from before records
+            }
 
             // The guide last, once its golems are back: entering a step notes which golems were
             // already standing, and a role names a golem by id, so both want the loaded world.
@@ -1615,7 +1619,7 @@ namespace GolemFactory.World
             {
                 GolemFactory.Golems.StallFacts facts = golem?.StallFacts ?? default;
                 IReadOnlyList<GolemEntity> feeders = GolemHoverText.NamesFeeders(mood, facts) ? StallFacts.FeedersOf(golem) : null;
-                return GolemHoverText.Compose(golem, mood, facts, TileNames, strainingHeld, feeders);
+                return GolemHoverText.Compose(golem, mood, facts, TileNames, strainingHeld, feeders, Today);
             }
         }
 
@@ -1633,6 +1637,7 @@ namespace GolemFactory.World
             {
                 _golems.Add(golem);
                 Greetings.Meet(golem);
+                golem.Record.EnterService(Today);
             }
 
             // Spawned and respawned alike (the respawner builds through the station), so a
@@ -1757,6 +1762,12 @@ namespace GolemFactory.World
         private long SessionGoodsMade => Production.Totals.Values.Sum(n => (long)n);
 
         private long _goodsMadeBefore;
+
+        /// <summary>The city's day, from 1. Only words may read it.</summary>
+        public long Today => DayCycle.DayOf(Sky.Ticks);
+
+        /// <summary>The overview's hardest worker, or null (docs/golem-character-design.md §3).</summary>
+        public GolemEntity HardestWorker => UI.GolemRecordText.HardestWorker(_golems);
 
         /// <summary>The overview's running totals line.</summary>
         public string RunTotalsLine => Overview.RunTotals.Text(GoodsMadeEver, Contracts?.Done.Count ?? 0,

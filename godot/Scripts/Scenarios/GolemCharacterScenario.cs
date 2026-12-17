@@ -7,6 +7,7 @@ using GolemFactory.Diagnostics;
 using GolemFactory.Economy;
 using GolemFactory.Golems;
 using GolemFactory.Menus;
+using GolemFactory.Player;
 using GolemFactory.UI;
 using GolemFactory.World;
 using CoreVector2Int = GolemFactory.Compat.Vector2Int;
@@ -23,6 +24,8 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>Walked past, each of the row blinks, hops and chirps in turn, in its own voice, and not again on the way back.
     ///   One that's stuck and one with no steam say nothing.</item>
     ///   <item>One given its first program at the Workbench greets as the screen closes.</item>
+    ///   <item>Its card, the Workbench and the Overview say what it has done; a stuck one's card doesn't; a click on the
+    ///   Overview's hardest worker goes to it; and a load keeps it all.</item>
     ///   <item>After a load, no two breathe and blink together.</item>
     ///   <item>With Reduced motion nothing sways, and eyes still blink.</item>
     /// </list>
@@ -140,6 +143,7 @@ namespace GolemFactory.Nodes.Scenarios
             });
             PlanGreetings();
             PlanFirstProgram();
+            PlanRecord();
             PlanLoad();
             PlanReduced();
             PlanReducedGreeting();
@@ -252,12 +256,7 @@ namespace GolemFactory.Nodes.Scenarios
             {
                 // A fresh golem's draft has the default core already. What drags do is the workbench scenario's.
                 World.Workbench.HandleDrop(WorkbenchCardRef.FromVault(World.Definitions.Appendages["HaulScrap"]), WorkbenchZone.Socket(0));
-                Vector2 at = Viewport.GetFinalTransform() * Screen().Lever.GetGlobalRect().GetCenter(); // a window of another size, too
-                PointAt(at);
-                foreach (bool down in new[] { true, false })
-                {
-                    Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, Position = at, GlobalPosition = at });
-                }
+                Click(Screen().Lever);
                 return null;
             });
             Wait(GolemGreetings.PatienceSeconds + 1.0); // long enough to have given up on a gap and spoken
@@ -266,6 +265,75 @@ namespace GolemFactory.Nodes.Scenarios
             Do("close it", () => { Tap(Key.Escape); return null; });
             Until("it says hello", 4, () => AllChirps == before + 1 ? null : $"{AllChirps - before} chirps, {H.Mood}");
             Do("alive", () => { Log.Add("a first program is greeted as the Workbench closes"); return null; });
+        }
+
+        private void Click(Control control)
+        {
+            PointAt(control.GetGlobalRect().GetCenter());
+            Vector2 at = control.GetGlobalRect().GetCenter() * Tree.Root.ContentScaleFactor; // an event is in the window's pixels
+            foreach (bool down in new[] { true, false })
+            {
+                Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, Position = at, GlobalPosition = at });
+            }
+        }
+
+        // --- The record (§3) ---------------------------------------------------------------------
+
+        private string _line;
+
+        private void PlanRecord()
+        {
+            GolemHoverNode Hover() => Tree.Root.FindChild("GolemHover", true, false) as GolemHoverNode;
+            WorkbenchScreen Bench() => World.WorkbenchScreen as WorkbenchScreen;
+            ManagementScreen Management() => Tree.Root.FindChild("Management", true, false) as ManagementScreen;
+            string Card(GolemEntity golem) => Hover()?.CardVisible == true && Hover().Hovered == golem ? Hover().CardText : null;
+
+            Do("one that pushes what it hauls", () =>
+            {
+                H.Program.TryAddAppendage(World.Definitions.Appendages["PushOutput"]);
+                return null;
+            });
+            Until("it has moved some", 8, () => H.Record.Moved >= 10 ? null : $"{H.Record.Moved} moved, {H.Mood}");
+            Do("point at it", () => { Stand(9f, -4f); PointAtCell(H.Cell); return null; });
+            Until("its card says so", 3, () =>
+            {
+                string line = GolemRecordText.Line(H.Record, World.Today);
+                return Card(H)?.EndsWith("\n" + line) == true && line.StartsWith("In service since today · ") && line.EndsWith(" goods moved") ? null : $"card '{Card(H)}', line '{line}'";
+            });
+            Do("capture", () => { ScenarioCapture.Shot(Tree.Root, "record-card"); return null; });
+            Do("point at the stuck", () => { PointAtCell(N.Cell); return null; });
+            Until("its card is for the fix", 3, () => Card(N) == null ? "no card" : Card(N).Contains("In service") ? Card(N) : null);
+
+            Do("to the Workbench", () => { PointAt(new Vector2(5f, 400f)); Stand(H.Cell.x, H.Cell.y - 1.2f); return null; });
+            Wait(0.3);
+            Do("E at it", () => { Tap(Key.E); return null; });
+            Until("under its picture too", 3, () =>
+            {
+                string lines = GolemRecordText.Service(H.Record, World.Today) + "\n" + GolemRecordText.Work(H.Record);
+                return Bench()?.IsOpen == true && Bench().RecordText == lines ? null : $"'{Bench()?.RecordText}', wanted '{lines}'";
+            });
+            long then = 0;
+            Do("note it", () => { ScenarioCapture.Shot(Tree.Root, "record-workbench"); then = H.Record.Total; return null; });
+            Until("and it counts on behind the screen", 8, () =>
+                H.Record.Total > then && Bench().RecordText.EndsWith("\n" + GolemRecordText.Work(H.Record)) ? null : $"{then} -> {H.Record.Total}, '{Bench().RecordText}'");
+            Do("close it", () => { Tap(Key.Escape); return null; });
+            Wait(0.3);
+
+            Do("Tab", () => { Tap(Key.Tab); return null; });
+            Until("Management is open", 2, () => Management()?.IsOpen == true ? null : "not open");
+            Do("the Overview", () => { Click(Management().TabButtons[ManagementTab.Overview]); return null; });
+            Until("it names the hardest worker", 2, () =>
+                World.HardestWorker == H && Management().Overview.HardestText == GolemRecordText.HardestLine(H) ? null : $"'{Management().Overview.HardestText}'");
+            Do("click it", () => { ScenarioCapture.Shot(Tree.Root, "record-overview"); Click(Management().Overview.HardestButton); return null; });
+            Until("the camera is on it", 2, () =>
+                !Management().IsOpen && World.Camera.Focus == CameraFocus.Alert && World.Camera.AlertGolemId == H.GolemId ? null : $"{World.Camera.Focus} {World.Camera.AlertGolemId}");
+            Do("remember", () =>
+            {
+                World.Clock.Pause();
+                _line = GolemRecordText.Line(H.Record, World.Today);
+                Log.Add("a record: " + _line);
+                return null;
+            });
         }
 
         private void PlanReducedGreeting()
@@ -302,7 +370,10 @@ namespace GolemFactory.Nodes.Scenarios
                 World.SaveTo(path);
                 World.LoadFrom(path);
                 ScenarioSaves.Clear();
-                return null;
+                GolemEntity again = World.Golems.First(g => g.GolemId == H.GolemId);
+                string line = GolemRecordText.Line(again.Record, World.Today);
+                World.Clock.Play();
+                return line == _line ? null : $"the record was '{_line}', loaded '{line}'";
             });
             Wait(0.5);
             Until("they blink, each in its own time", 8, () =>

@@ -83,6 +83,11 @@ namespace GolemFactory.Nodes
         private Button _close;
         private TextureRect _portrait;
         private Label _chassisName;
+        private Label _service;
+        private Label _work;
+        private int _recordVersion = -1;
+        private long _recordDay;
+        private Golems.GolemEntity _recordOf;
         private Label _chassisStats;
         private readonly List<WorkbenchDropRow> _stepRows = new List<WorkbenchDropRow>();
         private VBoxContainer _chassisList;
@@ -265,6 +270,7 @@ namespace GolemFactory.Nodes
             _tapeAge += dt;
             string line = _session.Ticker();
             bool still = _world?.Sandbox?.Motion.WorkbenchMotion == false;
+            RefreshRecord();
             _tape.Text = still ? line : line.Substring(0, World.FeelRules.TapePrinted(_tapeAge, line.Length));
             AnimateLanding(dt);
             _status.Text = _session.StatusText;
@@ -546,6 +552,26 @@ namespace GolemFactory.Nodes
             _target.Text = _session.TargetHeader;
         }
 
+        /// <summary>The target's record under its picture (docs/golem-character-design.md §3), as drawn: two lines, "" for none.</summary>
+        public string RecordText => _service.Text + "\n" + _work.Text;
+
+        // The factory runs behind the Workbench, so it's read again whenever the golem has done something.
+        private void RefreshRecord()
+        {
+            Golems.GolemEntity golem = _session.TargetGolem;
+            int version = golem?.Record.Version ?? -1;
+            long today = _world?.Sandbox?.Today ?? 0;
+            if (golem == _recordOf && version == _recordVersion && today == _recordDay)
+            {
+                return;
+            }
+            _recordOf = golem;
+            _recordVersion = version;
+            _recordDay = today;
+            _service.Text = golem == null ? "" : UI.GolemRecordText.Service(golem.Record, today);
+            _work.Text = golem == null ? "" : UI.GolemRecordText.Work(golem.Record);
+        }
+
         private Control VaultHeadingLabel(string text)
         {
             var holder = new Control { CustomMinimumSize = new Vector2(0f, VaultHeadingHeight), MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -683,6 +709,8 @@ namespace GolemFactory.Nodes
             BuildPadRing();
         }
 
+        private static readonly Color RecordInk = new Color(0.64f, 0.80f, 0.88f);
+
         private void BuildViewport()
         {
             Panel viewport = Ugui.Place(Ugui.Image("BlueprintViewport", Ugui.NineSlice(Ui + "Workbench/wb_panel_mahogany.png", 12, tiled: true), new Color(0.88f, 0.86f, 0.84f)),
@@ -700,8 +728,12 @@ namespace GolemFactory.Nodes
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = Control.MouseFilterEnum.Ignore,
             }, 0.1f, 0.33f, 0.9f, 0.95f);
             pane.AddChild(_portrait);
-            _chassisName = Ugui.Place(Ugui.Text("ChassisName", "No chassis fitted", 15, new Color(0.82f, 0.91f, 0.96f), align: 2), 0.04f, 0.17f, 0.96f, 0.31f);
-            _chassisStats = Ugui.Place(Ugui.Text("ChassisStats", "Pick a chassis from the rack", 11, new Color(0.55f, 0.74f, 0.84f), align: 2), 0.04f, 0.04f, 0.96f, 0.16f);
+            _chassisName = Ugui.Place(Ugui.Text("ChassisName", "No chassis fitted", 15, new Color(0.82f, 0.91f, 0.96f), align: 2), 0.04f, 0.23f, 0.96f, 0.31f);
+            _chassisStats = Ugui.Place(Ugui.Text("ChassisStats", "Pick a chassis from the rack", 11, new Color(0.55f, 0.74f, 0.84f), align: 2), 0.04f, 0.03f, 0.96f, 0.10f);
+            _service = Ugui.Place(Ugui.Text("Service", "", 12, RecordInk, align: 2), 0.02f, 0.17f, 0.98f, 0.23f);
+            _work = Ugui.Place(Ugui.Text("Work", "", 12, RecordInk, align: 2), 0.02f, 0.11f, 0.98f, 0.17f);
+            pane.AddChild(_service);
+            pane.AddChild(_work);
             pane.AddChild(_chassisName);
             pane.AddChild(_chassisStats);
 

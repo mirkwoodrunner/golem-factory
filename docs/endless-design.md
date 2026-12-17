@@ -156,7 +156,7 @@ which said under "Stage 4 complete · The Chronometer": "The city has more work 
 City Office, beside the tower." (`ContractText.EndlessInvitation`). The HUD's card then
 follows the civic work under way ("The Tramway", "1 of 2", "42% built · 100% speed"), or says the
 same line once every work stands. The overview's running totals sit under the map
-(`Overview/RunTotals`, `SandboxWorld.RunTotalsLine`; golems sold and the city's dressed plots joined it later): goods made since the game began (saved as
+(`Overview/RunTotals`, `SandboxWorld.RunTotalsLine`; golems sold and the city's dressed plots joined it later, and the hardest worker is the line under it): goods made since the game began (saved as
 `progress.goodsMadeEver`; an older save counts from its load) and contracts done; civic stages
 join it with the civic works.
 

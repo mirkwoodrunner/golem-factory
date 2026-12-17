@@ -85,6 +85,10 @@ namespace GolemFactory.Save
 
                 CaptureStock(golem.Inventory.Input, entry.inputStockTypes, entry.inputStockQuantities);
                 CaptureStock(golem.Inventory.Output, entry.outputStockTypes, entry.outputStockQuantities);
+                entry.serviceSinceDay = golem.Record.SinceDay;
+                entry.madeTypes.AddRange(golem.Record.Goods);
+                entry.madeQuantities.AddRange(golem.Record.Made);
+                entry.goodsMoved = golem.Record.Moved;
 
                 data.golems.Add(entry);
             }
@@ -353,6 +357,7 @@ namespace GolemFactory.Save
                 golem.Inventory.Clear();
                 RestoreStock(golem.Inventory.Input, entry.inputStockTypes, entry.inputStockQuantities);
                 RestoreStock(golem.Inventory.Output, entry.outputStockTypes, entry.outputStockQuantities);
+                golem.Record.Restore(entry.serviceSinceDay, entry.madeTypes, entry.madeQuantities, entry.goodsMoved);
 
                 program.CurrentStepIndex = entry.currentStepIndex;
                 program.State = (GolemState)entry.state;

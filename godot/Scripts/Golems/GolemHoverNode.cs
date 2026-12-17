@@ -28,6 +28,7 @@ namespace GolemFactory.Nodes
         private WorldNode _world;
         private PanelContainer _card;
         private Label _cardLabel;
+        private Label _recordLabel;
         private GolemEntity _hovered;
         private float _hoveredFor;
         private float _strainingFor;
@@ -35,7 +36,7 @@ namespace GolemFactory.Nodes
         /// <summary>The golem under the mouse, or null -- for a scenario.</summary>
         public GolemEntity Hovered => _hovered;
         public bool CardVisible => _card.Visible;
-        public string CardText => _cardLabel.Text;
+        public string CardText => _recordLabel.Visible ? _cardLabel.Text + "\n" + _recordLabel.Text : _cardLabel.Text;
         public Vector2 CardPosition => _card.Position;
 
         public override void _Ready()
@@ -58,7 +59,14 @@ namespace GolemFactory.Nodes
             _cardLabel = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
             _cardLabel.AddThemeFontSizeOverride("font_size", 14);
             _cardLabel.AddThemeColorOverride("font_color", new Color(0.97f, 0.93f, 0.85f));
-            _card.AddChild(_cardLabel);
+            var lines = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            lines.AddThemeConstantOverride("separation", _cardLabel.GetThemeConstant("line_spacing"));
+            lines.AddChild(_cardLabel);
+            _recordLabel = new Label { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+            _recordLabel.AddThemeFontSizeOverride("font_size", 14);
+            _recordLabel.AddThemeColorOverride("font_color", new Color(0.74f, 0.63f, 0.47f));
+            lines.AddChild(_recordLabel);
+            _card.AddChild(lines);
             AddChild(_card);
         }
 
@@ -103,10 +111,16 @@ namespace GolemFactory.Nodes
 
             GolemMood mood = (int)hoveredNode.DrawnMood < 0 ? hovered.Mood : hoveredNode.DrawnMood;
             _strainingFor = GolemHoverText.NearlyFull(hovered) ? _strainingFor + (float)delta : 0f;
-            string text = sandbox.HoverCard(hovered, mood, _strainingFor >= GolemMoodRules.AdvisoryDwellSeconds).Text;
+            UI.HoverCard card = sandbox.HoverCard(hovered, mood, _strainingFor >= GolemMoodRules.AdvisoryDwellSeconds);
+            string text = card.Facts;
             if (_cardLabel.Text != text)
             {
                 _cardLabel.Text = text;
+            }
+            _recordLabel.Visible = !string.IsNullOrEmpty(card.Record);
+            if (_recordLabel.Text != card.Record)
+            {
+                _recordLabel.Text = card.Record;
             }
 
             // Right of and below the pointer (or the pad's cursor cell), kept on screen.

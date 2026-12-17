@@ -1,6 +1,6 @@
 # Golems with character
 
-**Status: approved 2026-12-17.** The user took all five recommendations (§7). Steps 1 and 2 of §6 are built. The mockups are `mock-1-hover.png`,
+**Status: approved 2026-12-17.** The user took all five recommendations (§7). Steps 1 to 3 of §6 are built. The mockups are `mock-1-hover.png`,
 `mock-2-workbench.png` and `drafts/mock-3-movement.gif` in `public/images/golems/` (kept locally). The first two are real frames with text painted
 over by a script. The third moves the golems' own pictures.
 
@@ -101,7 +101,7 @@ Each one is shown to the user before it's committed. Movement is shown as a shor
 
 1. **The rhythm and the habits** (§1). Built 2026-12-17.
 2. **The greeting and the voices** (§2). Built 2026-12-17.
-3. **The record** (§3).
+3. **The record** (§3). Built 2026-12-17.
 4. **The name** (§4).
 
 **What isn't in it:**
@@ -133,6 +133,19 @@ Each one is shown to the user before it's committed. Movement is shown as a shor
 - **The voices** are from `Tools/Audio/synth_voices.py`, five slots named `voice.*` at −18 dB. Each golem's is up to 2.5 semitones higher or lower.
 - **The [E] prompt moved up for golems,** to over the head. It lay across the eyes, which are what greets the player.
 - **Nobody greets** while a screen is up, during the finale, or under the workshop's roof.
+
+### Step 3 as built (2026-12-17)
+
+- **`Core/Golems/GolemRecord`** is on every golem: its first day, what it has made by good, and the goods it has moved. `UI/GolemRecordText` has
+  the words. A test runs the same minute with empty records and with huge ones, and compares every tick.
+- **Nothing counts twice.** A golem that makes goods pushes them too, and those count as made only. A byproduct counts as made.
+- **The line says the larger of the two:** the good it has made most of, or the goods it has moved. The hardest worker is the one with the most made
+  and moved together.
+- **The card of a golem that's out of steam** leaves the line out too, as a red one's does.
+- **At the Workbench** the two facts are on two lines under the picture, and they count on while the screen is open.
+- **On the Overview** the map is 24 pixels shorter, to make room for the hardest worker under the totals. Until a golem has made or moved
+  something, there's no line.
+- **An older save** has no records, so each golem's starts on the day the save is first loaded.
 
 ## 7. Decisions (the user's, 2026-12-17)
 

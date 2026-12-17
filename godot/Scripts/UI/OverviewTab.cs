@@ -73,6 +73,12 @@ namespace GolemFactory.Nodes
         public string Totals => _totals?.Text ?? "";
 
         private Label _totals;
+
+        /// <summary>The golem that has done the most (docs/golem-character-design.md §3): a click goes to it. Hidden while none has done any.</summary>
+        public Button HardestButton { get; private set; }
+        public string HardestText => HardestButton?.Visible == true ? _hardest.Text : "";
+        private Label _hardest;
+        private string _hardestId;
         public IReadOnlyDictionary<HistoryRange, Button> RangeButtons => _rangeButtons;
         public IReadOnlyDictionary<ChartMeasure, Button> MeasureButtons => _measureButtons;
         public IReadOnlyDictionary<OverviewPanel, Button> PanelButtons => _panelButtons;
@@ -94,12 +100,21 @@ namespace GolemFactory.Nodes
             TopLeft(_summary, 150f, 12f, 480f, 20f);
             _root.AddChild(_summary);
             Map = new MapView(this) { Name = "Map" };
-            // 24 px short of the tab's foot, for the running totals under it (endless-design §3).
-            TopLeft(Map, 16f, 36f, 620f, 536f);
+            // 48 px short of the tab's foot, for the running totals (endless-design §3) and the hardest worker under it.
+            TopLeft(Map, 16f, 36f, 620f, 512f);
             _root.AddChild(Map);
             _totals = Ugui.Text("Totals", "", 12, ManagementScreen.ItemNameInk);
-            TopLeft(_totals, 16f, 576f, 640f, 18f);
+            TopLeft(_totals, 16f, 552f, 640f, 18f);
             _root.AddChild(_totals);
+            HardestButton = RowButton("Hardest", 22f);
+            HardestButton.TooltipText = "Click to go to it";
+            _hardest = Ugui.Text("Text", "", 12, ManagementScreen.ItemNameInk);
+            _hardest.MouseFilter = Control.MouseFilterEnum.Ignore;
+            HardestButton.AddChild(Ugui.Fill(_hardest));
+            _hardest.OffsetLeft = 6f;
+            TopLeft(HardestButton, 16f, 573f, 400f, 22f);
+            HardestButton.Pressed += () => LookAt(_hardestId);
+            _root.AddChild(HardestButton);
 
             _productionHeading = Header("ProductionHeading", Chart.Heading, 660f, 10f);
             float x = 1264f - 2f * 84f - 8f - 16f - 2f * 72f - 8f;
@@ -171,6 +186,10 @@ namespace GolemFactory.Nodes
             Map.Model = FactoryMap.Compose(_world);
             _summary.Text = Map.Model.Summary;
             _totals.Text = _world.RunTotalsLine;
+            GolemEntity hardest = _world.HardestWorker;
+            _hardestId = hardest?.GolemId;
+            _hardest.Text = GolemRecordText.HardestLine(hardest);
+            HardestButton.Visible = hardest != null;
             Map.QueueRedraw();
             Chart.Refresh();
             Graph.QueueRedraw();

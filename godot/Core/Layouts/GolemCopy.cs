@@ -24,11 +24,20 @@ namespace GolemFactory.Layouts
         public Vector2Int Cell { get; private set; }
         public Facing Facing { get; private set; }
 
+        /// <summary>The golem's own record, for an undo to give back; null in a layout. A stamped golem never takes it.</summary>
+        public GolemRecord Record { get; private set; }
+
         /// <summary>A copy of <paramref name="golem"/>, or null for one the player didn't build.</summary>
         public static GolemCopy Of(GolemEntity golem)
         {
             GolemProgram program = golem?.Program;
-            return program?.chassis == null || !golem.IsRuntimeSpawned ? null : Of(program, golem.GolemId, golem.Cell, golem.Facing);
+            if (program?.chassis == null || !golem.IsRuntimeSpawned)
+            {
+                return null;
+            }
+            GolemCopy copy = Of(program, golem.GolemId, golem.Cell, golem.Facing);
+            copy.Record = golem.Record;
+            return copy;
         }
 
         internal static GolemCopy Of(GolemProgram program, string golemId, Vector2Int cell, Facing facing)

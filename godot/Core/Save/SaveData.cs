@@ -449,5 +449,12 @@ namespace GolemFactory.Save
         public List<int> inputStockQuantities = new List<int>();
         public List<string> outputStockTypes = new List<string>();
         public List<int> outputStockQuantities = new List<int>();
+
+        // Its record (docs/golem-character-design.md §3): the city's day it was built on, what it has made, by good, and how
+        // many goods it has moved. 0 and empty in an older save: its record starts when that save is first loaded.
+        public long serviceSinceDay;
+        public List<string> madeTypes = new List<string>();
+        public List<long> madeQuantities = new List<long>();
+        public long goodsMoved;
     }
 }
