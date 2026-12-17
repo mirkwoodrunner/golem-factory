@@ -242,7 +242,7 @@ namespace GolemFactory.World
             degrees = degrees < 0 ? degrees + 360.0 : degrees;
             return degrees < 45 ? CityWard.Bellfounders
                 : degrees < 115 ? CityWard.Lamplighters
-                : degrees < 155 ? CityWard.Observatory
+                : degrees < 150 ? CityWard.Observatory
                 : degrees < 195 ? CityWard.Tramway
                 : CityWard.Watch;
         }

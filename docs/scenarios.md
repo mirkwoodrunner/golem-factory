@@ -294,8 +294,8 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   for nothing. Captures `dressing-bare`, `dressing-notice`, `dressing-panel`, `dressing-street`,
   `dressing-square`, `dressing-east`, `dressing-pad`.
 - `city` (Sandbox): the city past the walls (`docs/city-backdrop-design.md`) with a real wheel, keys and
-  clicks. It stands in the workshop, its corner, the street's west end, the square, the Docks' gate, the yard, the quay and the
-  Docks' north-east corner, at Normal and at Wide. At each, the view is inside what `CityLayer` covers, and a windowed run
+  clicks. It stands in the workshop, its corner, the street's west end, the square, the Docks' gate, the
+  shops, beside each landmark near the square and the gasworks, the yard, the quay and the Docks' north-east corner, at Normal and at Wide. At each, the view is inside what `CityLayer` covers, and a windowed run
   also reads the frame: none of it is the magenta the run clears the screen to, and the houses' and lanes' mean
   lightness is at most `LightingRules.CityMaxLightness`. By a smoking chimney, a windowed run reads its plume twice, 0.6 s
   apart: it has changed with the clock running, and not by a pixel with Space's pause or Reduced motion. In between, a Depot clicked onto a roof isn't built, where

@@ -30,7 +30,8 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
 - **The city around the workshop** (`city-backdrop-design.md`, approved 2026-12-16): rooftops in place of the
   grey past the walls, whose windows light up as the player fills contracts and builds the tower. Steps 1 to 3 of its §7
   are built: the city stands, its windows light up, and its chimneys smoke. The houses are the player's size, and from the street the
-  workshop has its roof on (§2a). The City Office and the barges are at the same scale. Next, the landmarks (step 4). Not yet played by hand.
+  workshop has its roof on (§2a). The City Office and the barges are at the same scale. The shops
+  and the four landmarks of step 4 stand. Next, ask about its tram, dome, belfry and barge (§4). Not yet played by hand.
 - **Open questions for play**, from the design pass. Whether the city's plots
   (`city-dressing-design.md`, built 2026-12-15) are worth a voucher beside a cart's rungs, and which
   of their placeholder pieces to redraw. Whether chapters 1 and 3 still crank too long (the boiler's 10 Plate

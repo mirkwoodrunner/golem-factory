@@ -62,6 +62,17 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return $"the sheet is {City.SheetSize}, and CityArt expects {CityArt.SheetSize}";
                 }
+                if (City.PlacesSize != (Vector2)CityArt.PlacesSize)
+                {
+                    return $"the shops' and landmarks' sheet is {City.PlacesSize}, and CityArt expects {CityArt.PlacesSize}";
+                }
+                foreach (CityLandmark landmark in CityBackdrop.Landmarks)
+                {
+                    if (!CityArt.HasPlace(landmark))
+                    {
+                        return $"no picture {landmark.Width} x {landmark.Depth} cells for the {landmark.Name}";
+                    }
+                }
                 int player = GD.Load<Texture2D>("res://art/artificer_stand_down.png").GetImage().GetUsedRect().Size.Y;
                 if (CityArt.Ground <= player)
                 {
@@ -93,6 +104,10 @@ namespace GolemFactory.Nodes.Scenarios
             PlanLook("street-west", new CoreVector3(-34f, -16f, 0f));
             PlanLook("square", new CoreVector3(0f, -29f, 0f));
             PlanLook("gate", new CoreVector3(33f, -16f, 0f));
+            PlanLook("shops", new CoreVector3(-22f, -14f, 0f));
+            PlanLook("church", new CoreVector3(8f, -25f, 0f));
+            PlanLook("water-tower", new CoreVector3(-8f, -25f, 0f));
+            PlanLook("gasworks", new CoreVector3(33f, -20f, 0f));
             PlanSmoke();
             PlanUntouchable();
             PlanContract();
@@ -134,9 +149,12 @@ namespace GolemFactory.Nodes.Scenarios
             Do("every smoking chimney has its plume; stand by one", () =>
             {
                 List<CityHouse> smoking = CityBackdrop.Houses.Where(h => h.Smokes).ToList();
-                // The one nearest the street's west end, where nothing else in view moves.
-                house = smoking.OrderBy(h => Math.Abs(h.X + h.ChimneyColumn + 30) + Math.Abs(h.Y + h.Depth + 16)).First();
-                Sandbox.Interactor.Teleport(new CoreVector3(Math.Clamp(house.X + house.ChimneyColumn + 3, -34, 34), FloorLayout.WorldMinY, 0f));
+                // The one nearest to somewhere on the street's west half, where nothing else in view moves.
+                static Vector2 Mouth(CityHouse h) => new Vector2(h.X + h.ChimneyColumn, h.Y + h.Depth);
+                static Vector2 Near(CityHouse h) =>
+                    Mouth(h).Clamp(new Vector2(-34f, FloorLayout.WorldMinY), new Vector2(-15f, -FloorLayout.HalfExtent - 1));
+                house = smoking.OrderBy(h => Mouth(h).DistanceTo(Near(h))).First();
+                Sandbox.Interactor.Teleport(new CoreVector3(Near(house).X, Near(house).Y, 0f));
                 return City.Smoke.Count == smoking.Count && Workshop.Smoke.Count == 2 ? null
                     : $"{City.Smoke.Count} plumes for {smoking.Count} chimneys, {Workshop.Smoke.Count} on the workshop";
             });

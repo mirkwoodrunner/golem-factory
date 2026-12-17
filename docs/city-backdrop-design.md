@@ -53,14 +53,18 @@ Tower lights more. By the time the tower chimes, the player can see the city the
 
 | Piece | How many | Notes |
 |---|---|---|
-| House | 238, from 2 to 9 cells wide and 2 to 6 deep, in 6 roof colours and 4 walls | Seen as everything here is: the roof from above, and a south wall of one to three storeys with windows and a door. |
-| Shop front | 3 shapes | Along the street's north side, beside the workshop. Taller, with an awning and a lit window. |
-| Landmark | 4 | A gasworks, a church with a spire, a water tower and a tram shed. One of each, so that places are recognisable. |
+| House | 246, from 2 to 9 cells wide and 2 to 6 deep, in 6 roof colours and 4 walls | Seen as everything here is: the roof from above, and a south wall of one to three storeys with windows and a door. |
+| Shop front | 3 shapes, 8 shops | Along the street's north side, four on each side of the workshop: a grocer, a clockmaker and a tavern. Each has an awning, a lit window and a gable over the eave. |
+| Landmark | 4 | A church with a spire, a water tower, a tram shed and a gasworks. One of each, so that places are recognisable. |
 | Ground | 2 tiles | The street's cobble, darkened, for the lanes between rows, and beaten earth for the yard. |
 | Harbour | the Docks' water, darker every second row | With five moored barges and a stone bank. |
 
 **As built,** a house isn't one picture. `city_pieces.png` is a sheet of roof strips, wall strips, windows and
-chimneys, and each house is put together from them, so few of the 238 look alike.
+chimneys, and each house is put together from them, so few of the 246 look alike. A shop is such a house with a front
+laid over it, so its upstairs windows light like any other. The fronts and landmarks are whole pictures on a second
+sheet, `city_places.png`, with a copy of their lit windows alone. Those are lit from the start, and stay bright while
+the city is dimmed. Signs are pictures, never letters, so there's nothing to translate. The church has a rose window
+and no clock, because the player builds the city's clock.
 
 **The houses are sized to the player**, who stands 88 px: a door is 100 px, a ground floor 112, and each floor over
 it 80. Step 1 drew a whole front at 72 px with 46 px doors, and the houses looked like a model village beside
@@ -68,7 +72,7 @@ the player and toys beside the workshop's 25 cells. The user asked for them bigg
 takes its height from the roof, so a house needs to be 4 cells deep for a second floor and 6 for a sure third. The
 `city` scenario fails if a ground floor is no taller than the player, or if a house has no room for its roof.
 
-All of it comes from a script (`Tools/Art/generate_city_art.py`, colours from `palette.json`), as the plots'
+All of it comes from two scripts (`Tools/Art/generate_city_art.py` and `generate_city_places.py`, colours from `palette.json`), as the plots'
 pieces did. Redrawing any of it is the user's call.
 
 ## 2. Where it goes
@@ -77,6 +81,10 @@ pieces did. Redrawing any of it is the user's call.
   place the player can stand.
 - **Rows:** houses stand in terraces that run east to west, with lanes between them, in the same grid as the
   street. They're laid out south and north from the street, so the nearest stand close behind its pavement.
+- **The landmarks** each have a lot of their own, laid out before the houses: the church east of the square (x 10 to 16,
+  y −30 to −22), the water tower west of it (x −13 to −10, y −28 to −22), the tram shed past the street's west end
+  (x −46 to −37, y −18 to −14), and the gasworks near its east end, by the harbour (x 29 to 38, y −28 to −22). The
+  tower and the gasworks first stood beside the workshop, where the player only saw them dimmed, from indoors.
 - **The workshop's yard** (x −12 to 12, y 13 to 26) is kept for Floor Expansion. Until the rows are bought it
   is a bare yard with a fence.
 - **The wharf** (x 40 to 64, y −20 to 8) is kept for the Docks. Until they open it is an empty wharf, with the
@@ -172,7 +180,7 @@ The first two show the civic works outside the square.
 
 - **Core:** no house on ground the player has or can buy; no gap in the extent of §2; the same city on every
   run; the windows lit match §3 at every step and only ever grow; every part of the city has windows to light.
-- **`city` scenario, with a real wheel, keys and clicks:** stand in eight places, from the workshop's corner to the
+- **`city` scenario, with a real wheel, keys and clicks:** stand in twelve places, from the workshop's corner to the
   quay, and zoom out at each. The run clears the screen to magenta, so one unpainted pixel fails it. A Depot
   clicked onto a roof isn't built, and the player can't walk off the floor. Buy a floor row and open the
   Docks. Fill a contract by hand and build a tower stage, and their windows come on. Save and load, and they're as
@@ -197,7 +205,7 @@ Each step ends with the Core tests, every scenario and `perf`, and can be kept w
    Then the houses were drawn again at the player's size, and the workshop got its roof (§2a). The harbour's barges
    and the City Office were drawn again at the same size (all 2026-12-16).
 3. **It breathes (built 2026-12-16).** Chimney smoke, with Reduced motion and pause.
-4. **It is a place.** The shop fronts and the four landmarks. Then the tram, dome, belfry and barge of §4, one at
+4. **It is a place (the shops and landmarks built 2026-12-16).** The shop fronts and the four landmarks. Then the tram, dome, belfry and barge of §4, one at
    a time.
 
 If step 1 costs too much time a frame, the first cut is detail in the houses far from the street, then their number.

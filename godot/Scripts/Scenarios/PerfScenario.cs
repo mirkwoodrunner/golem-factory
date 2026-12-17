@@ -320,6 +320,15 @@ namespace GolemFactory.Nodes.Scenarios
             }
 
             _frame++;
+            if (_phase == 0 && _frame == WarmupFrames / 2)
+            {
+                // What building the load left behind isn't the factory's running: counted, it hid what was. Well
+                // before the measuring starts, or this is the slowest frame measured.
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                _sinceCollection = 0;
+                _gcSeen[0] = GC.CollectionCount(0);
+            }
             if (_frame == WarmupFrames)
             {
                 _spikes = 0;
@@ -328,14 +337,6 @@ namespace GolemFactory.Nodes.Scenarios
                     return new ScenarioResult(false, _failure);
                 }
                 _perf.Reset();
-                if (_phase == 0)
-                {
-                    // What building the load left behind isn't the factory's running: counted, it hid what was.
-                    GC.Collect();
-                    GC.WaitForPendingFinalizers();
-                    _sinceCollection = 0;
-                    _gcSeen[0] = GC.CollectionCount(0);
-                }
                 _allocatedAt = GC.GetAllocatedBytesForCurrentThread();
                 _othersAt = OthersCpuSeconds();
                 _measuredFrom = now;

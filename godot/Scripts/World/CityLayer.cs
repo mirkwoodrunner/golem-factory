@@ -38,10 +38,11 @@ namespace GolemFactory.Nodes
             public int? Drawn;
             public readonly List<CityHouse> Houses = new List<CityHouse>();
             public readonly List<CityPiece> Pieces = new List<CityPiece>();
+            public readonly List<CityLandmark> Landmarks = new List<CityLandmark>();
         }
 
         private readonly Dictionary<Vector2I, Chunk> _chunks = new Dictionary<Vector2I, Chunk>();
-        private Texture2D _sheet, _cobble, _yard, _water;
+        private Texture2D _sheet, _places, _cobble, _yard, _water;
         private Node2D _ground;
 
         /// <summary>The chimneys' smoke, over the houses and under the floor: filled once.</summary>
@@ -62,6 +63,8 @@ namespace GolemFactory.Nodes
         /// <summary>The sheet's size, for a scenario to compare with <see cref="CityArt.SheetSize"/>.</summary>
         public Vector2 SheetSize => _sheet.GetSize();
 
+        public Vector2 PlacesSize => _places.GetSize();
+
         /// <summary>The ground it covers, in world pixels.</summary>
         public static Rect2 Covers
         {
@@ -78,6 +81,7 @@ namespace GolemFactory.Nodes
         {
             ZIndex = FloorLayer.FloorZ;
             _sheet = GD.Load<Texture2D>(CityArt.SheetPath);
+            _places = GD.Load<Texture2D>(CityArt.PlacesPath);
             _cobble = GD.Load<Texture2D>(CityArt.CobblePath);
             _yard = GD.Load<Texture2D>(CityArt.YardPath);
             _water = GD.Load<Texture2D>(CityArt.WaterPath);
@@ -99,6 +103,10 @@ namespace GolemFactory.Nodes
             foreach (CityPiece piece in CityBackdrop.Pieces)
             {
                 ChunkAt(Mathf.FloorToInt(piece.Foot.x), Mathf.FloorToInt(piece.Foot.y)).Pieces.Add(piece);
+            }
+            foreach (CityLandmark landmark in CityBackdrop.Landmarks)
+            {
+                ChunkAt(landmark.X, landmark.Y).Landmarks.Add(landmark);
             }
 
             Smoke = ChimneySmoke.Houses(ZIndex);
@@ -212,6 +220,13 @@ namespace GolemFactory.Nodes
             {
                 DrawHouse(chunk.Node, house, tint);
             }
+            foreach (CityLandmark landmark in chunk.Landmarks)
+            {
+                Rect2 lot = LotOf(landmark);
+                chunk.Node.DrawTextureRectRegion(_places, lot, CityArt.Place(landmark), tint);
+                var shadow = new Color(1f, 1f, 1f, 0.45f);
+                Piece(chunk.Node, "ink", new Rect2(lot.Position.X + 6, lot.End.Y, lot.Size.X, 8), shadow);
+            }
             foreach (CityPiece piece in chunk.Pieces)
             {
                 Rect2 region = CityArt.Piece(piece.Name);
@@ -252,6 +267,10 @@ namespace GolemFactory.Nodes
                 CityArt.RoofCap(house.Roof, false, slope), tint);
             on.DrawTextureRectRegion(_sheet, new Rect2(right - CityArt.Cap + CityArt.CapOverhang, top, CityArt.Cap, slope),
                 CityArt.RoofCap(house.Roof, true, slope), tint);
+            if (house.Shop >= 0)
+            {
+                on.DrawTextureRectRegion(_places, FrontOf(house), CityArt.ShopFront(house.Shop), tint);
+            }
 
             if (house.ChimneyColumn >= 0)
             {
@@ -282,14 +301,42 @@ namespace GolemFactory.Nodes
                 : CellCorner(house.X + window.Column, house.Y - 1) + CityArt.WindowAt(window.Slot);
         }
 
+        private static Rect2 LotOf(CityLandmark landmark) =>
+            new Rect2(CellCorner(landmark.X, landmark.Y + landmark.Depth - 1), CityArt.Place(landmark).Size);
+
+        /// <summary>Where a shop's front goes, in world pixels: its foot is the house's.</summary>
+        private static Rect2 FrontOf(CityHouse house)
+        {
+            Vector2 size = CityArt.ShopFront(house.Shop).Size;
+            return new Rect2(CellCorner(house.X, house.Y - 1) - new Vector2(0f, size.Y), size);
+        }
+
+        private void DrawGlow(Node2D on, Rect2 at, Rect2 picture, Color glow)
+        {
+            picture.Position += new Vector2(0f, CityArt.PlacesGlow);
+            on.DrawTextureRectRegion(_places, at, picture, glow);
+        }
+
         private void DrawLit(Chunk chunk)
         {
+            Color glow = Tint(LightingRules.CityWindow);
+            // The shops and the landmarks are lit from the first evening.
+            foreach (CityHouse house in chunk.Houses)
+            {
+                if (house.Shop >= 0)
+                {
+                    DrawGlow(chunk.Lit, FrontOf(house), CityArt.ShopFront(house.Shop), glow);
+                }
+            }
+            foreach (CityLandmark landmark in chunk.Landmarks)
+            {
+                DrawGlow(chunk.Lit, LotOf(landmark), CityArt.Place(landmark), glow);
+            }
             CityLights lights = _world.Sandbox.CityLights;
             if (lights == null)
             {
                 return;
             }
-            Color glow = Tint(LightingRules.CityWindow);
             foreach (CityLight light in chunk.Windows)
             {
                 if (lights.IsLit(light))

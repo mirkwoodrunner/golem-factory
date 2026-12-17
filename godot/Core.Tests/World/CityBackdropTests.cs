@@ -33,6 +33,42 @@ namespace GolemFactory.Tests.World
             from y in Enumerable.Range(house.Y, house.Depth)
             select new Vector2Int(x, y);
 
+        private static IEnumerable<Vector2Int> CellsOf(CityLandmark landmark) =>
+            from x in Enumerable.Range(landmark.X, landmark.Width)
+            from y in Enumerable.Range(landmark.Y, landmark.Depth)
+            select new Vector2Int(x, y);
+
+        [Test]
+        public void Shops_LineTheStreetsNorthSide_NoFrontLikeItsNeighbours()
+        {
+            List<CityHouse> shops = CityBackdrop.Houses.Where(h => h.Shop >= 0).OrderBy(h => h.X).ToList();
+            Assert.That(shops.Count, Is.EqualTo(8), "four on each side of the workshop");
+            Assert.That(shops.Select(s => s.Shop).Distinct().Count(), Is.EqualTo(CityBackdrop.ShopFronts));
+            foreach (CityHouse shop in shops)
+            {
+                Assert.That((shop.Width, shop.Depth, shop.Storeys), Is.EqualTo((CityBackdrop.ShopWidth, CityBackdrop.ShopDepth, 3)), "its front's size");
+                Assert.That(shop.Y, Is.EqualTo(-FloorLayout.HalfExtent + 2), "just behind the street's wall");
+                Assert.That(Mathf.Max(Mathf.Abs(shop.X), Mathf.Abs(shop.X + shop.Width - 1)), Is.LessThanOrEqualTo(FloorLayout.StreetHalfExtent));
+                Assert.That(CityBackdrop.WindowsOf(shop).Count(), Is.EqualTo(2 * shop.Width), "the two floors over the shop; its own is always lit");
+            }
+            Assert.That(shops.Zip(shops.Skip(1), (a, b) => a.Shop != b.Shop).All(unlike => unlike));
+        }
+
+        [Test]
+        public void EachLandmark_IsTheOnlyOne_InViewFromOutdoors()
+        {
+            Assert.That(CityBackdrop.Landmarks.Select(l => l.Name), Is.Unique);
+            Assert.That(CityBackdrop.Landmarks.Count, Is.EqualTo(4));
+            const float up = CameraRigRules.DefaultOrthographicSize, across = up * 16f / 9f;
+            foreach (CityLandmark landmark in CityBackdrop.Landmarks)
+            {
+                float x = landmark.X + (landmark.Width - 1) / 2f, y = landmark.Y + (landmark.Depth - 1) / 2f;
+                // The street and the square, open from the first minute: indoors the city is dimmed.
+                Assert.That(Ground().Any(c => c.y < -FloorLayout.HalfExtent && Mathf.Abs(c.x) <= FloorLayout.StreetHalfExtent
+                    && Mathf.Abs(c.x - x) < across && Mathf.Abs(c.y - y) < up), $"the middle of the {landmark.Name} at the usual zoom");
+            }
+        }
+
         [Test]
         public void NoHouse_StandsOnGroundThePlayerHasOrCanBuy()
         {
@@ -80,6 +116,19 @@ namespace GolemFactory.Tests.World
                     Assert.That(taken.Add(cell), $"{cell} has two houses");
                 }
             }
+            foreach (CityLandmark landmark in CityBackdrop.Landmarks)
+            {
+                foreach (Vector2Int cell in CellsOf(landmark))
+                {
+                    Assert.That(CityBackdrop.InExtent(cell.x, cell.y) && !CityBackdrop.IsKept(cell.x, cell.y), $"{cell} of the {landmark.Name}");
+                    Assert.That(taken.Add(cell), $"{cell} has the {landmark.Name} and a house");
+                }
+            }
+            foreach (CityLandmark landmark in CityBackdrop.Landmarks)
+            {
+                Assert.That(Enumerable.Range(landmark.X, landmark.Width).Any(x => taken.Contains(new Vector2Int(x, landmark.Y - 1))), Is.False,
+                    $"the {landmark.Name} opens onto a lane");
+            }
             foreach (CityHouse house in CityBackdrop.Houses)
             {
                 Assert.That(Enumerable.Range(house.X, house.Width).Any(x => taken.Contains(new Vector2Int(x, house.Y - 1))), Is.False,
@@ -90,7 +139,7 @@ namespace GolemFactory.Tests.World
         [Test]
         public void TheCity_LeavesNoWasteGround()
         {
-            var built = new HashSet<Vector2Int>(CityBackdrop.Houses.SelectMany(CellsOf));
+            var built = new HashSet<Vector2Int>(CityBackdrop.Houses.SelectMany(CellsOf).Concat(CityBackdrop.Landmarks.SelectMany(CellsOf)));
             const int wide = 2, deep = 4; // a lane and room for the smallest house, door and all
             for (int x = CityBackdrop.West; x <= CityBackdrop.East - wide; x++)
             {
@@ -142,7 +191,7 @@ namespace GolemFactory.Tests.World
                 float lit = windows.Count(w => w.Rank < share) * 1000f / windows.Count;
                 Assert.That(lit, Is.EqualTo(share).Within(25f), "a lit share lights about that share of the windows");
             }
-            Assert.That(CityBackdrop.Houses.All(h => h.WallAt(h.DoorColumn) == CityWall.DoorAndWindow));
+            Assert.That(CityBackdrop.Houses.All(h => h.Shop >= 0 || h.WallAt(h.DoorColumn) == CityWall.DoorAndWindow));
         }
 
         [Test]
@@ -155,7 +204,7 @@ namespace GolemFactory.Tests.World
                 List<CityWindow> windows = CityBackdrop.WindowsOf(house).ToList();
                 Assert.That(windows.Select(w => (w.Column, w.Slot)).Distinct().Count(), Is.EqualTo(windows.Count));
                 Assert.That(windows.Any(w => w.Column == house.DoorColumn && w.Slot == CityWindow.Lower), Is.False, "a window where the door is");
-                Assert.AreEqual(house.Width - 1, windows.Count(w => w.Slot == CityWindow.Lower), "one in every other column");
+                Assert.AreEqual(house.Shop >= 0 ? 0 : house.Width - 1, windows.Count(w => w.Slot == CityWindow.Lower), "one in every other column, and none on a shop");
                 Assert.AreEqual(house.Storeys > 1, windows.Any(w => w.Slot == CityWindow.Upper), "upstairs only with a floor there");
                 Assert.AreEqual(house.Storeys > 2 ? windows.Count(w => w.Slot == CityWindow.Upper) : 0, windows.Count(w => w.Slot == CityWindow.Top));
             }
@@ -187,7 +236,7 @@ namespace GolemFactory.Tests.World
             {
                 sum = unchecked(sum * 31 + CityBackdrop.Hash(h.X * 1000 + h.Width, h.Y * 1000 + h.Depth, h.Roof * 10 + h.Wall));
             }
-            Assert.That((CityBackdrop.Houses.Count, sum), Is.EqualTo((238, -322541253)));
+            Assert.That((CityBackdrop.Houses.Count, sum), Is.EqualTo((246, 304101185)));
         }
     }
 }

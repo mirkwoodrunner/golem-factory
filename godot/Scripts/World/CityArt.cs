@@ -11,6 +11,7 @@ namespace GolemFactory.Nodes
     public static class CityArt
     {
         public const string SheetPath = "res://art/city_pieces.png";
+        public const string PlacesPath = "res://art/city_places.png";
         public const string YardPath = "res://art/city_yard.png";
         public const string CobblePath = "res://art/street_cobble.png";
         public const string WaterPath = "res://art/docks_water.png";
@@ -56,6 +57,33 @@ namespace GolemFactory.Nodes
             { "heap", At(444, 0, 100, 60) },
             { "barge", At(0, 78, 448, 190) },
         };
+
+        /// <summary>
+        /// Where each shop front and landmark sits on <c>city_places.png</c>, as in
+        /// <c>Tools/Art/generate_city_places.py</c>. Their lit windows alone are <see cref="PlacesGlow"/> further down.
+        /// </summary>
+        private static readonly Dictionary<string, Rect2> Places = new Dictionary<string, Rect2>
+        {
+            { "gasworks", new Rect2(0, ShopHeight, 10 * Cell, 7 * Cell) },
+            { "church", new Rect2(10 * Cell, ShopHeight, 7 * Cell, 9 * Cell) },
+            { "tram_shed", new Rect2(0, ShopHeight + 9 * Cell, 10 * Cell, 5 * Cell) },
+            { "water_tower", new Rect2(10 * Cell, ShopHeight + 9 * Cell, 4 * Cell, 7 * Cell) },
+        };
+
+        /// <summary>A shop front's height: its house's wall, and the gable over the eave.</summary>
+        private const int ShopHeight = Wall + 48;
+
+        public const int PlacesGlow = ShopHeight + 16 * Cell;
+
+        public static readonly Vector2I PlacesSize = new Vector2I(17 * Cell, 2 * PlacesGlow);
+
+        public static bool HasPlace(CityLandmark landmark) =>
+            Places.TryGetValue(landmark.Name, out Rect2 at) && at.Size == new Vector2(landmark.Width, landmark.Depth) * Cell;
+
+        public static Rect2 Place(CityLandmark landmark) => Places[landmark.Name];
+
+        public static Rect2 ShopFront(int shop) =>
+            new Rect2(shop * CityBackdrop.ShopWidth * Cell, 0, CityBackdrop.ShopWidth * Cell, ShopHeight);
 
         private static Rect2 At(int x, int y, int width, int height) => new Rect2(x, SmallTop + y, width, height);
 

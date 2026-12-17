@@ -19,8 +19,12 @@ namespace GolemFactory.World
         public readonly int Roof;
         public readonly int Wall;
 
-        public CityHouse(int x, int y, int width, int depth, int roof, int wall)
+        /// <summary>Which of <see cref="CityBackdrop.ShopFronts"/> it has on its ground floor, or -1 for a plain house.</summary>
+        public readonly int Shop;
+
+        public CityHouse(int x, int y, int width, int depth, int roof, int wall, int shop = -1)
         {
+            Shop = shop;
             X = x;
             Y = y;
             Width = width;
@@ -37,9 +41,13 @@ namespace GolemFactory.World
         /// <summary>The column with the street door: always one, with a window over it if there's a floor over it.</summary>
         public int DoorColumn => CityBackdrop.Hash(X, Y, 3) % Width;
 
-        /// <summary>What a column of the wall holds, each floor over the ground floor like the next.</summary>
+        /// <summary>
+        /// What a column of the wall holds, each floor over the ground floor like the next. A shop's
+        /// ground floor is behind its front, and upstairs it has a window in every column.
+        /// </summary>
         public CityWall WallAt(int column) =>
-            column == DoorColumn ? CityWall.DoorAndWindow
+            Shop >= 0 ? CityWall.TwoWindows
+            : column == DoorColumn ? CityWall.DoorAndWindow
             : CityBackdrop.Hash(X + column, Y, 4) % 4 == 0 ? CityWall.OneWindow : CityWall.TwoWindows;
 
         /// <summary>Which of the two slate patterns a column's roof has.</summary>
@@ -136,6 +144,25 @@ namespace GolemFactory.World
         }
     }
 
+    /// <summary>A building the city has one of, on a lot of its own, so that places can be told apart.</summary>
+    public readonly struct CityLandmark
+    {
+        /// <summary>The landmark's name on the art's sheet.</summary>
+        public readonly string Name;
+
+        /// <summary>The lot's west column and south row, in cells. The picture fills the lot.</summary>
+        public readonly int X, Y, Width, Depth;
+
+        public CityLandmark(string name, int x, int y, int width, int depth)
+        {
+            Name = name;
+            X = x;
+            Y = y;
+            Width = width;
+            Depth = depth;
+        }
+    }
+
     /// <summary>What lies between the houses.</summary>
     public enum CityGround
     {
@@ -188,6 +215,24 @@ namespace GolemFactory.World
 
         public const int RoofColours = 6;
         public const int WallColours = 4;
+
+        /// <summary>The shop fronts the art has, and the size of every shop: as wide as its front, with three storeys.</summary>
+        public const int ShopFronts = 3;
+        public const int ShopWidth = 5;
+        public const int ShopDepth = 6;
+
+        /// <summary>
+        /// Each in view of somewhere the player walks outdoors, where the city isn't dimmed: the church and the
+        /// water tower on either side of the square, the tram shed past the street's west end, and the gasworks near
+        /// its east end, by the harbour its coal comes in at.
+        /// </summary>
+        public static readonly IReadOnlyList<CityLandmark> Landmarks = new[]
+        {
+            new CityLandmark("church", TownSquare.HalfExtent + 2, FloorLayout.WorldMinY - 10, 7, 9),
+            new CityLandmark("tram_shed", -FloorLayout.StreetHalfExtent - 12, FloorLayout.WorldMinY + 2, 10, 5),
+            new CityLandmark("water_tower", -TownSquare.HalfExtent - 5, FloorLayout.WorldMinY - 8, 4, 7),
+            new CityLandmark("gasworks", Docks.West - 11, FloorLayout.WorldMinY - 8, 10, 7),
+        };
 
         /// <summary>Ranks run 0 to this, so a lit share is in thousandths.</summary>
         public const int WindowRanks = 1000;
@@ -249,7 +294,7 @@ namespace GolemFactory.World
             for (int column = 0; column < house.Width; column++)
             {
                 CityWall wall = house.WallAt(column);
-                if (wall != CityWall.DoorAndWindow)
+                if (wall != CityWall.DoorAndWindow && house.Shop < 0)
                 {
                     yield return new CityWindow(column, CityWindow.Lower, RankOf(house, column, CityWindow.Lower));
                 }
@@ -323,20 +368,41 @@ namespace GolemFactory.World
             }
 
             var houses = new List<CityHouse>();
-            void Place(int x, int y, int width, int depth)
+            void Place(int x, int y, int width, int depth, int shop = -1)
             {
                 int roof = Hash(x, y, 1) % RoofColours;
                 if (houses.Count > 0 && houses[houses.Count - 1].Roof == roof)
                 {
                     roof = (roof + 1) % RoofColours; // two neighbours never share a roof
                 }
-                houses.Add(new CityHouse(x, y, width, depth, roof, Hash(x, y, 2) % WallColours));
+                houses.Add(new CityHouse(x, y, width, depth, roof, Hash(x, y, 2) % WallColours, shop));
+                Take(x, y, width, depth);
+            }
+
+            // A building's own cells, and the lane south of it.
+            void Take(int x, int y, int width, int depth)
+            {
                 for (int cx = x; cx < x + width; cx++)
                 {
                     for (int cy = y - 1; cy < y + depth; cy++)
                     {
                         taken[cx - West, cy - South] = true;
                     }
+                }
+            }
+
+            foreach (CityLandmark landmark in Landmarks)
+            {
+                Take(landmark.X, landmark.Y, landmark.Width, landmark.Depth);
+            }
+
+            // The market street's north side, on either side of the workshop: shops, each front unlike its neighbours'.
+            int fronts = 0;
+            foreach (int first in new[] { -FloorLayout.StreetHalfExtent, FloorLayout.HalfExtent + 2 })
+            {
+                for (int x = first; x < first + 4 * ShopWidth; x += ShopWidth)
+                {
+                    Place(x, -FloorLayout.HalfExtent + 2, ShopWidth, ShopDepth, fronts++ % ShopFronts);
                 }
             }
 
