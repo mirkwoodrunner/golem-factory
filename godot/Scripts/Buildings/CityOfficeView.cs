@@ -24,9 +24,14 @@ namespace GolemFactory.Nodes
         public const float SeeThrough = 0.4f;
         private const float FadeSeconds = 0.2f;
 
+        /// <summary>Its lit glass alone, on the same canvas: as bright at night as the city's windows.</summary>
+        public const string GlowSprite = "res://art/city_office_glow.png";
+
         private readonly ContractBoard _board;
         private readonly FxLayer _fx;
         private Sprite2D _sprite;
+        private Sprite2D _glow;
+        private int _skyVersion = -1;
         private bool? _open;
         private int _delivered;
         private int _done;
@@ -49,6 +54,9 @@ namespace GolemFactory.Nodes
         /// <summary>How solid it's drawn, for a scenario: 1, or <see cref="SeeThrough"/>.</summary>
         public float Solid => _sprite.SelfModulate.A;
 
+        /// <summary>Its windows' tint as drawn, for a scenario.</summary>
+        public Color GlowTint => _glow.SelfModulate;
+
         public override void _Ready()
         {
             _sprite = new Sprite2D
@@ -58,6 +66,12 @@ namespace GolemFactory.Nodes
                 TextureFilter = TextureFilterEnum.Nearest,
             };
             AddChild(_sprite);
+            _glow = new Sprite2D
+            {
+                Name = "Glow", Centered = false, Offset = _sprite.Offset, TextureFilter = TextureFilterEnum.Nearest,
+                Texture = GD.Load<Texture2D>(GlowSprite), LightMask = 0,
+            };
+            AddChild(_glow);
             _done = _board?.Done.Count ?? 0;
             _delivered = Delivered();
             Refresh();
@@ -72,6 +86,12 @@ namespace GolemFactory.Nodes
             {
                 float step = _world.Motion.Reduced ? 1f : (float)delta / FadeSeconds;
                 _sprite.SelfModulate = new Color(1f, 1f, 1f, Mathf.MoveToward(Solid, solid, step));
+                _skyVersion = -1;
+            }
+            if (_world.Sky.Version != _skyVersion)
+            {
+                _skyVersion = _world.Sky.Version;
+                _glow.SelfModulate = new Color(Ugui.ToGodot(_world.Sky.Windows), Solid);
             }
         }
 

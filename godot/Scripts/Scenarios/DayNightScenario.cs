@@ -13,7 +13,7 @@ using Vector2 = Godot.Vector2;
 namespace GolemFactory.Nodes.Scenarios
 {
     /// <summary>
-    /// Day and night (docs/day-night-design.md §7, steps 1 and 2), with real keys and clicks, over
+    /// Day and night (docs/day-night-design.md §7, all three steps), with real keys and clicks, over
     /// <see cref="StreetFixture"/>'s golems:
     /// <list type="number">
     ///   <item>At noon, dusk, midnight and dawn: the player walks out of the shop front and back in. The world, the houses,
@@ -22,9 +22,12 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>As many windows are lit at every hour, and they stand out most at midnight.</item>
     ///   <item>The clock's hands and its plate, pointed at, tell the hour. The street's lamps are lit at dusk and midnight, and
     ///   not by day: they go on at 6 PM and out at 6 AM.</item>
+    ///   <item>With the lamps, the cart hangs a lit lantern, and the shops' light lies on the lane. The City Office's windows
+    ///   have the city's tint.</item>
     ///   <item>At dusk, Space stops the light with the clock.</item>
     ///   <item>The setting keeps it day, and gives the night back.</item>
     ///   <item>A save made at dusk and loaded at dawn opens at dusk.</item>
+    ///   <item>The tower strikes at 8 in the evening and the morning once it's finished, and never before.</item>
     /// </list>
     /// Writes only <c>user://scenario-saves</c>. The hours between are run through on the factory's own clock.
     /// </summary>
@@ -38,6 +41,9 @@ namespace GolemFactory.Nodes.Scenarios
         private HudOverlay Hud => Tree.Root.FindChild("Hud", true, false) as HudOverlay;
         private CityDressingView Dressing => CityDressingView.Find(Tree.Root);
         private DressingSite[] Lamps => World.Dressing.Sites.Where(s => s.Plot.name is "Street_LampWest1" or "Street_LampWest2").ToArray();
+
+        private CityOfficeView Office => (Tree.GetFirstNodeInGroup(BuildingsLayer.GroupName) as BuildingsLayer)?.Office;
+        private CartSpotView[] Carts => Tree.Root.FindChildren("*", "Node2D", true, false).OfType<CartSpotView>().Where(v => v.Spot.Cart != null).ToArray();
 
         private static bool Windowed => DisplayServer.GetName() != "headless";
 
@@ -68,10 +74,15 @@ namespace GolemFactory.Nodes.Scenarios
             PlanPause();
             PlanSave();
             PlanHour("midnight", 0f, LightingRules.Night, () => lit);
+            PlanLook("cart", () => { Compat.Vector2Int at = Carts[0].Spot.Cell; Stand(at.x + 5f, at.y - 1f); });
+            PlanLook("square", () => Stand(TownSquare.OfficeCell.x - 4f, TownSquare.OfficeCell.y - 2f));
+            Do("back indoors", () => { Stand(-12f, -11f); return null; });
+            Until("under the room's lamps", 4, () => Drawn(indoors: true));
             PlanSetting();
             PlanLamps("just before 6 AM", 5.8f, on: false);
             PlanHour("dawn", 6.5f, LightingRules.Dawn, () => lit);
             PlanLoad();
+            PlanBell();
 
             Do("the windows stand out most at midnight", () =>
             {
@@ -125,10 +136,17 @@ namespace GolemFactory.Nodes.Scenarios
                     _midnightGlow = glow;
                 }
                 Hold(Key.W, true);
-                return problem ?? LampsAre(DayCycle.LampsLitAt(hour)) ?? (City.LitWindows == lit() ? null : $"{City.LitWindows} windows lit at {name}, {lit()} in the morning");
+                return problem ?? LampsAre(DayCycle.LampsLitAt(hour)) ?? SmallLights(DayCycle.LampsLitAt(hour)) ?? (City.LitWindows == lit() ? null : $"{City.LitWindows} windows lit at {name}, {lit()} in the morning");
             });
             Until($"{name}: back in, under the room's lamps", 3, () => Drawn(indoors: true));
             Do($"{name}: stop again", () => { Hold(Key.W, false); return null; });
+        }
+
+        private void PlanLook(string name, Action go)
+        {
+            Do("to the " + name, () => { go(); return null; });
+            Wait(1.5);
+            Do("capture it", () => { ScenarioCapture.Shot(Viewport, "day-night-midnight-" + name); return null; });
         }
 
         private void PlanLamps(string when, float hour, bool on)
@@ -147,6 +165,42 @@ namespace GolemFactory.Nodes.Scenarios
             return Dressing.PieceArt(s) == art && Dressing.IsLampLit(s) == on ? null
                 : $"{DayCycle.Describe(Sky.Ticks)}: {s.Plot.plotName} is drawn as {Dressing.PieceArt(s)}, its light {(Dressing.IsLampLit(s) ? "on" : "off")}";
         }).FirstOrDefault(p => p != null);
+
+        /// <summary>A cart's lantern goes with the lamps; the shops' light on the lane fades in with the dark.</summary>
+        private string SmallLights(bool on)
+        {
+            CartSpotView[] carts = Carts;
+            CartSpotView wrong = carts.FirstOrDefault(c => c.LanternShown != (on ? "cart_lantern" : "cart_lantern_out") || c.Spill > 0f != on);
+            float shops = City.SpillTint.A;
+            return carts.Length == 0 ? "no cart on the street"
+                : City.SpillPatches.Any(n => n is < 2 or > 4) ? "the shops' patches of light are " + string.Join(", ", City.SpillPatches)
+                : wrong != null ? $"{DayCycle.Describe(Sky.Ticks)}: a cart wears {wrong.LanternShown}, its light {wrong.Spill}"
+                : Math.Abs(shops - Sky.Light.Spill) > 0.02f ? $"the shops' light on the lane is {shops}, not {Sky.Light.Spill}" : null;
+        }
+
+        private void PlanBell()
+        {
+            int Struck() => World.Audio.Requested(Audio.AudioRules.TowerBell);
+            void At(float hour, string when, int strokes)
+            {
+                Do($"on to just before {when}", () => { RunTo(hour - 0.1f); return null; });
+                Wait(0.1);
+                Do("not yet", () => Struck() == strokes - 1 ? null : $"{Struck()} strikes before {when}");
+                Until($"it strikes at {when}", 10, () => Struck() == strokes ? Sky.Hour - hour is >= 0f and < 0.05f ? null : $"it struck at {Sky.Hour}" : $"{Struck()} strikes");
+            }
+            Do("two days and no strike: the tower isn't built. Now it stands", () =>
+            {
+                if (Struck() > 0)
+                {
+                    return $"{Struck()} strikes from no tower";
+                }
+                World.ClockTower.Site.RestoreProgress(World.ClockTower.Site.StageCount, 0L, true);
+                return null;
+            });
+            At(20f, "8 PM", 1);
+            At(8f, "8 AM", 2);
+            Do("the bell", () => { Log.Add("the finished tower struck at 8 PM and 8 AM, and the unfinished one never"); return null; });
+        }
 
         /// <summary>The hands as drawn, and the plate, give the sky's hour.</summary>
         private string Clock()
@@ -185,7 +239,7 @@ namespace GolemFactory.Nodes.Scenarios
                 Until("Management closes", 0.5, () => !Management.IsOpen ? null : "still open");
                 Do($"the light is {(on ? "the night's" : "the day's")}, and it's still night by the clock", () =>
                     Near(Sky.Light.Outdoors, (on ? LightingRules.Night : LightingRules.Day).Outdoors) ?? Drawn(indoors: true)
-                    ?? LampsAre(on) ?? (Sky.Hour < 5f ? null : $"it's {Sky.Hour}"));
+                    ?? LampsAre(on) ?? SmallLights(on) ?? (Sky.Hour < 5f ? null : $"it's {Sky.Hour}"));
             }
         }
 
@@ -231,7 +285,8 @@ namespace GolemFactory.Nodes.Scenarios
                     ?? Near(Roof.GlowTint * world, light.Outdoors * light.Windows, "the roof's lit glass");
             return Near(world, indoors ? light.Indoors : light.Outdoors, "the world")
                 ?? Near(City.HousesTint * world, light.Outdoors * light.Houses * dim, "the houses")
-                ?? Near(City.WindowsTint * world, light.Outdoors * light.Windows, "the windows") ?? roof;
+                ?? Near(City.WindowsTint * world, light.Outdoors * light.Windows, "the windows")
+                ?? Near(Office.GlowTint * world, light.Outdoors * light.Windows, "the City Office's windows") ?? roof;
         }
 
         private static string Near(Compat.Color drawn, Compat.Color wanted) => Near(Ugui.ToGodot(drawn), wanted, "the light");

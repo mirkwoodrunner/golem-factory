@@ -1,4 +1,4 @@
-"""The music: four stacking layers and the Clock Tower fanfare (docs/audio-design.md §4, decision 2).
+"""The music: four stacking layers, the Clock Tower fanfare and the tower's bell (docs/audio-design.md §4, decision 2).
 
 One key (D minor), one tempo (90 bpm), one length (4 bars, 10.67 s), so the layers loop together
 and any set of them sounds finished. Layer 1 always plays; the others fade in as the factory
@@ -114,16 +114,25 @@ def layer4():
     return wrap(mix(*tracks))
 
 
+BELL = ((1, 1.0), (2.0, 0.4), (2.76, 0.25), (5.4, 0.1))
+
+
 def fanfare():
     """A Clock Tower stage: a rising D-major arpeggio on bells, then a held chord. About 3.5 s."""
-    bell = ((1, 1.0), (2.0, 0.4), (2.76, 0.25), (5.4, 0.1))
     tracks = []
     for k, f in enumerate((293.66, 369.99, 440.00, 587.33)):
-        tracks.append(at(scale(tone(f, 2.5, attack=0.003, decay=0.6, partials=bell), 0.25), k * 0.16, 4.0))
+        tracks.append(at(scale(tone(f, 2.5, attack=0.003, decay=0.6, partials=BELL), 0.25), k * 0.16, 4.0))
     for f in (293.66, 369.99, 440.00, 587.33, 739.99):
         held = tone(f, 3.2, attack=0.02, decay=1.4, partials=((1, 1.0), (2, 0.3), (3, 0.12)), detune=0.002)
         tracks.append(at(scale(held, 0.12), 0.7, 4.0))
     return mix(*tracks)
+
+
+def tower_bell():
+    """The finished tower at 8: the fanfare's bell, low, struck twice. A and then D, so it sits in the music's key."""
+    strokes = [at(scale(tone(f, 4.0, attack=0.004, decay=1.1, partials=BELL, detune=0.001), 0.5), start, 5.4)
+               for f, start in ((220.00, 0.0), (146.83, 1.3))]
+    return mix(*strokes)
 
 
 def normalized(x, peak_db=-3.0):
@@ -141,7 +150,8 @@ def main():
     for i, layer in enumerate(layers, start=1):
         write_wav(os.path.join(out_dir, f"music.layer.{i}.wav"), [v * gain for v in layer])
     write_wav(os.path.join(out_dir, "music.tower-fanfare.wav"), normalized(fanfare()))
-    print(f"wrote 4 layers and the fanfare to {out_dir}")
+    write_wav(os.path.join(out_dir, "amb.tower-bell.wav"), normalized(tower_bell()))
+    print(f"wrote 4 layers, the fanfare and the tower's bell to {out_dir}")
 
 
 if __name__ == "__main__":

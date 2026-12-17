@@ -61,6 +61,83 @@ namespace GolemFactory.Tests.World
         public void ADayIs24Hours_AnHourIs600Ticks_AndTheFirstStartsAt8(long ticks, float hour) =>
             Assert.AreEqual(hour, DayCycle.HourAt(ticks), 0.0001f);
 
+        [Test]
+        public void ShopsAndLanterns_ThrowNoLightByDay_AndAllOfItAtMidnight()
+        {
+            var sky = new WorldSky();
+            for (long ticks = 0; ticks < DayCycle.TicksPerHour * DayCycle.HoursPerDay; ticks += DayCycle.TicksPerStep)
+            {
+                sky.Advance(ticks, 0f);
+                bool day = sky.Hour >= 8f && sky.Hour <= 17f;
+                Assert.AreEqual(day, sky.ShopSpill.a <= 0f, $"a shop at {sky.Hour}");
+                Assert.AreEqual(sky.LampsLit, sky.LanternSpill.a > 0f, $"a lantern at {sky.Hour}");
+            }
+            sky.Advance(9600, 0f);
+            Assert.AreEqual(1f, sky.ShopSpill.a, "midnight");
+            Assert.AreEqual(1f, sky.LanternSpill.a);
+            float outside = sky.ShopSpill.r;
+            sky.Advance(9600, 1f);
+            Assert.Less(sky.ShopSpill.r, outside, "from indoors the lane is dimmed, and the light on it");
+            sky.AlwaysDay = true;
+            sky.Advance(9600, 0f);
+            Assert.AreEqual(0f, sky.ShopSpill.a, "kept day");
+            Assert.AreEqual(0f, sky.LanternSpill.a);
+        }
+
+        private int Struck => _world.Audio.Requested(GolemFactory.Audio.AudioRules.TowerBell);
+
+        private void RunTo(long ticks)
+        {
+            _world.Clock.Advance((ticks - Sky.Ticks) / _world.Clock.TicksPerSecond / _world.Clock.Speed);
+            _world.Audio.Update(10f, null, null, 0); // the last sound is over, or the copy cap drops the next
+            _world.Advance(Frame);
+        }
+
+        private void FinishTheTower() =>
+            _world.ClockTower.Site.RestoreProgress(_world.ClockTower.Site.StageCount, 0L, true);
+
+        [Test]
+        public void TheFinishedTower_StrikesAt8_MorningAndEvening_AndAnUnfinishedOneNever()
+        {
+            const int eightPm = 7200, eightAm = 14400;
+            RunTo(eightPm + 100);
+            Assert.AreEqual(0, Struck, "no tower yet");
+            FinishTheTower();
+            _world.Advance(Frame);
+            Assert.AreEqual(0, Struck, "finished after 8: it waits for the next");
+            RunTo(eightAm - 100);
+            Assert.AreEqual(0, Struck);
+            RunTo(eightAm + 10);
+            Assert.AreEqual(1, Struck, "8 AM");
+            _world.Advance(Frame);
+            Assert.AreEqual(1, Struck, "once");
+            RunTo(eightAm + eightPm + 10);
+            Assert.AreEqual(2, Struck, "8 PM");
+        }
+
+        [Test]
+        public void ALoad_DoesntStrike_WhateverHourItOpensAt()
+        {
+            FinishTheTower();
+            string path = Path.Combine(Path.GetTempPath(), "golem-strike-" + Guid.NewGuid() + ".json");
+            try
+            {
+                RunTo(7300);
+                int before = Struck;
+                _world.SaveTo(path);
+                SandboxWorld another = CrateWorld.Compose(); // at 8 AM, and the save is from after 8 PM
+                another.LoadFrom(path);
+                another.Advance(Frame);
+                Assert.AreEqual(1, before);
+                Assert.AreEqual(0, another.Audio.Requested(GolemFactory.Audio.AudioRules.TowerBell));
+                another.Dispose();
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
         [TestCase(0L, "Day 1 · 8:00 AM")]
         [TestCase(9L, "Day 1 · 8:00 AM")]
         [TestCase(10L, "Day 1 · 8:01 AM")]

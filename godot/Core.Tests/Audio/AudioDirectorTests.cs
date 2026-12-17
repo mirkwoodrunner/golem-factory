@@ -32,7 +32,7 @@ namespace GolemFactory.Tests.Audio
             {
                 AudioRules.Workshop, AudioRules.ClockTick, AudioRules.Steam, AudioRules.CardSnap,
                 AudioRules.Engage, AudioRules.Patent, AudioRules.Claim, AudioRules.StallChime,
-                AudioRules.Place, AudioRules.Demolish, AudioRules.Collect, AudioRules.TowerFanfare,
+                AudioRules.Place, AudioRules.Demolish, AudioRules.Collect, AudioRules.TowerFanfare, AudioRules.TowerBell,
             };
             asked.AddRange(Enumerable.Range(1, AudioRules.MusicLayerCount).Select(AudioRules.MusicLayer));
             foreach (GolemWorkMotion.Motion motion in System.Enum.GetValues(typeof(GolemWorkMotion.Motion)))

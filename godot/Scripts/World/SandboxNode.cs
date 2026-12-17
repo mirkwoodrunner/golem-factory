@@ -54,6 +54,7 @@ namespace GolemFactory.Nodes
                     Name = "CartSpot",
                     Position = GridConversions.CellToWorld(new Vector2I(spot.Cell.x, spot.Cell.y)),
                     IsOpen = _world.Sandbox.Supply.IsOpen,
+                    Sky = _world.Sandbox.Sky,
                 };
                 AddChild(view);
                 _spotViews.Add(view);

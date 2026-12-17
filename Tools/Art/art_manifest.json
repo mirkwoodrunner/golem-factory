@@ -750,6 +750,36 @@
       "SpritePivots"
     ]
   },
+  "cart_lantern.png": {
+    "set": "supply",
+    "kind": "tile",
+    "size": [
+      96,
+      120
+    ],
+    "footRow": null,
+    "owner": "generated:generate_supply_art.py",
+    "palette": "bible",
+    "readers": [
+      "CartSpotView",
+      "SpritePivots"
+    ]
+  },
+  "cart_lantern_out.png": {
+    "set": "supply",
+    "kind": "tile",
+    "size": [
+      96,
+      120
+    ],
+    "footRow": null,
+    "owner": "generated:generate_supply_art.py",
+    "palette": "bible",
+    "readers": [
+      "CartSpotView",
+      "SpritePivots"
+    ]
+  },
   "chassis_aether_hauler.png": {
     "set": "S1",
     "kind": "standing",
@@ -7449,6 +7479,20 @@
     "readers": [
       "CityOfficeView",
       "ContractScreen"
+    ]
+  },
+  "city_office_glow.png": {
+    "set": "contracts",
+    "kind": "tile",
+    "size": [
+      192,
+      300
+    ],
+    "footRow": null,
+    "owner": "generated:generate_office_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityOfficeView"
     ]
   },
   "city_office_closed.png": {

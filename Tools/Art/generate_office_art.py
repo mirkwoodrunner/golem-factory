@@ -2,6 +2,7 @@
 
     city_office.png         the office: a stone hall of two floors, a mahogany door, a notice board
     city_office_closed.png  the same, roped off in front until contracts open
+    city_office_glow.png    its lit glass alone, on the same canvas, to draw over either in a brighter light
 
 Three cells wide and two deep, beside the Clock Tower, so it is drawn 192 px wide with its feet on
 row 297, the footprint's south edge (CityOfficeView puts the node there). It is built to the player,
@@ -263,7 +264,18 @@ def make_closed() -> Image.Image:
     return _edge_light(image)
 
 
-PICTURES = {"city_office.png": make_open, "city_office_closed.png": make_closed}
+def make_glow() -> Image.Image:
+    """The windows, the light over the door and the two lanterns: every pixel in the glass's own colours."""
+    image = make_open()
+    px = image.load()
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            if px[x, y] not in (GLOW, GLOW_DEEP):
+                px[x, y] = TRANSPARENT
+    return image
+
+
+PICTURES = {"city_office.png": make_open, "city_office_closed.png": make_closed, "city_office_glow.png": make_glow}
 
 
 def main() -> None:

@@ -42,25 +42,25 @@ namespace GolemFactory.World
             outdoors: DayOutdoors, indoors: Ambient,
             houses: new Color(0.77f, 0.75f, 0.73f), ground: new Color(0.80f, 0.78f, 0.76f),
             windows: new Color(0.70f, 0.62f, 0.56f), workshopRoof: new Color(0.95f, 0.93f, 0.90f),
-            cityFromIndoors: new Color(0.70f, 0.69f, 0.70f));
+            cityFromIndoors: new Color(0.70f, 0.69f, 0.70f), spill: 0f);
 
         public static readonly SkyLight Dusk = new SkyLight(
             outdoors: DuskOutdoors, indoors: Ambient,
             houses: new Color(0.72f, 0.64f, 0.62f), ground: new Color(0.80f, 0.74f, 0.74f),
             windows: new Color(1.00f, 0.94f, 0.88f), workshopRoof: new Color(0.88f, 0.80f, 0.76f),
-            cityFromIndoors: new Color(0.62f, 0.60f, 0.63f));
+            cityFromIndoors: new Color(0.62f, 0.60f, 0.63f), spill: 0.7f);
 
         public static readonly SkyLight Night = new SkyLight(
             outdoors: NightOutdoors, indoors: NightIndoors,
             houses: new Color(0.43f, 0.46f, 0.60f), ground: new Color(0.48f, 0.51f, 0.63f),
             windows: new Color(1.20f, 1.03f, 0.84f), workshopRoof: new Color(0.74f, 0.74f, 0.78f),
-            cityFromIndoors: new Color(0.42f, 0.40f, 0.47f));
+            cityFromIndoors: new Color(0.42f, 0.40f, 0.47f), spill: 1f);
 
         public static readonly SkyLight Dawn = new SkyLight(
             outdoors: DawnOutdoors, indoors: Ambient,
             houses: new Color(0.68f, 0.66f, 0.72f), ground: new Color(0.76f, 0.74f, 0.78f),
             windows: new Color(0.95f, 0.88f, 0.82f), workshopRoof: new Color(0.87f, 0.84f, 0.86f),
-            cityFromIndoors: new Color(0.60f, 0.58f, 0.62f));
+            cityFromIndoors: new Color(0.60f, 0.58f, 0.62f), spill: 0.4f);
 
         /// <summary>
         /// The street's middle tone, off <c>street_cobble.png</c> and <c>street_cobble_b.png</c>. Under the same hour's
@@ -87,6 +87,12 @@ namespace GolemFactory.World
         /// </summary>
         public const float StreetLampEnergy = 0.7f;
         public const float StreetLampRadiusCells = 3.5f;
+
+        // A shop's and a cart's light on the ground (docs/day-night-design.md §7, step 3), added to what is under it.
+        // Pictures, not lights: the engine stops at 16 lights on one item, and the street is one item.
+        public static readonly Color ShopSpill = new Color(0.34f, 0.19f, 0.07f);
+        public static readonly Color LanternSpill = new Color(0.30f, 0.18f, 0.07f);
+        public const float LanternRadiusCells = 1.5f;
 
         /// <summary>The pool's middle, above the lamp's foot: between the lantern and the ground it lights.</summary>
         public const float StreetLampHeightCells = 0.75f;

@@ -137,6 +137,12 @@
     "maxCopies": 1,
     "loop": 1
   },
+  "amb.tower-bell": {
+    "path": "res://audio/amb.tower-bell.wav",
+    "bus": 1,
+    "volumeDb": -14.0,
+    "maxCopies": 1
+  },
   "music.tower-fanfare": {
     "path": "res://audio/music.tower-fanfare.wav",
     "bus": 0,

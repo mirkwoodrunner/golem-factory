@@ -37,7 +37,7 @@ Read the docs before making design calls, not just the code:
 - `docs/city-backdrop-design.md` -- the city drawn around the workshop, in place of the grey. §0: invariants.
 - `docs/city-dressing-design.md` -- vouchers dress the square and street after the tower. §0: invariants.
 - `docs/layouts-design.md` -- copying a line and stamping it down again, outlines, pick and undo. §0: invariants.
-- `docs/day-night-design.md` -- the hour on the factory's clock, in the light only (steps 1 and 2 built). §0: invariants.
+- `docs/day-night-design.md` -- the hour on the factory's clock, in the light only (built). §0: invariants.
 - `docs/crossings-design.md` -- a steam pipe passing under a belt, two buildings on one tile. §0: invariants.
 - `docs/region-design.md` -- the second region, the Docks: east of the street, from chapter 9.
 - `docs/golem-sales-design.md` -- golem orders at the City Office from chapter 5; the Golem Foundry.
@@ -140,6 +140,8 @@ draws over the world for a thing inside the workshop, a badge or a pointer, asks
 **The light has an hour** (`docs/day-night-design.md`): `SandboxWorld.Sky` says every tint, and `LightingRules` keeps the colours. The
 whole world takes one tint, so art that the room's lamps shouldn't light sets its own from `WorldSky`. Never a blue light on
 the factory: blue means no steam. No rule reads the hour.
+Light that small things throw on the ground is an added picture (`CartSpotView`, `CityLayer`'s spill), not a `PointLight2D`: one item
+takes 16 at most, and the street is one item.
 
 ## The Sandbox is composed in Core
 

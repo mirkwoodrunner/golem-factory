@@ -891,6 +891,7 @@ namespace GolemFactory.World
             CityLights?.Settle();
             WorkshopView?.Settle();
             Sky.Restore(data.skyTicks, Clock.CurrentTick);
+            _strikes = DayCycle.StrikesBy(Sky.Ticks);
 
             IGolemRespawner respawner = _stationTemplate != null ? new StationGolemRespawner(_stationTemplate) : null;
             SaveLoadService.RestoreReport report = SaveLoadService.RestoreState(
@@ -1654,8 +1655,22 @@ namespace GolemFactory.World
             Build.Outlines.Advance(seconds);
             WorkshopView?.Advance(seconds, ViewPoint(), building: Build.IsBuildToolActive, atOnce: Motion.Reduced);
             Sky.Advance(Clock.CurrentTick, WorkshopView?.CityDim ?? 0f);
+            StrikeTheHour();
             Tutorial?.Update();
             Audio.Update(seconds, Clock, _golems, Steam.LastEvaluatedWorkingCount);
+        }
+
+        private long _strikes = DayCycle.StrikesBy(0);
+
+        /// <summary>The finished tower's bell, at 8 in the morning and the evening. It only sounds: nothing waits for it.</summary>
+        private void StrikeTheHour()
+        {
+            long strikes = DayCycle.StrikesBy(Sky.Ticks);
+            if (strikes > _strikes && ClockTower?.Site?.IsComplete == true)
+            {
+                Audio.Play(AudioRules.TowerBell);
+            }
+            _strikes = strikes;
         }
 
         private float _realSeconds;

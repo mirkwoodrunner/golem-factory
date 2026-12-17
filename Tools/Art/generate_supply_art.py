@@ -1,6 +1,8 @@
 """The supply street's roped-off cart spot (docs/supply-design.md §1).
 
     cart_spot.png    an empty spot: four brass posts, two swags of rope, a plaque with a cart wheel
+    cart_lantern.png, cart_lantern_out.png
+                     a lantern for a cart's awning, lit and out, on the carts' canvas to draw over one
 
 A spot is where a cart would stand, so it shares a cart's canvas and pivot: 96x120, its feet on
 row 117 (the carts' wheels; SpritePivots.Stall). The rope is mahogany, not the tower site's red:
@@ -31,8 +33,14 @@ ROPE_LIGHT = (0x81, 0x5E, 0x47, 255)
 ROPE_DARK = (0x55, 0x3C, 0x30, 255)
 PLAQUE = (0xD0, 0xBF, 0xAA, 255)
 PLAQUE_SHADE = (0xBD, 0xA6, 0x94, 255)
+FLAME = (0xF0, 0xA0, 0x40, 255)
+FLAME_LIGHT = (0xFF, 0xE0, 0x8A, 255)
+WHITE = (0xFA, 0xF6, 0xEE, 255)
+SLATE = (0x45, 0x40, 0x5A, 255)
+STEAM = (0xB0, 0xA0, 0x96, 255)
 TRANSPARENT = (0, 0, 0, 0)
 
+LANTERN = 6                     # the lantern's column (CartSpotView.LanternColumn, from the middle)
 LEFT, RIGHT = 12, 83            # the posts' columns
 BACK = 66                       # the back posts' base row: well above the front posts' caps
 POST = 18                       # a post's height above its base
@@ -89,7 +97,22 @@ def make_spot() -> Image.Image:
     return image
 
 
-PICTURES = {"cart_spot.png": make_spot}
+def make_lantern(lit=True) -> Image.Image:
+    """Hung from the awning's left corner, where every cart is clear. The street lamps' glass (generate_dressing_art.py)."""
+    glass, glint, flame = (FLAME, FLAME_LIGHT, WHITE) if lit else (SLATE, STEAM, STEAM)
+    image = Image.new("RGBA", (WIDTH, HEIGHT), TRANSPARENT)
+    draw = ImageDraw.Draw(image)
+    x = LANTERN
+    draw.line([(x, 38), (x, 43)], fill=OUTLINE)  # its hook
+    draw.polygon([(x - 5, 47), (x - 2, 43), (x + 2, 43), (x + 5, 47)], fill=BRASS, outline=OUTLINE)
+    draw.rectangle((x - 4, 48, x + 4, 60), fill=glass, outline=OUTLINE)
+    draw.rectangle((x - 3, 49, x - 1, 59), fill=glint)
+    draw.rectangle((x, 54, x + 1, 58), fill=flame)
+    draw.rectangle((x - 5, 60, x + 5, 62), fill=BRASS_DARK, outline=OUTLINE)
+    return image
+
+
+PICTURES = {"cart_spot.png": make_spot, "cart_lantern.png": make_lantern, "cart_lantern_out.png": lambda: make_lantern(lit=False)}
 
 
 def main() -> None:

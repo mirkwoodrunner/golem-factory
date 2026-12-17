@@ -43,7 +43,8 @@ namespace GolemFactory.Nodes
 
         private readonly Dictionary<Vector2I, Chunk> _chunks = new Dictionary<Vector2I, Chunk>();
         private Texture2D _sheet, _places, _cobble, _yard, _water;
-        private Node2D _ground, _harbour;
+        private Node2D _ground, _harbour, _spill;
+        private List<(int From, int To)>[] _litRuns;
 
         /// <summary>The chimneys' smoke, over the houses and under the floor: filled once.</summary>
         public TileBatch Smoke { get; private set; }
@@ -55,6 +56,12 @@ namespace GolemFactory.Nodes
         /// <summary>The houses' and the lit windows' tints as drawn, off a canvas of each, for a scenario.</summary>
         public Color HousesTint => _chunks.Values.First().Node.SelfModulate;
         public Color WindowsTint => _chunks.Values.First().Lit.SelfModulate;
+
+        /// <summary>The shop windows' light on the lane, for a scenario: none of it drawn by day.</summary>
+        public Color SpillTint => _spill.Visible ? _spill.SelfModulate : Colors.Transparent;
+
+        /// <summary>The patches of light in front of each kind of shop, for a scenario.</summary>
+        public IEnumerable<int> SpillPatches => _litRuns.Select(r => r.Count);
 
         public int ChunkCount => _chunks.Count;
 
@@ -112,6 +119,13 @@ namespace GolemFactory.Nodes
             {
                 ChunkAt(landmark.X, landmark.Y).Landmarks.Add(landmark);
             }
+
+            // At load, not at the first dusk: it reads a picture's pixels.
+            Image places = _places.GetImage();
+            _litRuns = Enumerable.Range(0, CityBackdrop.ShopFronts).Select(shop => LitRuns(places, CityArt.ShopFront(shop))).ToArray();
+            _spill = Canvas("ShopSpill");
+            _spill.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
+            _spill.Draw += DrawSpill;
 
             Smoke = ChimneySmoke.Houses(ZIndex);
             foreach (CityHouse house in CityBackdrop.Houses)
@@ -173,6 +187,8 @@ namespace GolemFactory.Nodes
                 chunk.Lit.SelfModulate = windows;
             }
             Smoke.Node.SelfModulate = Ugui.ToGodot(sky.Open);
+            _spill.SelfModulate = Ugui.ToGodot(sky.ShopSpill);
+            _spill.Visible = sky.ShopSpill.a > 0f;
         }
 
         private Node2D Canvas(string name, Node2D over = null)
@@ -317,6 +333,58 @@ namespace GolemFactory.Nodes
         {
             Vector2 size = CityArt.ShopFront(house.Shop).Size;
             return new Rect2(CellCorner(house.X, house.Y - 1) - new Vector2(0f, size.Y), size);
+        }
+
+        // A shop's lit windows on the lane in front of it: a patch for each, wider and fainter away from the wall, in
+        // flat steps as every light here is.
+        private void DrawSpill()
+        {
+            const int bands = 3, depth = 14, spread = 4;
+            foreach (CityHouse house in CityBackdrop.Houses)
+            {
+                if (house.Shop < 0)
+                {
+                    continue;
+                }
+                Vector2 foot = new Vector2(FrontOf(house).Position.X, FrontOf(house).End.Y);
+                foreach ((int from, int to) in _litRuns[house.Shop])
+                {
+                    for (int band = 0; band < bands; band++)
+                    {
+                        _spill.DrawRect(new Rect2(foot.X + from - band * spread, foot.Y + band * depth, to - from + 2 * band * spread, depth),
+                            new Color(1f, 1f, 1f, (bands - band) / (float)bands));
+                    }
+                }
+            }
+        }
+
+        // The columns of a shop's ground floor with lit glass in them, off its picture. Glazing bars don't part two.
+        private static List<(int From, int To)> LitRuns(Image sheet, Rect2 front)
+        {
+            const int bars = 12;
+            var runs = new List<(int From, int To)>();
+            int left = (int)front.Position.X, foot = (int)front.End.Y + CityArt.PlacesGlow;
+            for (int x = 0; x < (int)front.Size.X; x++)
+            {
+                bool lit = false;
+                for (int y = foot - CityArt.Ground; y < foot && !lit; y++)
+                {
+                    lit = sheet.GetPixel(left + x, y).A > 0f;
+                }
+                if (!lit)
+                {
+                    continue;
+                }
+                if (runs.Count > 0 && x - runs[^1].To <= bars)
+                {
+                    runs[^1] = (runs[^1].From, x + 1);
+                }
+                else
+                {
+                    runs.Add((x, x + 1));
+                }
+            }
+            return runs;
         }
 
         private void DrawGlow(Node2D on, Rect2 at, Rect2 picture, Color glow)

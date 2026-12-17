@@ -19,10 +19,13 @@ namespace GolemFactory.World
         public readonly Color Windows;
         public readonly Color WorkshopRoof;
 
+        /// <summary>How much of a shop's window or a cart's lantern shows on the ground in front of it, 0 to 1: none by day.</summary>
+        public readonly float Spill;
+
         /// <summary>What the houses, the lanes and the harbour are darkened by again, seen from inside the workshop.</summary>
         public readonly Color CityFromIndoors;
 
-        public SkyLight(Color outdoors, Color indoors, Color houses, Color ground, Color windows, Color workshopRoof, Color cityFromIndoors)
+        public SkyLight(Color outdoors, Color indoors, Color houses, Color ground, Color windows, Color workshopRoof, Color cityFromIndoors, float spill)
         {
             Outdoors = outdoors;
             Indoors = indoors;
@@ -31,12 +34,14 @@ namespace GolemFactory.World
             Windows = windows;
             WorkshopRoof = workshopRoof;
             CityFromIndoors = cityFromIndoors;
+            Spill = spill;
         }
 
         public static SkyLight Lerp(SkyLight a, SkyLight b, float t) => new SkyLight(
             Color.Lerp(a.Outdoors, b.Outdoors, t), Color.Lerp(a.Indoors, b.Indoors, t), Color.Lerp(a.Houses, b.Houses, t),
             Color.Lerp(a.Ground, b.Ground, t), Color.Lerp(a.Windows, b.Windows, t),
-            Color.Lerp(a.WorkshopRoof, b.WorkshopRoof, t), Color.Lerp(a.CityFromIndoors, b.CityFromIndoors, t));
+            Color.Lerp(a.WorkshopRoof, b.WorkshopRoof, t), Color.Lerp(a.CityFromIndoors, b.CityFromIndoors, t),
+            a.Spill + (b.Spill - a.Spill) * t);
     }
 
     /// <summary>
@@ -60,6 +65,12 @@ namespace GolemFactory.World
         /// <summary>The street's lamps are lit from this hour, as the dusk turns orange, to <see cref="LampsOutHour"/>.</summary>
         public const int LampsLitHour = 18;
         public const int LampsOutHour = 6;
+
+        /// <summary>The finished Clock Tower strikes at 8 in the morning, when a game starts, and at 8 in the evening.</summary>
+        public const int StrikeHour = 8;
+
+        /// <summary>How many times it has come to <see cref="StrikeHour"/>, morning or evening, since the first midnight.</summary>
+        public static long StrikesBy(long ticks) => (MinutesAt(ticks) - StrikeHour * 60) / (MinutesPerDay / 2) + 1;
 
         private const int MinutesPerDay = 60 * HoursPerDay;
 
@@ -150,6 +161,12 @@ namespace GolemFactory.World
         public Color Windows { get; private set; } = Color.white;
         public Color WorkshopRoof { get; private set; } = Color.white;
 
+        /// <summary>A shop window's light on the lane in front of it, its alpha how much: the lane is dimmed from indoors, so this is.</summary>
+        public Color ShopSpill { get; private set; } = Color.clear;
+
+        /// <summary>A lantern's light on the street, its alpha how much.</summary>
+        public Color LanternSpill { get; private set; } = Color.clear;
+
         /// <summary>Whether the street's lamps are lit. Never while the setting keeps it day.</summary>
         public bool LampsLit { get; private set; }
 
@@ -182,6 +199,9 @@ namespace GolemFactory.World
             Ground = Open * light.Ground;
             Windows = sky * light.Windows; // never dimmed: a contract filled from inside is seen
             WorkshopRoof = sky * light.WorkshopRoof;
+            Color shop = LightingRules.ShopSpill * dim, lantern = LightingRules.LanternSpill;
+            ShopSpill = new Color(shop.r, shop.g, shop.b, light.Spill);
+            LanternSpill = new Color(lantern.r, lantern.g, lantern.b, LampsLit ? light.Spill : 0f);
         }
 
         /// <summary>A save's hour. One from before day and night has 0: the first morning.</summary>

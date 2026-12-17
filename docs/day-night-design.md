@@ -1,7 +1,7 @@
 # Day and night
 
-**Status: approved 2026-12-17.** The user took every recommendation (§8). Steps 1 and 2 of §7, the sky,
-and the clock and the lamps, are built. Where the build differs, the section says so. The mockups are
+**Status: approved 2026-12-17.** The user took every recommendation (§8). All three steps of §7 are
+built. Not yet played by hand. Where the build differs, the section says so. The mockups are
 `mock-outdoors.png`, `mock-indoors.png`, `mock-day.png`, `mock-dusk.png` and `mock-night.png` in `public/images/daynight/`
 (kept locally). They are real game frames, drawn with other light numbers and no painting over.
 
@@ -126,7 +126,11 @@ night hard to see or the change a distraction. Lamps and windows then stay as th
   A lamp's picture with the flame out is its `unlitSprite`, in `data/city_dressing.json`.
 - **The workshop's own windows:** `workshop_roof_glow.png` is the roof's lit glass alone. `WorkshopRoofLayer` draws it over the roof, in
   the tint that the city's lit windows have.
-- **Cost:** no new lights and no new draws. By day there are fewer lights than now.
+- **Light on the ground in front of shops and carts** is a picture added to what is under it, not a light: the engine draws one thing under
+  16 lights at most, and the street is one thing. `SkyLight.Spill` says how much shows.
+- **The strike:** `SandboxWorld.StrikeTheHour` asks `DayCycle.StrikesBy` whether an 8 o'clock has gone by.
+- **Cost:** at midnight, with 96 golems, every plot dressed and the whole square in view, 95% of frames take 14.0 ms or less. The same view
+  undressed takes 14.2, so the lamps cost less than the measurement can show. The budget is 16.6.
 
 ## 7. Build order
 
@@ -137,8 +141,13 @@ Each step ends with the Core tests, every scenario, `perf` and frames to look at
    checks §3's limits at every step of the day, not at one light.
 2. **The clock and the lamps (built 2026-12-17).** The short hand, the hover line, and the street lamps at dusk. And the workshop's own
    roof windows, which step 1 left glowing by day and dull at night.
-3. **The city lives by it.** Small things, one at a time, each only if it looks right: shop windows throw light on the pavement at night,
-   and the carts hang a lantern. The City Office's windows are part of its picture, so they are dull at night too. The finished Clock Tower strikes at 8 AM and 8 PM, quietly, with the bell the game already has.
+3. **The city lives by it (built 2026-12-17).** Small things that go by the hour:
+   - **Shop windows throw light on the lane** in front of them, a patch for each lit window. It fades in through dusk.
+   - **A cart hangs a lantern** from its awning, lit with the street lamps, with a small pool on the cobbles. The Aether booth has its own
+     teal ones, so it gets none.
+   - **The City Office's windows** are as bright at night as the city's: `city_office_glow.png` is its lit glass alone, drawn over it.
+   - **The finished Clock Tower strikes twice, quietly, at 8 AM and 8 PM.** It's a new sound slot, `amb.tower-bell`, made from the
+     fanfare's bell. A load never strikes, and neither does an unfinished tower.
 
 The `art` check, the `city` scenario and any frame comparison have to say which hour they mean. Scenarios start at 8 AM like any new game.
 
