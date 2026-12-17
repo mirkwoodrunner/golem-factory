@@ -36,6 +36,7 @@ Read the docs before making design calls, not just the code:
 - `docs/endless-design.md` -- Phase 8: endless play after the Clock Tower.
 - `docs/city-backdrop-design.md` -- the city drawn around the workshop, in place of the grey. §0: invariants.
 - `docs/city-dressing-design.md` -- vouchers dress the square and street after the tower. §0: invariants.
+- `docs/layouts-design.md` -- copying a line and stamping it down again, outlines, pick and undo. §0: invariants.
 - `docs/region-design.md` -- the second region, the Docks: east of the street, from chapter 9.
 - `docs/golem-sales-design.md` -- golem orders at the City Office from chapter 5; the Golem Foundry.
 - `docs/steam-deck-design.md` -- running on the Steam Deck (not a store release); D1 and D4-D8's machine side built, the Deck's own steps wait for it.
