@@ -1393,9 +1393,10 @@ namespace GolemFactory.Player
 
         /// <summary>
         /// A line said to the player, rising from where they stand: what the game did that they
-        /// did not ask for (a migrated save's notice, crates-design §7).
+        /// did not ask for (a migrated save's notice, crates-design §7), or what an undo did.
         /// </summary>
-        public void Announce(string text) => Popup(Position, text, InteractionPopupKind.Gain);
+        public void Announce(string text, bool refused = false) =>
+            Popup(Position, text, refused ? InteractionPopupKind.Refused : InteractionPopupKind.Gain);
 
         private Vector3 DepotPosition(ICrate depot)
         {

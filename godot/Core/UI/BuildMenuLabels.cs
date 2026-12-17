@@ -104,7 +104,7 @@ namespace GolemFactory.UI
         public const string DemolishName = "Demolish";
         public const string DemolishPrice = "Full refund";
 
-        public const string DemolishDescription =
-            "Removes a building or golem. You get back everything it cost and everything it held.";
+        public static string DemolishDescription =>
+            "Removes a building or golem. You get back everything it cost and everything it held. " + Settings.KeyNames.Undo + " undoes it.";
     }
 }

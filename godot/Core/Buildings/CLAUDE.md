@@ -23,13 +23,18 @@ one `BuildingView` each, by listening to `BuildingPlaced`, `BuildingRemoved` and
   `BuildModeController`, not on any menu.
 - **The wrecking bar takes golems too** (`IGolemDismantler`), refunding chassis and cargo
   (`GolemDismantleRules`). **A click takes a golem; a drag never does**, because a refund can't
-  restore a program. A golem the player is carrying is refused.
+  restore a program, and undo reaches only the last 20 steps. A golem the player is carrying is refused.
 - **Selling a golem to the city** (`TrySellGolem`, docs/golem-sales-design.md §2.1) shares the
   dismantle's teardown but pays back the cargo only: the city's order pays for the chassis. It
   takes a carried golem (that is how it reaches the office) and refuses one nobody built.
 - **A Golem Foundry** (`PlaceableGolemFoundry`) is a crate the rules already know, an
   `IIntakeCrate` owning its buffer, so saving, refunds and the Crate screen need nothing new; its
   build under way is saved on its `BuildingEntry` and refunded on demolition.
+- **Undo is `Player/BuildHistory`** (docs/layouts-design.md §4), on `BuildModeController.History`. It goes
+  through the same demolition, charge and station as a click, so it can't make goods. A new way for the player to
+  build or remove something notes it there; a load, the kit and an undo itself never do. What stands is
+  copied by `Layouts/BuildingCopy` and `Layouts/GolemCopy`: a new setting the player gives a building
+  joins its copy as well as its save entry.
 - **Golems are NOT `GridMap` occupants**; only buildings are. Anything asking "what stands
   here" scans for golems (`TryFindGolemAt`). There is no golem-by-cell registry.
 - **Click-and-drag lays a run that points along itself** (`Player/BuildDragPath`, orthogonal,

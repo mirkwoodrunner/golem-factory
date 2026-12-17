@@ -1,6 +1,6 @@
 # Layouts: copy a line and stamp it down again
 
-**Status: approved 2026-12-16.** The user took every recommendation (§8). Nothing is built yet. The mockups are
+**Status: approved 2026-12-16.** The user took every recommendation (§8). Step 1 of §7, pick and undo, is built. The mockups are
 `mock-copy.png`, `mock-stamp.png` and `mock-outlines.png` in `public/images/blueprints/` (kept locally): a real
 chapter 6 frame with the tool painted over it by a script.
 
@@ -112,8 +112,19 @@ of that golem is in hand, as a layout of one. Over nothing, it puts the tool awa
 | A golem dismantled | Builds it again for its price, **with its program**. Today a wrecked golem's program is lost. |
 
 Undo refuses, says why and changes nothing when the cell is taken, the goods are short or the pack has no
-room. It won't take back a golem that has been reprogrammed since. The list isn't saved, and a load
-clears it. There's no redo.
+room. It passes over a golem that has been reprogrammed since, and undoes the thing before it. The list isn't
+saved, and a load clears it. There's no redo.
+
+**As built** (2026-12-16, `Core/Player/BuildHistory`):
+- **The result is said over the Artificer**, because what was undone can be off the screen: "Took back 4 Belts ·
+  +4 Scrap". Nothing floats over the tiles as well, where the two would overlap.
+- **A golem built at the station counts**, as a step of its own. A golem put back keeps its number.
+- **The playtest kit's building isn't noted**, so undo never takes back what F9 built.
+- **Q does nothing over a golem** until step 2, when there is a layout to hold. It also ignores what the workshop's
+  roof hides and what's under a HUD plate.
+- **The Demolish card names the undo key.** Nothing in the guide mentions either key yet. Step 2's line does.
+- **A settings file from before these keys** keeps every key the player chose. If Q or Z is taken, the new
+  action gets the first free letter.
 
 ## 5. Keeping layouts
 

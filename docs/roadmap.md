@@ -34,7 +34,7 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
   and the four landmarks of step 4 stand. Next, ask about its tram, dome, belfry and barge (§4). Not yet played by hand.
 - **Layouts** (`layouts-design.md`, approved 2026-12-16): copy a line that works and stamp it down
   again, with outlines for what the pack can't pay for yet, a pick key and undo. The user took every
-  recommendation (its §8). Its §7 has the build order.
+  recommendation (its §8). Step 1 of its §7, pick (Q) and undo (Z), is built. Step 2 is copying and stamping.
 - **Open questions for play**, from the design pass. Whether the city's plots
   (`city-dressing-design.md`, built 2026-12-15) are worth a voucher beside a cart's rungs, and which
   of their placeholder pieces to redraw. Whether chapters 1 and 3 still crank too long (the boiler's 10 Plate

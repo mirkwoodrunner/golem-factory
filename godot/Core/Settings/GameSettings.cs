@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace GolemFactory.Settings
 {
@@ -140,6 +141,7 @@ namespace GolemFactory.Settings
                         new List<string>(pair.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)));
                 }
             }
+            s.Keys.FreeKeysFor(KeyBindings.Actions().Where(a => !pairs.ContainsKey("key." + a)));
             s.Keys.Sanitize(_ => true); // reserved and doubled keys; the Godot layer also checks names
             return s;
         }
@@ -162,7 +164,12 @@ namespace GolemFactory.Settings
             ("golem_carry", new[] { "G" }),
             ("inventory", new[] { "I" }),
             ("build_rotate", new[] { "R" }),
+            ("build_pick", new[] { "Q" }),
+            ("build_undo", new[] { "Z" }),
         };
+
+        // What an action added after a player set their keys falls back to, if its own key is taken.
+        private static readonly string[] Spares = { "Q", "Z", "C", "V", "B", "F", "H", "T", "Y", "U", "N", "M" };
 
         /// <summary>
         /// Keys the game uses outside these actions (Godot <c>Key</c> names): Tab opens Management,
@@ -207,6 +214,24 @@ namespace GolemFactory.Settings
             if (keys.Count > 0 && _keys.ContainsKey(action))
             {
                 _keys[action] = keys;
+            }
+        }
+
+        /// <summary>
+        /// A settings file from before <paramref name="actions"/> existed may have given one of their
+        /// keys to another action. Each such action gets the first spare letter instead: left without
+        /// a key, it would send every binding the player chose back to the defaults
+        /// (<see cref="Sanitize"/>).
+        /// </summary>
+        public void FreeKeysFor(IEnumerable<string> actions)
+        {
+            foreach (string action in actions)
+            {
+                bool Taken(string key) => _keys.Any(other => other.Key != action && other.Value.Contains(key));
+                if (_keys[action].All(Taken) && Spares.FirstOrDefault(k => !Taken(k)) is string spare)
+                {
+                    _keys[action] = new List<string> { spare };
+                }
             }
         }
 

@@ -7,6 +7,7 @@ using GolemFactory.Compat;
 using GolemFactory.Economy;
 using GolemFactory.Events;
 using GolemFactory.Golems;
+using GolemFactory.Layouts;
 using GolemFactory.PunchCards;
 using GolemFactory.Steam;
 using GolemFactory.World;
@@ -100,12 +101,20 @@ namespace GolemFactory.Player
         // tile with "not a building", as it did before golems were removable.
         private IGolemDismantler _golemDismantler;
 
+        // Undo's way back for a golem the wrecking bar took. Late-wired with it.
+        private IGolemRebuilder _golemRebuilder;
+
         // Every golem standing in the world, for TryFindGolemAt. Unity scanned the scene with
         // FindObjectsByType; Core has no scene, so whoever owns the golems supplies them.
         private Func<IEnumerable<GolemEntity>> _golemRoster;
 
         private readonly List<PlaceableBuilding> _buildings = new List<PlaceableBuilding>();
         private Vector2Int _hoveredCell;
+
+        public BuildModeController() => History = new BuildHistory(this);
+
+        /// <summary>What the player built and demolished, and the way back (docs/layouts-design.md §4).</summary>
+        public BuildHistory History { get; }
 
         /// <summary>Raised for every popup Unity spawned; the scene floats the text over the cell.</summary>
         public event Action<BuildPopup> PopupRaised;
@@ -226,6 +235,8 @@ namespace GolemFactory.Player
         /// Late-wired by the scene, for the same reason <see cref="ConfigureStationWiring"/> is.
         /// </summary>
         public void ConfigureGolemDismantling(IGolemDismantler dismantler) => _golemDismantler = dismantler;
+
+        public void ConfigureGolemRebuilding(IGolemRebuilder rebuilder) => _golemRebuilder = rebuilder;
 
         /// <summary>The golems standing in the world -- what Unity found with FindObjectsByType.</summary>
         public void ConfigureGolemRoster(Func<IEnumerable<GolemEntity>> golems) => _golemRoster = golems;
@@ -389,6 +400,29 @@ namespace GolemFactory.Player
             return true;
         }
 
+        /// <summary>
+        /// The pick key (docs/layouts-design.md §4): takes the tool for the building on
+        /// <paramref name="cell"/>, facing the way it faces. Over bare ground it puts the tool down.
+        /// A golem, and a building that isn't in the menu, leave the hands as they are.
+        /// </summary>
+        public void Pick(Vector2Int cell)
+        {
+            if (OccupantAt(cell) is PlaceableBuilding building)
+            {
+                PlaceableBuilding prefab = FindPrefab(building.PrefabKey);
+                if (prefab != null)
+                {
+                    SetActivePrefab(prefab);
+                    PlacementFacing = building.Facing;
+                }
+                return;
+            }
+            if (!TryFindGolemAt(cell, out _))
+            {
+                CancelPlacement();
+            }
+        }
+
         // --- Pointer -----------------------------------------------------------------------------
 
         /// <summary>
@@ -415,6 +449,7 @@ namespace GolemFactory.Player
                 return;
             }
 
+            History.BeginGesture();
             PlaceOrRemove(cell);
             BeginDrag(cell);
         }
@@ -540,7 +575,7 @@ namespace GolemFactory.Player
 
         private void Popup(Vector2Int cell, string text, BuildPopupKind kind)
         {
-            if (!string.IsNullOrEmpty(text))
+            if (!string.IsNullOrEmpty(text) && !History.Undoing)
             {
                 PopupRaised?.Invoke(new BuildPopup(cell, text, kind));
             }
@@ -606,6 +641,7 @@ namespace GolemFactory.Player
 
         public void EndDrag()
         {
+            History.EndGesture();
             _dragActive = false;
             _dragDemolishing = false;
             _dragPlacedCells.Clear();
@@ -678,9 +714,9 @@ namespace GolemFactory.Player
         /// <para>
         /// <b>It does not take GOLEMS, and a click still does.</b> The full refund does not make
         /// a golem whole: a demolished building re-placed is identical, while a dismantled golem
-        /// hands back its chassis and cargo and loses <em>the program</em>. Sweeping up a
-        /// building is an undo away; sweeping up a golem is not, so a golem still costs one
-        /// deliberate click.
+        /// hands back its chassis and cargo and loses <em>the program</em>. Undo brings that back
+        /// (<see cref="BuildHistory"/>), but only while it's one of the last few things done, so a
+        /// golem still costs one deliberate click.
         /// </para>
         ///
         /// <para>
@@ -909,10 +945,13 @@ namespace GolemFactory.Player
                 DemolishBuilding(building, building.Cell, refund: false);
             }
 
+            // What the player did belongs to the world this one replaces.
+            History.Clear();
+
             return placed.Count;
         }
 
-        private PlaceableBuilding FindPrefab(string prefabKey)
+        internal PlaceableBuilding FindPrefab(string prefabKey)
         {
             if (string.IsNullOrEmpty(prefabKey) || _availablePrefabs == null)
             {
@@ -949,6 +988,8 @@ namespace GolemFactory.Player
                 return false;
             }
 
+            // Copied now: once it's gone there is no program to read.
+            GolemCopy copy = GolemCopy.Of(golem);
             if (!_golemDismantler.TryDismantleGolem(golem, out IReadOnlyList<RecipeIngredient> refunded, out string refusalReason))
             {
                 LastStatusMessage = refusalReason;
@@ -956,6 +997,7 @@ namespace GolemFactory.Player
                 return true;
             }
 
+            History.GolemDismantled(golem, copy);
             LastStatusMessage = "";
             // A golem that cost nothing and carried nothing still has to say something happened,
             // or the click reads as the tool failing. "dismantled" is that floor.
@@ -1062,6 +1104,10 @@ namespace GolemFactory.Player
             _buildings.Remove(building);
             building.MarkRemoved();
             BuildingRemoved?.Invoke(building);
+            if (refund)
+            {
+                History.Demolished(building);
+            }
 
             // Same sweep as after a placement, and it matters MORE here: a tee whose third arm
             // has just been lifted has to stop drawing an arm into an empty cell.
@@ -1167,6 +1213,65 @@ namespace GolemFactory.Player
             return refund;
         }
 
+        /// <summary>A price with each good named once, in first-named order.</summary>
+        internal static List<RecipeIngredient> Totals(IEnumerable<RecipeIngredient> bundle)
+        {
+            var totals = new List<RecipeIngredient>();
+            foreach (RecipeIngredient c in bundle)
+            {
+                Add(totals, c.itemType, c.quantity);
+            }
+            return totals;
+        }
+
+        // --- Undo's doors (BuildHistory): the demolition, charge and registration a click makes ---
+
+        internal PlayerWallet Wallet => _wallet;
+
+        internal object OccupantAt(Vector2Int cell) =>
+            _gridMap != null && _gridMap.TryGetOccupant(cell, out object occupant) ? occupant : null;
+
+        internal void TakeBack(PlaceableBuilding building) => DemolishBuilding(building, building.Cell, refund: true);
+
+        // Null when the golem is gone and paid back, else why it stays.
+        internal string TakeBack(GolemEntity golem, List<RecipeIngredient> refunded)
+        {
+            if (_golemDismantler == null)
+            {
+                return BuildHistory.Nothing;
+            }
+            if (!_golemDismantler.TryDismantleGolem(golem, out IReadOnlyList<RecipeIngredient> paid, out string refusal))
+            {
+                return refusal;
+            }
+            refunded.AddRange(paid);
+            return null;
+        }
+
+        // Charges the building's price and stands it where it stood. BuildHistory has asked first.
+        internal PlaceableBuilding PutBack(BuildingCopy copy)
+        {
+            IReadOnlyList<RecipeIngredient> cost = FindPrefab(copy.PrefabKey)?.Cost;
+            if ((_wallet != null && !_wallet.TryCharge(cost))
+                || !TryRebuildSavedBuilding(copy.PrefabKey, copy.Cell, copy.Facing, out PlaceableBuilding building))
+            {
+                throw new InvalidOperationException("undo was told " + copy.PrefabKey + " could be built");
+            }
+            copy.Label(building);
+            return building;
+        }
+
+        // Null when the golem stands again, else why not.
+        internal string PutBack(GolemCopy copy, out GolemEntity golem)
+        {
+            golem = null;
+            if (_golemRebuilder == null)
+            {
+                return BuildHistory.Nothing;
+            }
+            return _golemRebuilder.TryRebuildGolem(copy, out golem, out string refusal) ? null : refusal;
+        }
+
         private static void Add(List<RecipeIngredient> bundle, string itemType, int quantity)
         {
             if (quantity <= 0)
@@ -1224,6 +1329,7 @@ namespace GolemFactory.Player
             _buildings.Add(instance);
             RegisterPlacedEndpoints(instance, cell, PlacementFacing);
             BuildingPlaced?.Invoke(instance);
+            History.Placed(instance);
             if (_stockpile != null && _buildingPrefab.Cost != null && _buildingPrefab.Cost.Count > 0)
             {
                 Popup(cell, "-" + UI.ConstructionCostPolicy.FormatCost(_buildingPrefab.Cost), BuildPopupKind.Spent);

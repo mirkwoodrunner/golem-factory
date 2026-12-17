@@ -30,7 +30,7 @@ namespace GolemFactory.Buildings
     //   * Destroy(golem.gameObject) -> golem.Remove(), then GolemDismantled for the host.
     //   * SimulationClockRunner / WorkbenchController / the Holders -> the plain objects they
     //     owned, and IWorkbenchTarget.
-    public sealed class GolemConstructionStation : IGolemDismantler, IBuildingPart
+    public sealed class GolemConstructionStation : IGolemDismantler, IGolemRebuilder, IBuildingPart
     {
         private ChassisDefinition[] chassisRoster = new ChassisDefinition[0];
         private Func<GolemEntity> golemSource;
@@ -401,6 +401,39 @@ namespace GolemFactory.Buildings
             }
 
             workbench?.RetargetGolem(golem);
+            GolemSpawned?.Invoke(golem);
+            GolemBuilt?.Invoke(golem);
+            return true;
+        }
+
+        /// <summary>Raised once the player has built a golem here, after <see cref="GolemSpawned"/>; never for a load.</summary>
+        public event Action<GolemEntity> GolemBuilt;
+
+        /// <inheritdoc/>
+        public bool TryRebuildGolem(Layouts.GolemCopy copy, out GolemEntity golem, out string refusalReason)
+        {
+            golem = null;
+            refusalReason = "";
+            if (copy?.Chassis == null || golemSource == null || bufferRegistry == null)
+            {
+                refusalReason = "Nothing to build that golem from";
+                return false;
+            }
+            // The build's own order: what can refuse is asked before the charge.
+            if (assemblyBay != null && !assemblyBay.HasFreeSlot)
+            {
+                refusalReason = $"The workshop holds {assemblyBay.MaxGolemSlots} golems, the most it can";
+                return false;
+            }
+            if (!Wallet.TryCharge(copy.Chassis.cost))
+            {
+                refusalReason = "Can't put the golem back. " + ConstructionCostPolicy.FormatShortfall(Wallet, copy.Chassis.cost);
+                return false;
+            }
+
+            golem = SpawnGolem(copy.Chassis, copy.GolemId, copy.Cell, copy.Facing);
+            assemblyBay?.TryAssignGolem(golem);
+            GolemProgramWriter.TryWrite(golem.Program, copy.Chassis, copy.LogicCore, copy.Cards, copy.ItemTypes, copy.Quantities);
             GolemSpawned?.Invoke(golem);
             return true;
         }

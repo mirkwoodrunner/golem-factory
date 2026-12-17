@@ -382,6 +382,13 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   `pad-workbench-open`, `-lever`, `-dial`, `-haul`, `-scroll`, `pad-crate`, `pad-crate-picker`,
   `pad-pack`, `pad-management-settings`, `pad-supply`, `pad-contract`, `pad-title-load`. Clears
   the scenario saves at the end.
+- `layouts` (Sandbox): pick and undo (`layouts-design.md` §4), with real keys, the mouse and the pad. Q over a
+  dragged run takes the belt, facing its way, and over bare ground puts it down. One Z takes the run of
+  four back, and says so with its Scrap. The Demolish card names the key and shows whole. A labelled crate taken
+  with the wrecking bar comes back labelled on Ctrl+Z, at its price. A Presser moving Gears, taken with the bar, comes
+  back on Z with its name and program, is drawn, and moves Gears again. Z under the Pack screen does
+  nothing. With nothing left, undo rebound to B says so. Left on the d-pad takes the Depot the
+  cursor is on, then takes back the one just built. Captures `layouts-*`.
 - `tick-visuals` (Sandbox): the shaders and the layer that runs them on the factory's clock
   (`Scripts/Visuals/`, root `CLAUDE.md` "Engine rules"), with real keys and clicks. Every
   `.gdshader` loads, none reads `TIME`, and the three global parameters are declared. 3 picks up

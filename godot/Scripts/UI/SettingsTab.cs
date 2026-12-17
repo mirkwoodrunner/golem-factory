@@ -93,7 +93,15 @@ namespace GolemFactory.Nodes
             ReducedMotion = Check(column, "ReducedMotion", "Reduced motion", Settings.ReducedMotion, on => { Settings.ReducedMotion = on; Commit(); });
             ColorBlindMarks = Check(column, "ColorBlindMarks", "Colour-blind marks", Settings.ColorBlindMarks, on => { Settings.ColorBlindMarks = on; Commit(); });
 
-            keys.AddChild(Ugui.Text("KeysHeading", "Keys", 18, ManagementScreen.HeaderInk, bold: true));
+            // The reset sits beside the heading, not under the list: each key added would push it
+            // further out of the column's sight. The rows are closer together for the same reason.
+            keys.AddThemeConstantOverride("separation", 4);
+            var heading = new HBoxContainer { Name = "KeysHeadingRow" };
+            heading.AddThemeConstantOverride("separation", 12);
+            keys.AddChild(heading);
+            Label title = Ugui.Text("KeysHeading", "Keys", 18, ManagementScreen.HeaderInk, bold: true);
+            title.CustomMinimumSize = new Vector2(120f, 24f);
+            heading.AddChild(title);
             foreach (string action in KeyBindings.Actions())
             {
                 KeyRow(keys, action);
@@ -103,7 +111,7 @@ namespace GolemFactory.Nodes
             KeyStatus.CustomMinimumSize = new Vector2(0f, 40f);
             KeyStatus.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             keys.AddChild(KeyStatus);
-            ResetKeys = new Button { Name = "ResetKeys", Text = "Reset keys", FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
+            ResetKeys = new Button { Name = "ResetKeys", Text = "Reset keys", FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(180f, 26f) };
             ResetKeys.Pressed += () =>
             {
                 _capture.Cancel();
@@ -112,7 +120,7 @@ namespace GolemFactory.Nodes
                 ShowAllKeys();
                 KeyStatus.Text = "Keys reset to the defaults.";
             };
-            keys.AddChild(ResetKeys);
+            heading.AddChild(ResetKeys);
             ShowAllKeys();
             return root;
         }
@@ -222,6 +230,8 @@ namespace GolemFactory.Nodes
             "golem_carry" => "Carry",
             "inventory" => "Pack",
             "build_rotate" => "Turn",
+            "build_pick" => "Pick building",
+            "build_undo" => "Undo",
             _ => action,
         };
 

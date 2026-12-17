@@ -14,7 +14,8 @@ namespace GolemFactory.Nodes
     /// <para>
     /// Press = <c>Click</c> (place or demolish, and start a drag), move = <c>Hover</c> (which
     /// extends a live drag), release = <c>Release</c>. R turns the placement (<c>RotateKey</c>).
-    /// Right-click or Escape puts the tool down (<c>CancelPlacement</c>). Clicks a UI control
+    /// Right-click or Escape puts the tool down (<c>CancelPlacement</c>). Q takes the tool for the
+    /// building under the pointer, and Z undoes (docs/layouts-design.md §4). Clicks a UI control
     /// consumed never arrive here -- this listens on <c>_UnhandledInput</c> -- which is what
     /// Unity's <c>pointerOverUi</c> argument guarded against: selecting a row in the build menu
     /// must not also build on the tile under the menu.
@@ -35,6 +36,8 @@ namespace GolemFactory.Nodes
     {
         public static readonly StringName RotateAction = "build_rotate";
         public static readonly StringName CancelAction = "build_cancel";
+        public static readonly StringName PickAction = "build_pick";
+        public static readonly StringName UndoAction = "build_undo";
 
         private WorldNode _world;
         private Sprite2D _ghost;
@@ -73,6 +76,8 @@ namespace GolemFactory.Nodes
             _world = WorldNode.Find(this);
             Bind(RotateAction, Key.R);
             Bind(CancelAction, Key.Escape);
+            Bind(PickAction, Key.Q);
+            Bind(UndoAction, Key.Z);
             _player = FindPlayer(GetTree().Root);
 
             // Floor level: beneath every standing thing, above the floor tiles.
@@ -129,6 +134,21 @@ namespace GolemFactory.Nodes
                 {
                     GetViewport().SetInputAsHandled();
                 }
+                return;
+            }
+
+            if ((e.IsActionPressed(PickAction) || e.IsActionPressed(UndoAction)) && !ModalScreens.AnyOpen(GetTree()))
+            {
+                // The pad has one button left for both: undo with a tool in hand, pick with none.
+                if (e is InputEventKey ? e.IsActionPressed(UndoAction) : Build.IsBuildToolActive)
+                {
+                    _world.Sandbox.Undo();
+                }
+                else if (UsingPad || GetViewport().GuiGetHoveredControl() == null) // what's under a plate isn't pointed at
+                {
+                    _world.Sandbox.Pick(PointerCell);
+                }
+                GetViewport().SetInputAsHandled();
                 return;
             }
 

@@ -48,6 +48,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `gamepad` | every verb by pad, joypad events only | `steam-deck-design.md` D4 |
 | `guide-ahead` | the guide's program step over the Workbench ahead of the guide | `guide-chapters-design.md` §9 |
 | `gamepad-ui` | the screens by pad, joypad events only | `steam-deck-design.md` D6 |
+| `layouts` | the pick key and undo, by key, mouse and pad | `layouts-design.md` §4 |
 | `tick-visuals` | the shaders on the factory's clock and the tile batches |  |
 
 - `perf` also takes `--perf-golems=N` (a load of N golems in the endgame's proportions) and

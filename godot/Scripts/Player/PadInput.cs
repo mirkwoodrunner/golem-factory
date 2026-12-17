@@ -56,6 +56,8 @@ namespace GolemFactory.Nodes
             [PlayerNode.Inventory] = new InputEvent[] { Button(JoyButton.Y) },
             [BuildCursorNode.CancelAction] = new InputEvent[] { Button(JoyButton.B) },
             [BuildCursorNode.RotateAction] = new InputEvent[] { Button(JoyButton.RightShoulder) },
+            [BuildCursorNode.PickAction] = new InputEvent[] { Button(JoyButton.DpadLeft) }, // one button:
+            [BuildCursorNode.UndoAction] = new InputEvent[] { Button(JoyButton.DpadLeft) }, // the cursor says which
             [CameraRigNode.ZoomIn] = new InputEvent[] { Button(JoyButton.DpadUp) },
             [CameraRigNode.ZoomOut] = new InputEvent[] { Button(JoyButton.DpadDown) },
             [ManagementScreen.ToggleAction] = new InputEvent[] { Button(JoyButton.Start) },

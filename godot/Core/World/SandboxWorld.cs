@@ -1288,6 +1288,7 @@ namespace GolemFactory.World
             Build.ConfigureClockTower(ClockTower.Site);
             Build.ConfigureStationWiring(this);
             Build.ConfigureGolemRoster(() => _golems);
+            Build.History.Suspended = () => Restoring || Tutorial?.KitRunning == true;
             Build.BuildingPlaced += OnBuildingPlaced;
             Build.BuildingRemoved += OnBuildingRemoved;
         }
@@ -1311,6 +1312,7 @@ namespace GolemFactory.World
             _stations.Add(station);
             station.GolemSpawned += OnGolemSpawned;
             station.GolemDismantled += OnGolemDismantled;
+            station.GolemBuilt += Build.History.GolemBuilt;
             ConfigureStation(station);
 
             // The first station that can build anything is the template a placed one copies,
@@ -1319,6 +1321,7 @@ namespace GolemFactory.World
             {
                 _stationTemplate = station;
                 Build.ConfigureGolemDismantling(station);
+                Build.ConfigureGolemRebuilding(station);
             }
         }
 
@@ -1403,6 +1406,27 @@ namespace GolemFactory.World
             if (foundry != null)
             {
                 Clock.Unregister(foundry);
+            }
+        }
+
+        /// <summary>
+        /// The undo key (docs/layouts-design.md §4): takes back the last thing built, or puts back
+        /// the last thing demolished, and tells the player which. It may be off the screen, so it's
+        /// said where they stand.
+        /// </summary>
+        public BuildHistory.Result Undo()
+        {
+            BuildHistory.Result result = Build.History.Undo();
+            Interactor.Announce(result.Text, refused: !result.Done);
+            return result;
+        }
+
+        /// <summary>The pick key: what's on <paramref name="cell"/>, unless the workshop's roof hides it (city-backdrop-design §2a).</summary>
+        public void Pick(Vector2Int cell)
+        {
+            if (WorkshopView == null || !WorkshopView.Hides(cell))
+            {
+                Build.Pick(cell);
             }
         }
 

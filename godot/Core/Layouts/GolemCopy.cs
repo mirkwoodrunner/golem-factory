@@ -1,0 +1,57 @@
+using System.Collections.Generic;
+using System.Linq;
+using GolemFactory.Compat;
+using GolemFactory.Golems;
+using GolemFactory.PunchCards;
+using GolemFactory.World;
+
+namespace GolemFactory.Layouts
+{
+    /// <summary>
+    /// What it takes to build a golem again as it stood: its chassis, its whole program, its tile
+    /// and its facing (docs/layouts-design.md §0.5). Not what it held: a dismantle hands that to
+    /// the pack. <c>GolemConstructionStation.TryRebuildGolem</c> builds from it.
+    /// </summary>
+    public sealed class GolemCopy
+    {
+        /// <summary>The golem's name, kept so "Scavenger #4" comes back as #4.</summary>
+        public string GolemId { get; private set; }
+        public ChassisDefinition Chassis { get; private set; }
+        public LogicCoreDefinition LogicCore { get; private set; }
+        public IReadOnlyList<AppendageActionDefinition> Cards { get; private set; }
+        public IReadOnlyList<string> ItemTypes { get; private set; }
+        public IReadOnlyList<int> Quantities { get; private set; }
+        public Vector2Int Cell { get; private set; }
+        public Facing Facing { get; private set; }
+
+        /// <summary>A copy of <paramref name="golem"/>, or null for one the player didn't build.</summary>
+        public static GolemCopy Of(GolemEntity golem)
+        {
+            GolemProgram program = golem?.Program;
+            if (program?.chassis == null || !golem.IsRuntimeSpawned)
+            {
+                return null;
+            }
+            int[] slots = Enumerable.Range(0, program.appendages.Count).ToArray();
+            return new GolemCopy
+            {
+                GolemId = golem.GolemId,
+                Chassis = program.chassis,
+                LogicCore = program.logicCore,
+                Cards = program.appendages.ToArray(),
+                ItemTypes = slots.Select(program.GetItemTypeAt).ToArray(),
+                Quantities = slots.Select(program.GetQuantityAt).ToArray(),
+                Cell = golem.Cell,
+                Facing = golem.Facing,
+            };
+        }
+
+        /// <summary>Whether <paramref name="golem"/> still runs exactly this program.</summary>
+        public bool SameProgram(GolemEntity golem)
+        {
+            GolemCopy now = Of(golem);
+            return now != null && now.Chassis == Chassis && now.LogicCore == LogicCore && now.Cards.SequenceEqual(Cards)
+                && now.ItemTypes.SequenceEqual(ItemTypes) && now.Quantities.SequenceEqual(Quantities);
+        }
+    }
+}

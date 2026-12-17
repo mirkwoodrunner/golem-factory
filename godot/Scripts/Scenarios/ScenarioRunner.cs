@@ -101,6 +101,7 @@ namespace GolemFactory.Nodes.Scenarios
                 ["gamepad-ui"] = () => new GamepadUiScenario(),
                 ["tick-visuals"] = () => new TickVisualsScenario(),
                 ["hud"] = () => new HudScenario(),
+                ["layouts"] = () => new LayoutsScenario(),
             };
 
         [Export] public NodePath StationPath { get; set; }

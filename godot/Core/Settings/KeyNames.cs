@@ -20,6 +20,8 @@ namespace GolemFactory.Settings
         public const string CarryAction = "golem_carry";
         public const string InventoryAction = "inventory";
         public const string RotateAction = "build_rotate";
+        public const string PickAction = "build_pick";
+        public const string UndoAction = "build_undo";
 
         public const string InteractToken = "[[interact]]";
         public const string CarryToken = "[[carry]]";
@@ -66,6 +68,9 @@ namespace GolemFactory.Settings
         /// <summary>The left stick pressed in: the guide's, as F1 is the keyboard's.</summary>
         public const string PadL3 = "L3";
 
+        /// <summary>Undo with a tool in hand; picking up what's there with none.</summary>
+        public const string PadLeft = "Left on the d-pad";
+
         private static bool _pad;
 
         /// <summary>
@@ -90,6 +95,9 @@ namespace GolemFactory.Settings
         public static string Carry => Pad ? PadX : First(CarryAction, "G");
         public static string Inventory => Pad ? PadY : First(InventoryAction, "I");
         public static string Rotate => Pad ? PadR1 : First(RotateAction, "R");
+
+        public static string Pick => Pad ? PadLeft : First(PickAction, "Q");
+        public static string Undo => Pad ? PadLeft : First(UndoAction, "Z");
 
         /// <summary>The menu's key: Tab, which is reserved, or the pad's Menu button.</summary>
         public static string Menu => Pad ? PadMenu : "Tab";
