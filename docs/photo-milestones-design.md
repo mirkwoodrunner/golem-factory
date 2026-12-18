@@ -1,6 +1,6 @@
 # Photo mode and milestones
 
-**Status: designed 2026-12-17. The user accepted all five recommendations in §7 the same day. Step 1, photo mode, is built (§8).** The mockups, kept locally, are `mock-1-wall.png`, `mock-2-photo-mode.png` and
+**Status: designed 2026-12-17. The user accepted all five recommendations in §7 the same day. Step 1, photo mode, is built (§8), and step 2, the milestones and their pictures (§9).** The mockups, kept locally, are `mock-1-wall.png`, `mock-2-photo-mode.png` and
 `mock-3-picture.png` in `public/images/photo/`. They're real frames with the new parts painted on by a script.
 
 ## The problem
@@ -140,3 +140,29 @@ Each one is shown to the user before it's committed.
   in `user://scenario-photos`. Then come the flash (none with Reduced motion), the shutter (`ui.shutter`, synthesized by
   `Tools/Audio/synth_ui.py`) and the note "Taken · photo 7 · in Pictures/Golem Factory".
 - **Checked by** `PhotoModeTests` (15) and the `photo` scenario (`docs/scenarios.md`).
+
+## 9. Step 2 as built
+
+- **Core:** `Album/Milestones` has the 12 milestones of decision 2: which the world's facts pass, their titles, their places and the
+  picture's frame for each. `Album/MilestoneAlbum` keeps what has passed, in order, and the pictures still to take. The world reads the facts
+  twice a second (`SandboxWorld.ReadMilestoneFacts`): the golems on the floor, the goods made, the tower's stages, the contracts done, the
+  Docks' gate and the golems' records. Nothing else reads the album. A milestone gives nothing and opens nothing. It puts a note in the
+  Overview's alerts, "A milestone: 100 golems at work".
+- **Ids are saved:** `first-golem`, `golems-10`, `golems-100`, `goods-1000`, `goods-100000`, `tower-stage-1` to `-3`, `tower-finished`,
+  `first-contract`, `docks-open` and `golem-1000`. Never rename one.
+- **The captions:** the title ("The tower's Movement is built"), and "Day 41 · 8:12 PM · 112 golems at work" from when it passed. A golem's
+  record counts what it made and what it moved, so its title is "Bessie #5: 1,000 goods on its record", not "has made".
+- **An older save** has no album. It's given a game id at its load, and its album's first check marks what's already true as passed
+  before the album began, with no picture and no note. A new game at a later chapter starts the same way, so the kit's golems don't count.
+- **The pictures** (`MilestonePicturesNode`): a view of its own shares the world's canvas, as a save's picture does, framed on the place:
+  the whole workshop floor, the tower with room above it for its last stage, the City Office, or the Docks with the water past the quay.
+  It draws for two frames, and the PNG, the screen's size, is written off the main thread to `album/<game id>/milestone-<id>.png` beside
+  the saves (`user://scenario-saves` under a scenario). A headless run takes none.
+- **A picture waits until its place looks as it does from there** (`SandboxWorld.NextPicture`). The floor's waits for the roof to come
+  off, because from the street the workshop has its roof on. The square's and the Docks' wait for the city not to be dimmed, which it is
+  from inside. None is taken while photo mode turns the hour, during a tower's event, or while the finale plays, except the finished
+  tower's, which is taken once the finale's lanterns are burning. The time in the caption is still when it passed. A picture not taken
+  before a save is taken after its load.
+- **A game's folder goes with its last save:** deleting a slot removes the folder of every game no save names, but the one being played
+  (`AlbumFolders.Sweep`). If any save can't be read, nothing is removed.
+- **Checked by** `MilestoneTests` (16) and the `photo` scenario's milestone steps.

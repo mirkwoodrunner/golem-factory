@@ -1,9 +1,11 @@
 using System;
 using System.IO;
+using System.Linq;
 using Godot;
 using GolemFactory.Album;
 using GolemFactory.Golems;
 using GolemFactory.Player;
+using GolemFactory.ClockTower;
 using GolemFactory.World;
 
 namespace GolemFactory.Nodes.Scenarios
@@ -188,6 +190,152 @@ namespace GolemFactory.Nodes.Scenarios
             Do("let go", () => { Pad(JoyButton.B, false); return null; });
             Until("B leaves, and the badges' choice goes with it", 1, () => !Photo.IsOpen && !World.BadgesHidden ? null : "still open");
             Do("the rack never heard L1", () => World.Build.IsBuildToolActive ? "a tool was taken" : null);
+
+            PlanMilestones();
+        }
+
+        // --- Milestones (§2, §4) ------------------------------------------------------------------
+
+        private MilestonePicturesNode Pictures => MilestonePicturesNode.Find(Tree.Root);
+        private int _taken;
+        private string _game;
+
+        private void PlanMilestones()
+        {
+            Do("the street's golems were standing before the album began", () =>
+                !World.Album.Started ? "the album hasn't begun"
+                : !World.Album.Has(Milestones.FirstGolem) || World.Album.Before.Count == 0 ? $"before: {string.Join(", ", World.Album.Before)}"
+                : World.Album.Passed.Count > 0 ? $"passed: {World.Album.Passed[0].Title}"
+                : null);
+
+            Do("out on the street", () =>
+            {
+                Stand(0f, -FloorLayout.HalfExtent - 4f);
+                _taken = Pictures.Taken;
+                return null;
+            });
+            Until("the roof on", 2, () => World.WorkshopView.Roof >= 1f ? null : $"roof {World.WorkshopView.Roof}");
+            Do("S's record reaches 1,000 goods", () => { S.Record.NoteMoved(Milestones.RecordGoods); return null; });
+            Until("the milestone, and its note in the Overview", 2, () =>
+            {
+                Milestone m = World.Album.Passed.Count == 1 ? World.Album.Passed[0] : null;
+                return m == null ? "not passed"
+                    : m.Id != Milestones.RecordGolem || !m.Title.EndsWith(": 1,000 goods on its record") ? $"'{m.Title}'"
+                    : UI.PlayerText.RawIdIn(m.Title) != null ? "an id in the caption"
+                    : !m.Detail.StartsWith("Day ") || !m.Detail.EndsWith(" golems at work") ? $"detail '{m.Detail}'"
+                    : !World.Alerts.Log.Entries.Any(e => e.IsNote && e.Text == Milestones.Note(m.Title)) ? "no note"
+                    : World.Screens.AnyOpen || World.Camera.Focus != CameraFocus.Player ? "it interrupted"
+                    : null;
+            });
+            Wait(1.0);
+            Do("its picture waits: from the street the floor is under the roof", () =>
+                World.NextPicture != null ? "ready under the roof" : Pictures.Taken != _taken ? "taken under the roof" : null);
+
+            Do("walk in", () => { Press(Key.W, true); return null; });
+            Until("in, the roof off", 8, () => World.WorkshopView.Indoors && World.WorkshopView.Roof <= 0f ? null : $"at {World.Interactor.Position}");
+            Do("stop", () => { Press(Key.W, false); return null; });
+            Until(Headless ? "its place can be seen" : "its picture, of the floor", 4, () =>
+                Headless ? (World.CanPicture(World.Album.Passed[0]) ? null : "not ready")
+                : World.Album.Passed[0].Picture == Milestones.FileName(Milestones.RecordGolem) && !Pictures.Busy ? null
+                : $"picture '{World.Album.Passed[0].Picture}', {Pictures.Taken - _taken} taken");
+            Do("the floor's picture: beside the saves, the screen's size, the floor in it", () => Headless ? null : Milestone("milestone-floor", MilestonePlace.Floor));
+
+            Do("the tower's first stage nearly built; the player by the square", () =>
+            {
+                Stand(0f, TownSquare.Bottom + 2);
+                World.TechTree.Ledger.RecordChassis(SandboxWorld.ZeppelinChassis); // the tower opens with the Zeppelin
+                ClockTowerSite site = World.ClockTower.Site;
+                site.RestoreProgress(0, site.ActiveStage.RequiredProgressUnits() - 1, false);
+                if (!World.Endpoints.TryGetEndpoint(TownSquare.TowerCentre, out IItemEndpoint endpoint))
+                {
+                    return "no endpoint on the tower";
+                }
+                foreach (StageDemand demand in site.ActiveStage.demands)
+                {
+                    for (int i = 0; i < demand.ratePerMinute; i++)
+                    {
+                        if (!endpoint.TryGive(new Belts.ItemStack { ItemType = demand.itemType }))
+                        {
+                            return "the tower refused " + demand.itemType;
+                        }
+                    }
+                }
+                _taken = Pictures.Taken;
+                return null;
+            });
+            Until("the stage passes; its picture waits out the tower's event", 4, () =>
+                !World.Album.Has(Milestones.TowerStagePrefix + "1") ? $"stage {World.ClockTower.Site.StageIndex}"
+                : World.Camera.TowerPhase == TowerEventPhase.None ? "no event"
+                : World.NextPicture != null || Pictures.Taken != _taken ? "taken in the event" : null);
+            Until("the event over, and no picture ready on any frame of it", 12, () =>
+                World.Camera.TowerPhase == TowerEventPhase.None ? null
+                : World.NextPicture != null || Pictures.Taken != _taken ? throw new InvalidOperationException($"a picture ready in the event's {World.Camera.TowerPhase}")
+                : $"{World.Camera.TowerPhase}");
+            Until(Headless ? "its place can be seen" : "the tower's picture", 4, () =>
+            {
+                Milestone stage = World.Album.Passed.First(m => m.Id == Milestones.TowerStagePrefix + "1");
+                return stage.Title != "The tower's Foundation is built" ? $"'{stage.Title}'"
+                    : Headless ? (World.CanPicture(stage) ? null : "not ready")
+                    : stage.Picture != null && !Pictures.Busy ? null : "not taken";
+            });
+            Do("the tower's picture", () => Headless ? null : Milestone("milestone-tower", MilestonePlace.Tower));
+            Until(Headless ? "the Docks' place can be seen" : "the Docks, opened with the Zeppelin: their picture", 4, () =>
+            {
+                Milestone docks = World.Album.Passed.FirstOrDefault(m => m.Id == Milestones.DocksOpen);
+                return docks == null ? "the Docks didn't pass"
+                    : Headless ? (World.CanPicture(docks) ? null : "not ready")
+                    : docks.Picture != null && !Pictures.Busy ? null : "not taken";
+            });
+            Do("the Docks' picture", () => Headless ? null : Milestone("milestone-docks", MilestonePlace.Docks));
+
+            Do("saved and loaded", () =>
+            {
+                _game = World.Album.GameId;
+                string path = Menus.SaveSlots.PathIn(World.SaveFolder, Menus.SaveSlots.ManualKey(5));
+                World.SaveTo(path);
+                World.LoadFrom(path);
+                return World.Album.GameId != _game ? "a new game's album"
+                    : World.Album.Passed.Count < 2 ? $"{World.Album.Passed.Count} milestones"
+                    : !Headless && World.Album.Passed.Take(2).Any(m => m.Picture == null) ? "a picture forgotten"
+                    : null;
+            });
+        }
+
+        /// <summary>A milestone's picture: in its game's folder beside the scenario's saves, the screen's shape, not one colour.</summary>
+        private string Milestone(string name, MilestonePlace place)
+        {
+            string path = Pictures.LastPicture;
+            string folder = AlbumFolders.For(World.SaveFolder, World.Album.GameId);
+            if (path == null || !File.Exists(path) || Path.GetFullPath(Path.GetDirectoryName(path)) != Path.GetFullPath(folder) || !World.SaveFolder.Contains("scenario-saves"))
+            {
+                return $"not in the game's folder beside the scenario's saves: {path}";
+            }
+            Image image = Image.LoadFromFile(path);
+            Vector2 size = Viewport.GetVisibleRect().Size;
+            if (Math.Abs(image.GetWidth() / (float)image.GetHeight() - size.X / size.Y) > 0.01f || image.GetHeight() < 400)
+            {
+                return $"the picture is {image.GetSize()}, the screen {size}";
+            }
+            Color first = image.GetPixel(image.GetWidth() / 4, image.GetHeight() / 4);
+            int differ = 0;
+            for (int y = 0; y < image.GetHeight(); y += 37)
+            {
+                for (int x = 0; x < image.GetWidth(); x += 41)
+                {
+                    Color c = image.GetPixel(x, y);
+                    differ += Math.Abs(c.R - first.R) + Math.Abs(c.G - first.G) + Math.Abs(c.B - first.B) > 0.1f ? 1 : 0;
+                }
+            }
+            if (differ < 100)
+            {
+                return $"the picture is nearly one colour ({differ} samples differ)";
+            }
+            if (!string.IsNullOrEmpty(ScenarioCapture.Directory))
+            {
+                File.Copy(path, Path.Combine(ScenarioCapture.Directory, name + ".png"), true);
+            }
+            Log.Add($"{place}'s picture {image.GetSize()}");
+            return null;
         }
 
         private string Picture()

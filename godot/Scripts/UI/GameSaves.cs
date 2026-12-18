@@ -122,6 +122,15 @@ namespace GolemFactory.Nodes
         public string DeleteSlot(string key)
         {
             SaveSlots.Delete(Sandbox.SaveFolder, key);
+            try
+            {
+                // A game's milestone pictures go with its last save (docs/photo-milestones-design.md §0.5).
+                Album.AlbumFolders.Sweep(Sandbox.SaveFolder, Sandbox.Album.GameId);
+            }
+            catch (Exception e)
+            {
+                GD.PushWarning($"The album's folders weren't tidied: {e.Message}");
+            }
             return $"{SaveSlots.Title(key)} is empty.";
         }
 

@@ -269,10 +269,23 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 return LabelOf(Management.Slots.Button("slot-1", SlotAction.Delete)) == "Delete now" ? null : "no Delete now";
             });
-            Do("click Delete now", () => { Click(Management.Slots.Button("slot-1", SlotAction.Delete)); return null; });
+            Do("click Delete now; a game no save names has pictures, and so does this one", () =>
+            {
+                foreach (string game in new[] { "a-game-no-save-names", Sandbox.Album.GameId })
+                {
+                    Directory.CreateDirectory(Album.AlbumFolders.For(Folder, game));
+                    File.WriteAllText(Path.Combine(Album.AlbumFolders.For(Folder, game), "milestone-first-golem.png"), "a picture");
+                }
+                Click(Management.Slots.Button("slot-1", SlotAction.Delete));
+                return null;
+            });
             Do("Slot 1 is empty", () =>
                 !File.Exists(PathOf("slot-1")) && RowText(Management.Slots, "slot-1", "Where") == SaveSlotBoard.EmptyText && Management.SaveStatus == "Slot 1 is empty."
                     ? null : $"file there {File.Exists(PathOf("slot-1"))}, status '{Management.SaveStatus}'");
+            Do("the other game's pictures went with its last save; this game's stayed", () =>
+                Directory.Exists(Album.AlbumFolders.For(Folder, "a-game-no-save-names")) ? "the other game's folder is still there"
+                : !Directory.Exists(Album.AlbumFolders.For(Folder, Sandbox.Album.GameId)) ? "this game's folder went"
+                : null);
 
             Do("Save on Slot 2, then close", () => { Click(Management.Slots.Button("slot-2", SlotAction.Save)); return null; });
             Do("Escape", () =>

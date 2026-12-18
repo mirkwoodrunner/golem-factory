@@ -42,6 +42,14 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   camera on the player, and the factory ran all the while. Management's Photo button opens it and P closes it. By pad: Y brings the badges,
   L1 held turns the hour back, Up on the d-pad zooms in, A takes a picture and B leaves, and no build tool was taken up behind it.
   Windowed, it captures `photo-mode`, `photo-close`, `photo-night` and the picture as `photo-picture`.
+  Then the milestones (§2): the street's golems were standing before the album began, so the first golem's milestone is marked as before
+  it. Out on the street, S's record reaches 1,000 goods: the milestone passes with its caption, no id in it, and a note in the Overview,
+  and nothing interrupts. Its picture waits a second under the roof; W held walks the player in, and windowed, the picture of the floor
+  is written to the game's album folder beside the scenario's saves (headless: its place is ready). By the square, the Zeppelin recorded
+  and the tower's first stage delivered: the stage passes, and the Docks open with the Zeppelin. Neither picture is taken during the
+  tower's event; after it, the tower's and the Docks' are (headless: their places are ready). A save and a load keep the album's game
+  and its pictures. Windowed, it captures `milestone-floor`, `milestone-tower` and `milestone-docks`, each the screen's shape and not one
+  colour.
 - `golem-motion` (Sandbox): every chassis at its signature verb on steam, side by side on the
   street and zoomed in, with stocks fed and drained so none stops. Each body must make its
   work motion (`Core/Golems/GolemWorkMotion`): the Presser stamps, the Overclocker stamps and
@@ -246,7 +254,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   and Enter loads one. In the game, Tab and the Save / Load tab: the Autosave has no Save, an
   empty slot no Load or Delete; Save into an empty slot is at once, with its summary and, when
   windowed, its picture. Saving over, deleting and loading each wait for a second press, which
-  another press or closing the screen lets go. A tower stage autosaves without counting as the
+  another press or closing the screen lets go. Deleting a slot removes the milestone pictures
+  of a game no save names, but not the game being played's (`docs/photo-milestones-design.md` §0.5).
+  A tower stage autosaves without counting as the
   player's Save; Quit to title autosaves and the title's Continue resumes it; Quit to desktop and
   the window's close each autosave first; the showcase never does. Writes only
   `user://scenario-saves`. Captures `title-load`, `slots-world`, `slots`, `slot-picture`,

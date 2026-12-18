@@ -323,6 +323,7 @@ namespace GolemFactory.World
             Clock.Register(Conveyor);
             Photo = new PhotoMode(ClampToStanding, PhotoClosed);
             Screens.Register(Photo);
+            Album.Reached += m => Alerts?.Log.Note(Alerts.Seconds, Milestones.Note(m.Title));
         }
 
         /// <summary>The full Sandbox: <paramref name="setup"/> applied, the build menu stocked.</summary>
@@ -550,6 +551,60 @@ namespace GolemFactory.World
 
         // Photo mode set the sky's hour, so its closing gives it back.
         private bool _photoLit;
+
+        /// <summary>The milestones passed and their pictures (docs/photo-milestones-design.md §2). Looks only.</summary>
+        public MilestoneAlbum Album { get; } = new MilestoneAlbum();
+
+        /// <summary>The facts the milestones ask: read by the album twice a second, never by a rule.</summary>
+        public MilestoneFacts ReadMilestoneFacts()
+        {
+            GolemEntity first = null, recorded = null;
+            int golems = 0;
+            for (int i = 0; i < _golems.Count; i++)
+            {
+                GolemEntity golem = _golems[i];
+                if (golem == null || golem.IsRemoved)
+                {
+                    continue;
+                }
+                golems++;
+                first ??= golem;
+                if (recorded == null && golem.Record.Total >= Milestones.RecordGoods)
+                {
+                    recorded = golem;
+                }
+            }
+            ClockTowerSite site = ClockTower.Site;
+            return new MilestoneFacts(golems, GoodsMadeEver, site.IsComplete ? site.StageCount : site.StageIndex, site.StageCount, site.IsComplete,
+                Contracts?.Done.Count ?? 0, Bounds.DocksNorth != Docks.Closed,
+                first == null ? null : GolemNames.Short(first), recorded == null ? null : GolemNames.Short(recorded), site.StageName);
+        }
+
+        /// <summary>
+        /// The next milestone picture to take now, or null: one waits until its place is drawn as it
+        /// is from there (§2), so the floor's waits for the roof to come off and the square's for the
+        /// city not to be dimmed. None while photo mode turns the hour, or a tower's event is on.
+        /// </summary>
+        public Milestone NextPicture => Album.NextPicture(CanPicture);
+
+        /// <summary>Whether <paramref name="m"/>'s place looks now as it does from there, so its picture can be taken.</summary>
+        public bool CanPicture(Milestone m)
+        {
+            if (Photo.IsOpen || Camera.Focus == CameraFocus.Showcase || Camera.TowerPhase != TowerEventPhase.None || WorkshopView == null)
+            {
+                return false;
+            }
+            if (m.Id == Milestones.TowerFinished)
+            {
+                // The finished tower is taken as its lanterns burn, or, with no finale to wait for, after it.
+                return Finale == null || (Finale.Playing ? Finale.LanternLight >= 1f && Finale.LanternSeconds >= 2f : !Finale.Due);
+            }
+            if (Finale?.Playing == true || Finale?.HoldsTower == true)
+            {
+                return false;
+            }
+            return m.Place == MilestonePlace.Floor ? WorkshopView.Roof <= 0f : WorkshopView.CityDim <= 0f;
+        }
 
         /// <summary>
         /// Opens photo mode on <paramref name="at"/>, in cells: where the camera is. Refused, false,
@@ -883,6 +938,7 @@ namespace GolemFactory.World
             data.longNightUntil = Finale?.LongNightUntil ?? 0;
             data.meta = CaptureMeta(live.Count, data.buildings.Count, autosaveReason);
             data.creative = Creative;
+            data.album = Album.Capture();
             SaveFileIO.WriteToFile(data, path);
             _writtenHere.Add(System.IO.Path.GetFullPath(path));
             return $"Saved {Count(live.Count, "golem")} and {Count(data.buildings.Count, "building")}.";
@@ -990,6 +1046,7 @@ namespace GolemFactory.World
             Sky.Restore(data.skyTicks, Clock.CurrentTick);
             _strikes = DayCycle.StrikesBy(Sky.Ticks);
             Finale?.Restore(data.finaleDue, data.longNightUntil);
+            Album.Restore(data.album);
 
             IGolemRespawner respawner = _stationTemplate != null ? new StationGolemRespawner(_stationTemplate) : null;
             SaveLoadService.RestoreReport report = SaveLoadService.RestoreState(
@@ -1764,6 +1821,10 @@ namespace GolemFactory.World
                 Photo.Close(); // the tower's event took the camera: the moment is the player's to see
             }
             Photo.Advance(seconds);
+            if (Camera.Focus != CameraFocus.Showcase)
+            {
+                Album.Advance(seconds, ReadMilestoneFacts, Sky.Ticks);
+            }
             if (Photo.IsOpen && Photo.Hour is float photoHour)
             {
                 Sky.LookHour = photoHour;

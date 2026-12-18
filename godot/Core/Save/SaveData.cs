@@ -100,6 +100,31 @@ namespace GolemFactory.Save
         /// Creative, which were all campaign games. A load refuses a save of the other kind.
         /// </summary>
         public bool creative;
+
+        /// <summary>The game's album (docs/photo-milestones-design.md §4). Null in an older save: its album begins at the load.</summary>
+        public AlbumEntry album;
+    }
+
+    /// <summary>The milestones a game has passed, and its id, which names its pictures' folder.</summary>
+    [Serializable]
+    public sealed class AlbumEntry
+    {
+        public string gameId;
+
+        /// <summary>The album has had its first check: what passed before it began is in <see cref="before"/>.</summary>
+        public bool started;
+        public List<string> before = new List<string>();
+        public List<MilestoneEntry> passed = new List<MilestoneEntry>();
+    }
+
+    /// <summary>One milestone passed: its id, its caption's two lines, and its picture's file name, empty until it's taken.</summary>
+    [Serializable]
+    public sealed class MilestoneEntry
+    {
+        public string id;
+        public string title;
+        public string detail;
+        public string picture;
     }
 
     /// <summary>One dressed plot: its name and its piece's, as <c>data/city_dressing.json</c> names them.</summary>

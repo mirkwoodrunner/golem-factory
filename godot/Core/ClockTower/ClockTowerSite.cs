@@ -104,6 +104,9 @@ namespace GolemFactory.ClockTower
 
         public int StageCount => _stages.Count;
 
+        /// <summary>A stage's name, from 1: "The Movement"; null past the last.</summary>
+        public string StageName(int number) => number >= 1 && number <= _stages.Count ? _stages[number - 1].stageName : null;
+
         /// <summary>The stage that finishes the tower.</summary>
         public ClockTowerStageDefinition LastStage => _stages.Count > 0 ? _stages[_stages.Count - 1] : null;
 
