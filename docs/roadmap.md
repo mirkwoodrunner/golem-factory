@@ -43,6 +43,8 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
   of its §7 are built: the tower telling the time, the strike, the lanterns and music, and the card with watching again. Not yet played by hand.
 - **Golems with character** (`golem-character-design.md`, approved 2026-12-17): habits, a greeting, a service record and names.
   All four steps of its §6 are built: the rhythm and the habits, the greeting and the voices, the record, and the name. Not yet played by hand.
+- **Photo mode and milestones** (`photo-milestones-design.md`, approved 2026-12-17): photo mode, and milestones hung as pictures on the
+  workshop's wall. Step 1 of its §6, photo mode, is built. Not yet played by hand. Steps 2 (milestones) and 3 (the wall) are next.
 - **Open questions for play**, from the design pass. Whether the city's plots
   (`city-dressing-design.md`, built 2026-12-15) are worth a voucher beside a cart's rungs, and which
   of their placeholder pieces to redraw. Whether chapters 1 and 3 still crank too long (the boiler's 10 Plate

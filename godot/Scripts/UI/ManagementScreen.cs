@@ -165,6 +165,16 @@ namespace GolemFactory.Nodes
             }
         }
 
+        /// <summary>The Photo button: the screen closes and photo mode opens where the camera is.</summary>
+        private void OpenPhoto()
+        {
+            Close();
+            PhotoModeNode.Find(this)?.Open();
+        }
+
+        /// <summary>The Photo button, for scenarios.</summary>
+        public Button PhotoButton => _photoButton;
+
         public void SelectTab(ManagementTab tab)
         {
             DisarmSlots();
@@ -496,6 +506,13 @@ namespace GolemFactory.Nodes
             close.Pressed += Close;
             _root.AddChild(close);
             _closeButton = close;
+
+            // Photo mode (docs/photo-milestones-design.md §1): the pad's way in, as every pad button is taken.
+            Button photo = Ugui.Place(PlateButton("PhotoButton", Ui + "Hud/hud_button.png", UnselectedTab, "Photo", 13, Ugui.ToGodot(HudColours.Text), bold: false),
+                1f, 1f, 1f, 1f, -84f, -46f, 70f, 28f, 1f, 1f);
+            photo.Pressed += OpenPhoto;
+            _root.AddChild(photo);
+            _photoButton = photo;
 
             var content = Ugui.Place(new Control { Name = "TabContent", MouseFilter = Control.MouseFilterEnum.Pass }, 0f, 0f, 1f, 0.845f);
             _root.AddChild(content);

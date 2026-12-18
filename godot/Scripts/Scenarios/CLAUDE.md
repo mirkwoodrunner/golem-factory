@@ -17,6 +17,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `interact` | [E], hold-[E] and [G] at the cart, the bench and the station |  |
 | `golems` | every chassis and every `AppendageActionType` on real steam |  |
 | `golem-character` | each chassis's habit while it waits, the stuck and the dark dead still and silent, the greetings on a real walk and after a first program, the record on the card, the Workbench and the Overview, naming one by typing and by the die, no two golems in step after a load, Reduced motion | `golem-character-design.md` |
+| `photo` | photo mode: what it hides, the view, the zoom, the picture's hour, the badges, a picture without its marks, by key, mouse and pad | `photo-milestones-design.md` §1 |
 | `golem-motion` | each chassis' work motion and frames, side by side |  |
 | `workbench` | programming end to end by real drags, the next-drag hint, the read head |  |
 | `management` | the HUD and the Management tabs, claims, pack upgrade, Extend, the Ledger |  |

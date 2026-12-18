@@ -171,6 +171,7 @@ namespace GolemFactory.Settings
             ("build_pick", new[] { "Q" }),
             ("build_undo", new[] { "Z" }),
             ("build_copy", new[] { "C" }),
+            ("photo_mode", new[] { "P" }),
         };
 
         // What an action added after a player set their keys falls back to, if its own key is taken.
@@ -181,7 +182,8 @@ namespace GolemFactory.Settings
         /// Escape cancels, F1 and F9 are the guide's, the build menu's rows are the digits, Minus,
         /// Equal and X (<c>BuildMenuNode.KeyText</c>), Space pauses and plays the clock
         /// (<c>PadBindings.Pause</c>), and the modifiers change a click (Shift-click moves all that
-        /// fits). A rebind to one is refused, and a loaded file holding one is fixed.
+        /// fits). A rebind to one is refused, and a loaded file holding one is fixed. Photo mode's
+        /// [, ] and B aren't here: they give way to a key the player bound (<c>Album.PhotoText</c>).
         /// </summary>
         public static readonly IReadOnlySet<string> Reserved = new HashSet<string>
         {

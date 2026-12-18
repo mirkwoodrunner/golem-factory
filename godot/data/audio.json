@@ -109,6 +109,12 @@
     "volumeDb": -6.0,
     "maxCopies": 1
   },
+  "ui.shutter": {
+    "path": "res://audio/ui.shutter.wav",
+    "bus": 3,
+    "volumeDb": -6.0,
+    "maxCopies": 1
+  },
   "music.layer.1": {
     "path": "res://audio/music.layer.1.wav",
     "bus": 0,

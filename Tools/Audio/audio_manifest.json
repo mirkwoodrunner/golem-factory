@@ -29,6 +29,7 @@
     "ui.place": {"source": "100_cc0_sfx/wooden_01.ogg"},
     "ui.demolish": {"source": "mechanical_sounds/clank1.wav"},
     "ui.collect": {"source": "kenney_rpg/handleCoins2.ogg"},
+    "ui.shutter": {"generator": "synth_ui.py"},
     "music.layer.1": {"generator": "synth_music.py", "loop": true},
     "music.layer.2": {"generator": "synth_music.py", "loop": true},
     "music.layer.3": {"generator": "synth_music.py", "loop": true},

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GolemFactory.Album;
 using GolemFactory.Audio;
 using GolemFactory.Belts;
 using GolemFactory.Blueprints;
@@ -110,7 +111,7 @@ namespace GolemFactory.World
         /// The City Office is drawn see-through: what the view is on is behind it, or a build tool is out, which
         /// also takes the workshop's roof off, so every cell can be seen.
         /// </summary>
-        public bool OfficeSeeThrough => (Build.IsBuildToolActive && Finale?.Playing != true) || TownSquare.IsBehindOffice(ViewPoint());
+        public bool OfficeSeeThrough => (Build.IsBuildToolActive && Finale?.Playing != true && !Photo.IsOpen) || TownSquare.IsBehindOffice(ViewPoint());
 
         /// <summary>What the view is on, in cells: the player, or what the camera was sent to.</summary>
         private Vector2 ViewPoint()
@@ -121,6 +122,8 @@ namespace GolemFactory.World
                     return Camera.ShowcaseCentre;
                 case CameraFocus.Place:
                     return Camera.Place;
+                case CameraFocus.Photo:
+                    return Photo.Point;
                 case CameraFocus.TowerEvent:
                     return new Vector2(TownSquare.TowerCentre.x, TownSquare.TowerCentre.y);
                 case CameraFocus.Alert:
@@ -318,6 +321,8 @@ namespace GolemFactory.World
             Belts.Configure(Conveyor, Endpoints, beltSegmentLengthTicks);
             Clock.TicksPerSecond = ticksPerSecond;
             Clock.Register(Conveyor);
+            Photo = new PhotoMode(ClampToStanding, PhotoClosed);
+            Screens.Register(Photo);
         }
 
         /// <summary>The full Sandbox: <paramref name="setup"/> applied, the build menu stocked.</summary>
@@ -539,6 +544,48 @@ namespace GolemFactory.World
         /// The camera reads it too. Set by the Godot layer from the player's settings.
         /// </summary>
         public MotionPreference Motion => Camera.Motion;
+
+        /// <summary>Photo mode (docs/photo-milestones-design.md §1): a full screen to the rest of the game.</summary>
+        public PhotoMode Photo { get; }
+
+        // Photo mode set the sky's hour, so its closing gives it back.
+        private bool _photoLit;
+
+        /// <summary>
+        /// Opens photo mode on <paramref name="at"/>, in cells: where the camera is. Refused, false,
+        /// over another screen, while the finale plays, during the tower's event and on the title.
+        /// </summary>
+        public bool OpenPhoto(Vector2 at)
+        {
+            if (Photo.IsOpen || Screens.AnyOpen || Finale?.Playing == true || !Camera.BeginPhoto())
+            {
+                return false;
+            }
+            Screens.Opening(Photo);
+            Photo.Open(at);
+            return true;
+        }
+
+        /// <summary>Whether the golems' badges are put away: over a full screen, unless photo mode's player brought them back.</summary>
+        public bool BadgesHidden => Screens.AnyOpen && !(Photo.IsOpen && Photo.Badges);
+
+        /// <summary>Where photo mode's view may go: anywhere the player could stand, so the city is drawn out to every edge of it.</summary>
+        private Vector2 ClampToStanding(Vector2 point)
+        {
+            Vector3 at = FloorLayout.ClampToFloor(new Vector3(point.x, point.y, 0f), UnitCells, FloorLayout.HalfExtent,
+                FloorLayout.StreetDepth, Bounds.NorthExtent, Bounds.DocksNorth);
+            return new Vector2(at.x, at.y);
+        }
+
+        private void PhotoClosed()
+        {
+            Camera.EndPhoto();
+            if (_photoLit)
+            {
+                Sky.LookHour = null;
+                _photoLit = false;
+            }
+        }
 
         /// <summary>
         /// The overview's map or alerts picked a golem: the camera goes to it, as the alerts
@@ -1712,7 +1759,18 @@ namespace GolemFactory.World
             CityLights?.Advance(seconds, held: CityHidden, atOnce: Motion.Reduced);
             Build.Layouts.Advance(seconds);
             Build.Outlines.Advance(seconds);
-            WorkshopView?.Advance(seconds, ViewPoint(), building: Build.IsBuildToolActive && Finale?.Playing != true, atOnce: Motion.Reduced);
+            if (Photo.IsOpen && Camera.Focus != CameraFocus.Photo)
+            {
+                Photo.Close(); // the tower's event took the camera: the moment is the player's to see
+            }
+            Photo.Advance(seconds);
+            if (Photo.IsOpen && Photo.Hour is float photoHour)
+            {
+                Sky.LookHour = photoHour;
+                _photoLit = true;
+            }
+            WorkshopView?.Advance(seconds, ViewPoint(), building: Build.IsBuildToolActive && Finale?.Playing != true && !Photo.IsOpen,
+                atOnce: Motion.Reduced);
             Sky.Advance(Clock.CurrentTick, WorkshopView?.CityDim ?? 0f);
             StrikeTheHour();
             Tutorial?.Update();

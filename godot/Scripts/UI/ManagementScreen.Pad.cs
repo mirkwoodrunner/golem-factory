@@ -24,10 +24,12 @@ namespace GolemFactory.Nodes
     {
         public const string StopTab = "Tab";
         public const string StopClose = "Close";
+        public const string StopPhoto = "Photo";
         public const string StopItem = "Item";
 
         private PadFocus _pad;
         private Button _closeButton;
+        private Button _photoButton;
         private ulong _padOpenedFrame;
 
         // --- For scenarios ----------------------------------------------------------------------
@@ -130,6 +132,7 @@ namespace GolemFactory.Nodes
                 }
                 k++;
             }
+            stops.Add(new Stop(StopPhoto, 0, _photoButton));
             stops.Add(new Stop(StopClose, 0, _closeButton));
             if (_tabContent.TryGetValue(_tabs.ActiveTab, out Control content))
             {

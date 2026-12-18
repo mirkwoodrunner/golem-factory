@@ -71,6 +71,7 @@ namespace GolemFactory.Nodes.Scenarios
                 ["golems"] = () => new GolemsScenario(),
                 ["golem-motion"] = () => new GolemMotionScenario(),
                 ["golem-character"] = () => new GolemCharacterScenario(),
+                ["photo"] = () => new PhotoScenario(),
                 ["workbench"] = () => new WorkbenchScenario(),
                 ["management"] = () => new ManagementScenario(),
                 ["save"] = () => new SaveScenario(),

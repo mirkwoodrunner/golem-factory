@@ -129,7 +129,7 @@ namespace GolemFactory.Nodes
 
         private static Control Column(Control root, string name, float left, float right)
         {
-            var scroll = Ugui.Place(new ScrollContainer { Name = name + "Scroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, left, 0.2f, right, 0.92f);
+            var scroll = Ugui.Place(new ScrollContainer { Name = name + "Scroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }, left, 0.12f, right, 0.92f);
             root.AddChild(scroll);
             var column = new VBoxContainer { Name = name, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             column.AddThemeConstantOverride("separation", 8);
@@ -235,6 +235,7 @@ namespace GolemFactory.Nodes
             "build_pick" => "Pick building",
             "build_undo" => "Undo",
             "build_copy" => "Copy a layout",
+            "photo_mode" => "Photo mode",
             _ => action,
         };
 

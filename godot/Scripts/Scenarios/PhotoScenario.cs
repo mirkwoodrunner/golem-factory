@@ -1,0 +1,250 @@
+using System;
+using System.IO;
+using Godot;
+using GolemFactory.Album;
+using GolemFactory.Golems;
+using GolemFactory.Player;
+using GolemFactory.World;
+
+namespace GolemFactory.Nodes.Scenarios
+{
+    /// <summary>
+    /// Photo mode (docs/photo-milestones-design.md §1), on <see cref="StreetFixture"/>'s street with a stuck golem:
+    ///
+    /// <list type="bullet">
+    ///   <item>P opens it: the HUD, the rack, the badges and the cost popups go, the corner marks and the keys come, and the player
+    ///   stays put.</item>
+    ///   <item>D moves the view and not the player; the wheel zooms one level closer than the game's Close; ] turns the light
+    ///   to night, the lamps lit, while the city's clock and the tower's hands keep the hour it is.</item>
+    ///   <item>B brings the badges back and takes them away again; E takes the picture: the file is the screen's size, without
+    ///   the marks, and the note says where it went. Escape gives everything back.</item>
+    ///   <item>Management's Photo button opens it, and P closes it.</item>
+    ///   <item>By pad: Y the badges, L1 the hour back, Up on the d-pad zooms, A takes, B leaves.</item>
+    /// </list>
+    /// A headless run draws nothing, so it can't save a picture and says so.
+    /// </summary>
+    public sealed class PhotoScenario : StreetFixture
+    {
+        private PhotoModeNode Node => PhotoModeNode.Find(Tree.Root);
+        private PhotoMode Photo => World.Photo;
+        private HudOverlay Hud => Tree.Root.FindChild("Hud", true, false) as HudOverlay;
+        private BuildMenuNode Rack => Tree.Root.FindChild("BuildMenu", true, false) as BuildMenuNode;
+        private ManagementScreen Management => Tree.Root.FindChild("Management", true, false) as ManagementScreen;
+        private InteractionPromptNode Prompt => Tree.Root.FindChild("InteractionPrompt", true, false) as InteractionPromptNode;
+        private static bool Headless => DisplayServer.GetName() == "headless";
+
+        private Vector2 _stood;
+        private Vector2 _camera;
+        private float _point;
+        private long _ticks;
+        private int _pictures;
+
+        protected override void Plan()
+        {
+            Do("no photos yet", () =>
+            {
+                if (Directory.Exists(PhotoModeNode.Folder))
+                {
+                    Directory.Delete(PhotoModeNode.Folder, true);
+                }
+                ProgramTheStuck();
+                return null;
+            });
+            Until("F is stuck, its badge up", 10, () => NodeOf(F)?.BadgeVisible == true ? null : $"F {F.Mood}");
+
+            Do("P", () =>
+            {
+                _stood = Player.GlobalPosition;
+                _ticks = World.Clock.CurrentTick;
+                Place<Buildings.PlaceableDepot>("DepotPrefab", -10, 6); // its cost pops up over it
+                Tap(Key.P);
+                return null;
+            });
+            Until("photo mode: the HUD, the rack and the badges go; the marks and the keys come", 1, () =>
+                !Photo.IsOpen ? "not open"
+                : Hud.Showing ? "the HUD shows"
+                : Rack.Panel.Visible ? "the rack shows"
+                : NodeOf(F).BadgeVisible ? "F's badge shows"
+                : Prompt.LivePopups == 0 ? "no popup to hide"
+                : Prompt.ShownPopups > 0 ? $"{Prompt.ShownPopups} popups show"
+                : !Node.MarksShown ? "no marks"
+                : !Node.KeysText.StartsWith("WASD look around · Wheel zoom · [ ] ") ? $"keys '{Node.KeysText}'"
+                : null);
+            Do("capture", () => { ScenarioCapture.Shot(Tree.Root, "photo-mode"); return null; });
+
+            Do("hold D", () =>
+            {
+                _camera = Viewport.GetCamera2D().GlobalPosition;
+                _point = Photo.Point.x;
+                Press(Key.D, true);
+                return null;
+            });
+            Wait(1.0);
+            Do("let go", () =>
+            {
+                Press(Key.D, false);
+                if (Player.GlobalPosition.DistanceTo(_stood) > 0.5f)
+                {
+                    return "the player walked";
+                }
+                float moved = Photo.Point.x - _point;
+                return moved > 0.8f * PhotoMode.PanViewsPerSecond * CameraDirector.ZoomLevels[CameraDirector.DefaultZoomLevel]
+                    ? null : $"the view moved {moved} cells";
+            });
+            Until("the camera follows the view", 2, () =>
+                Viewport.GetCamera2D().GlobalPosition.X > _camera.X + 8f * GridConversions.CellPixels ? null : $"camera at {Viewport.GetCamera2D().GlobalPosition}");
+
+            for (int notch = 0; notch < 4; notch++)
+            {
+                Do("the wheel, in", () => { Wheel(MouseButton.WheelUp); return null; });
+            }
+            Until("one level closer than Close", 2, () =>
+                World.Camera.TargetSize == CameraDirector.PhotoZoomLevels[0] && CameraDirector.PhotoZoomLevels[0] < CameraDirector.ZoomLevels[0]
+                    ? null : $"size {World.Camera.TargetSize}");
+            Wait(0.8);
+            Do("capture", () => { ScenarioCapture.Shot(Tree.Root, "photo-close"); return null; });
+            for (int notch = 0; notch < 3; notch++)
+            {
+                Do("the wheel, out", () => { Wheel(MouseButton.WheelDown); return null; });
+            }
+
+            Do("hold ]", () => { Press(Key.Bracketright, true); return null; });
+            Until("night in the picture: the lamps lit", 9, () =>
+                World.Sky.LampsLit && Photo.Hour is float h && h >= 20f && h < 23f ? null : $"hour {Photo.Hour}");
+            Do("let go", () =>
+            {
+                Press(Key.Bracketright, false);
+                float city = World.Sky.Hour;
+                if (Math.Abs(city - Photo.Hour.Value) < 2f)
+                {
+                    return $"the city's hour moved with it: {city}";
+                }
+                if (World.Sky.HandsTicks != World.Sky.Ticks)
+                {
+                    return "the tower's hands follow the picture's hour";
+                }
+                return Node.KeysText.Contains(PhotoText.HourName(Photo.Hour.Value)) ? null : $"keys '{Node.KeysText}'";
+            });
+            Wait(0.6);
+            Do("capture", () => { ScenarioCapture.Shot(Tree.Root, "photo-night"); return null; });
+
+            Do("B", () => { Tap(Key.B); return null; });
+            Until("the badges are back", 2, () => NodeOf(F).BadgeVisible ? null : "F's badge is hidden");
+            Do("B again", () => { Tap(Key.B); return null; });
+            Until("and gone", 2, () => !NodeOf(F).BadgeVisible ? null : "F's badge shows");
+
+            Do("E", () => { Tap(Key.E); return null; });
+            Until("taken: the note says where it went", 2, () =>
+            {
+                if (Headless)
+                {
+                    return Node.NoteText == PhotoText.Failed ? null : $"note '{Node.NoteText}'";
+                }
+                return Node.NoteText == "Taken · photo 1 · in Pictures/Golem Factory" && Node.FlashShown > 0f ? null : $"note '{Node.NoteText}', flash {Node.FlashShown}";
+            });
+            Do("the picture: the screen, without the marks", () => Headless ? null : Picture());
+
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Until("everything back: the HUD, the hour, the camera on the player", 3, () =>
+                Photo.IsOpen ? "still open"
+                : !Hud.Showing ? "no HUD"
+                : World.Sky.LookHour != null ? "the picture's hour stayed"
+                : World.Camera.Focus != CameraFocus.Player ? $"camera on {World.Camera.Focus}"
+                : Viewport.GetCamera2D().GlobalPosition.DistanceTo(Player.GlobalPosition) > 4f ? "the camera is still on its way"
+                : World.Clock.CurrentTick <= _ticks ? "the factory stopped"
+                : null);
+
+            Do("Tab", () => { Tap(Key.Tab); return null; });
+            Until("Management", 2, () => Management.IsOpen && Management.PhotoButton.Size.X > 0f ? null : "not open");
+            Do("click Photo", () => { Click(Management.PhotoButton); return null; });
+            Until("photo mode, Management gone", 1, () => Photo.IsOpen && !Management.IsOpen ? null : $"photo {Photo.IsOpen}, management {Management.IsOpen}");
+            Do("P", () => { Tap(Key.P); return null; });
+            Until("P closes it", 1, () => !Photo.IsOpen && Hud.Showing ? null : "still open");
+
+            // By pad: P opens it here, as Management's button is the pad's way and was clicked above.
+            Do("P again", () => { Tap(Key.P); return null; });
+            Until("open", 1, () => Photo.IsOpen ? null : "not open");
+            Do("Y", () => { Pad(JoyButton.Y, true); return null; });
+            Do("let go", () => { Pad(JoyButton.Y, false); return null; });
+            Until("Y brings the badges", 2, () => NodeOf(F).BadgeVisible ? null : "hidden");
+            Do("hold L1", () => { _point = World.Sky.ShownHour; Pad(JoyButton.LeftShoulder, true); return null; });
+            Wait(0.5);
+            Do("let go", () =>
+            {
+                Pad(JoyButton.LeftShoulder, false);
+                float back = ((_point - World.Sky.ShownHour) % 24f + 24f) % 24f;
+                return back > 1f && back < 3f ? null : $"the hour went back {back}";
+            });
+            Do("Up on the d-pad", () => { _point = World.Camera.TargetSize; Pad(JoyButton.DpadUp, true); return null; });
+            Do("let go", () =>
+            {
+                Pad(JoyButton.DpadUp, false);
+                return World.Camera.TargetSize < _point ? null : $"size {World.Camera.TargetSize}, was {_point}";
+            });
+            Do("A", () => { _pictures = Count(); Pad(JoyButton.A, true); return null; });
+            Do("let go", () => { Pad(JoyButton.A, false); return null; });
+            Until("A takes one", 2, () => Headless ? (Node.NoteText == PhotoText.Failed ? null : "no note") : Count() == _pictures + 1 ? null : $"{Count()} pictures");
+            Do("B", () => { Pad(JoyButton.B, true); return null; });
+            Do("let go", () => { Pad(JoyButton.B, false); return null; });
+            Until("B leaves, and the badges' choice goes with it", 1, () => !Photo.IsOpen && !World.BadgesHidden ? null : "still open");
+            Do("the rack never heard L1", () => World.Build.IsBuildToolActive ? "a tool was taken" : null);
+        }
+
+        private string Picture()
+        {
+            string path = Node.LastPicture;
+            if (path == null || !File.Exists(path) || !path.StartsWith(PhotoModeNode.Folder))
+            {
+                return $"no picture in the scenario's folder: {path}";
+            }
+            Image image = Image.LoadFromFile(path);
+            // The screen's shape: a window can change size between the picture and this check.
+            Vector2 size = Viewport.GetVisibleRect().Size;
+            if (Math.Abs(image.GetWidth() / (float)image.GetHeight() - size.X / size.Y) > 0.01f || image.GetHeight() < 400)
+            {
+                return $"the picture is {image.GetSize()}, the screen {Viewport.GetTexture().GetSize()} ({size})";
+            }
+            // The top left corner mark's arm: ivory on the screen, the world in the picture.
+            float scale = image.GetWidth() / (float)size.X;
+            Color at = image.GetPixel((int)(40 * scale), (int)(24 * scale));
+            if (at.R > 0.9f && at.G > 0.85f && at.B > 0.75f)
+            {
+                return $"the marks are in the picture: {at}";
+            }
+            if (!string.IsNullOrEmpty(ScenarioCapture.Directory))
+            {
+                File.Copy(path, Path.Combine(ScenarioCapture.Directory, "photo-picture.png"), true);
+            }
+            Log.Add("a picture " + image.GetSize());
+            return null;
+        }
+
+        private static int Count() =>
+            Directory.Exists(PhotoModeNode.Folder) ? Directory.GetFiles(PhotoModeNode.Folder, "*.png").Length : 0;
+
+        private void Wheel(MouseButton button)
+        {
+            Vector2 at = Viewport.GetVisibleRect().Size / 2f * Tree.Root.ContentScaleFactor;
+            foreach (bool down in new[] { true, false })
+            {
+                Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = down, Position = at, GlobalPosition = at });
+            }
+        }
+
+        private void Click(Control control)
+        {
+            PointAt(control.GetGlobalRect().GetCenter());
+            Vector2 at = control.GetGlobalRect().GetCenter() * Tree.Root.ContentScaleFactor; // an event is in the window's pixels
+            foreach (bool down in new[] { true, false })
+            {
+                Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, Position = at, GlobalPosition = at });
+            }
+        }
+
+        private static void Press(Key key, bool down) =>
+            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = down });
+
+        private static void Pad(JoyButton button, bool down) =>
+            Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = button, Pressed = down, Pressure = down ? 1f : 0f, Device = 0 });
+    }
+}

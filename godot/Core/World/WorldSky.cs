@@ -165,6 +165,9 @@ namespace GolemFactory.World
         public long HandsTicks => HandsFollowLook && LookHour is float look
             ? (long)((look - DayCycle.FirstHour + DayCycle.HoursPerDay) % DayCycle.HoursPerDay * DayCycle.TicksPerHour) : Ticks;
 
+        /// <summary>The hour the light shows: the finale's or photo mode's own, else noon while the setting keeps it day, else the city's.</summary>
+        public float ShownHour => LookHour ?? (AlwaysDay ? DayCycle.Noon : Hour);
+
         /// <summary>The city's hour, 0 up to 24, whatever the setting says of the light.</summary>
         public float Hour => DayCycle.HourAt(Ticks);
 
@@ -201,7 +204,7 @@ namespace GolemFactory.World
         public void Advance(long tick, float indoors)
         {
             _tick = tick;
-            float hour = LookHour ?? (AlwaysDay ? DayCycle.Noon : Hour);
+            float hour = ShownHour;
             if (hour == _hour && indoors == _indoors)
             {
                 return;

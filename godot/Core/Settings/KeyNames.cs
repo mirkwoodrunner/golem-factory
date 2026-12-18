@@ -23,6 +23,7 @@ namespace GolemFactory.Settings
         public const string PickAction = "build_pick";
         public const string UndoAction = "build_undo";
         public const string CopyAction = "build_copy";
+        public const string PhotoAction = "photo_mode";
 
         public const string InteractToken = "[[interact]]";
         public const string CarryToken = "[[carry]]";
@@ -105,6 +106,9 @@ namespace GolemFactory.Settings
 
         /// <summary>The copy tool: a key, or the last stop of the pad's L1 along the rack.</summary>
         public static string Copy => Pad ? PadL1 : First(CopyAction, "C");
+
+        /// <summary>Photo mode's key; the pad's way in is Management's Photo button.</summary>
+        public static string Photo => First(PhotoAction, "P");
 
         /// <summary>The menu's key: Tab, which is reserved, or the pad's Menu button.</summary>
         public static string Menu => Pad ? PadMenu : "Tab";

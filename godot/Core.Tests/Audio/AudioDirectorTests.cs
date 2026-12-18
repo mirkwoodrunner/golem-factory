@@ -32,7 +32,7 @@ namespace GolemFactory.Tests.Audio
             {
                 AudioRules.Workshop, AudioRules.ClockTick, AudioRules.Steam, AudioRules.CardSnap,
                 AudioRules.Engage, AudioRules.Patent, AudioRules.Claim, AudioRules.StallChime,
-                AudioRules.Place, AudioRules.Demolish, AudioRules.Collect, AudioRules.TowerFanfare, AudioRules.TowerBell, AudioRules.TowerStroke, AudioRules.FinaleMusic,
+                AudioRules.Place, AudioRules.Demolish, AudioRules.Collect, AudioRules.Shutter, AudioRules.TowerFanfare, AudioRules.TowerBell, AudioRules.TowerStroke, AudioRules.FinaleMusic,
             };
             asked.AddRange(AuthoredData.Load().Chassis.Keys.Select(GolemFactory.World.GolemGreetings.VoiceOf));
             asked.AddRange(Enumerable.Range(1, AudioRules.MusicLayerCount).Select(AudioRules.MusicLayer));

@@ -70,6 +70,9 @@ namespace GolemFactory.Nodes
 
         public int LivePopups => _popups.Count;
 
+        /// <summary>How many popups are drawn now: none in photo mode.</summary>
+        public int ShownPopups => _popups.FindAll(p => p.Label.Visible).Count;
+
         public override void _Ready()
         {
             _world = WorldNode.Find(this);
@@ -208,6 +211,7 @@ namespace GolemFactory.Nodes
             Color c = p.Color;
             c.A = FeedbackMotion.FadeOutAlpha(p.Elapsed, PopupDuration);
             p.Label.Modulate = new Color(1f, 1f, 1f, c.A);
+            p.Label.Visible = !_world.Sandbox.Photo.IsOpen; // a cost isn't part of a picture (docs/photo-milestones-design.md §1)
             Center(p.Label, ScreenOf(new CoreVector3(p.Origin.x, p.Origin.y + rise, 0f)));
         }
 

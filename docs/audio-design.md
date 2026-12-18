@@ -62,6 +62,7 @@ The roadmap's list, as slots. "Trigger" is the one place in code that asks for i
 | `ui.place` | UI | a building placed (`BuildModeController.BuildingPlaced`) | decision 3 |
 | `ui.demolish` | UI | a building removed (`BuildingRemoved`) | decision 3 |
 | `ui.collect` | UI | goods taken from a crate: E, or the Crate screen's Take | decision 3 |
+| `ui.shutter` | UI | a picture taken in photo mode (`photo-milestones-design.md` §1) | a camera's shutter, synthesized (`Tools/Audio/synth_ui.py`) |
 | `music.layer.1`…`music.layer.4` | Music | looped together, layers faded in by factory size (§4) | one tempo and key, so they stack |
 | `music.tower-fanfare` | Music | `ClockTowerStageCompletedEvent` | ducks the layers while it plays |
 | `amb.tower-bell` | Ambience | 8 AM and 8 PM, once the tower is finished (`day-night-design.md` §7) | the fanfare's bell, low, struck twice |

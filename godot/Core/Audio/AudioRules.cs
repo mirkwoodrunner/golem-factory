@@ -21,6 +21,9 @@ namespace GolemFactory.Audio
         public const string Place = "ui.place";
         public const string Demolish = "ui.demolish";
         public const string Collect = "ui.collect";
+
+        /// <summary>Photo mode's picture taken (docs/photo-milestones-design.md §1).</summary>
+        public const string Shutter = "ui.shutter";
         public const string TowerFanfare = "music.tower-fanfare";
         public const string TowerBell = "amb.tower-bell";
 

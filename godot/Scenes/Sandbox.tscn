@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3]
+[gd_scene load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://Scripts/WorldNode.cs" id="1_world"]
 [ext_resource type="Script" path="res://Scripts/FloorLayer.cs" id="2_floor"]
@@ -33,6 +33,7 @@
 [ext_resource type="Script" path="res://Scripts/World/CityLayer.cs" id="31_city"]
 [ext_resource type="Script" path="res://Scripts/World/WorkshopRoofLayer.cs" id="32_roof"]
 [ext_resource type="Script" path="res://Scripts/World/LanternLayer.cs" id="33_lanterns"]
+[ext_resource type="Script" path="res://Scripts/Photo/PhotoModeNode.cs" id="34_photo"]
 
 [node name="Sandbox" type="Node2D"]
 
@@ -146,3 +147,6 @@ StationPath = NodePath("../Entities/StarterConstructionStation")
 
 [node name="Title" type="CanvasLayer" parent="."]
 script = ExtResource("24_title")
+
+[node name="PhotoMode" type="CanvasLayer" parent="."]
+script = ExtResource("34_photo")

@@ -1,6 +1,6 @@
 # Photo mode and milestones
 
-**Status: designed 2026-12-17. The user accepted all five recommendations in §7 the same day. Not built yet.** The mockups, kept locally, are `mock-1-wall.png`, `mock-2-photo-mode.png` and
+**Status: designed 2026-12-17. The user accepted all five recommendations in §7 the same day. Step 1, photo mode, is built (§8).** The mockups, kept locally, are `mock-1-wall.png`, `mock-2-photo-mode.png` and
 `mock-3-picture.png` in `public/images/photo/`. They're real frames with the new parts painted on by a script.
 
 ## The problem
@@ -117,3 +117,26 @@ Each one is shown to the user before it's committed.
 | 3 | Where do the player's photos go? | **The computer's Pictures folder, in "Golem Factory",** where a player looks for them. | The game's own data folder, beside the saves. |
 | 4 | Can the player hang their own photos? | **Yes,** with H after taking one, in the wall's free places. | Milestones only on the wall. |
 | 5 | Can photo mode turn the hour? | **Yes,** in the picture only. The best light is at dusk, and waiting for it at 1x takes up to 24 minutes. | The hour it is. |
+
+## 8. Step 1 as built
+
+- **Core:** `Album/PhotoMode` is the screen: the view's point, the picture's hour, the badges, the note and the flash. It registers with
+  `SandboxWorld.Screens` like any full screen, so the HUD, the guide, the rack, the hover card and the player's keys step aside with no
+  change to them. `SandboxWorld.OpenPhoto` refuses over another screen, while the finale plays, during the tower's event and on the title.
+  The view stays where the player could stand (`FloorLayout.ClampToFloor`), so the city is drawn out to every edge of the screen.
+  `Album/PhotoText` has the words and the file's name.
+- **The camera:** `CameraFocus.Photo`, with its own levels, `CameraDirector.PhotoZoomLevels`: 2 cells, then the game's four. Photo mode
+  starts at the player's zoom, and closing gives the player's own back. The roof follows the view, and a tool in hand doesn't lift it.
+- **The hour** is `WorldSky.LookHour`, the finale's hook, set each frame while it's turned and cleared on closing. The city's clock and
+  the tower's hands keep the hour it is. With Day and night off, the picture starts at noon and can still be turned.
+- **What else goes:** the golems' badges (`SandboxWorld.BadgesHidden`, until B or Y) and the cost popups over a building
+  (`InteractionPromptNode`). The tower's event takes the camera and closes photo mode, so the player sees the stage.
+- **Keys:** P opens and closes it. P is rebindable, with a row in Settings. Pads open it with Management's Photo button, left of
+  Close. In photo mode, WASD or the left stick moves the view, the wheel or the d-pad's Up and Down zooms, [ and ] or L1 and R1 turn the
+  hour, B or Y brings the badges, E or A takes, Space or View pauses, and Escape, B or P leaves. [, ] and B aren't reserved, so no
+  player's saved keys were taken. If a player bound one of them to moving or taking, that action wins (`PhotoText.MeansItself`).
+- **The picture** (`PhotoModeNode`): the marks go for one frame, the frame is drawn, and the screen is saved as PNG, off the main thread, at the window's size to
+  `Pictures/Golem Factory`, named by the computer's clock. Without a Pictures folder it goes in the game's own folder, and under a scenario
+  in `user://scenario-photos`. Then come the flash (none with Reduced motion), the shutter (`ui.shutter`, synthesized by
+  `Tools/Audio/synth_ui.py`) and the note "Taken · photo 7 · in Pictures/Golem Factory".
+- **Checked by** `PhotoModeTests` (15) and the `photo` scenario (`docs/scenarios.md`).

@@ -32,6 +32,16 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   go to it, and a stuck golem's card leaves it out. The golem is named at the Workbench by a click on the plate and typed keys (E and S type
   and do nothing else), Enter keeps it, Escape takes back a second try and leaves the bench open, the die rolls a list name, and a click away
   keeps what's typed. The name is then in the header, the hover card's title and the hardest worker. After a save and a load the record and the name are the same and they never all blink at once. With Reduced motion nothing sways and eyes still blink.
+- `photo` (Sandbox): photo mode (`docs/photo-milestones-design.md` §1), on the `moods` street with a stuck golem. A depot is placed and P
+  pressed: the HUD, the rack, the stuck golem's badge and the depot's cost popup go, and the corner marks and the keys come. D held for a
+  second moves the view at least 80% of its speed and not the player, and the camera follows. Four wheel notches in reach one level closer
+  than the game's Close. ] held turns the light to between 8 and 11 PM, the lamps lit, while the city's hour and the tower's hands stay where
+  they were, and the keys name the picture's hour. B brings the badge back and takes it away. E takes the picture: windowed, the note reads
+  "Taken · photo 1 · in Pictures/Golem Factory", the flash shows, and the file in the scenario's own folder is the screen's size with no
+  corner mark in it; headless, nothing is drawn, so the note says the photo couldn't be saved. Escape gives back the HUD, the hour and the
+  camera on the player, and the factory ran all the while. Management's Photo button opens it and P closes it. By pad: Y brings the badges,
+  L1 held turns the hour back, Up on the d-pad zooms in, A takes a picture and B leaves, and no build tool was taken up behind it.
+  Windowed, it captures `photo-mode`, `photo-close`, `photo-night` and the picture as `photo-picture`.
 - `golem-motion` (Sandbox): every chassis at its signature verb on steam, side by side on the
   street and zoomed in, with stocks fed and drained so none stops. Each body must make its
   work motion (`Core/Golems/GolemWorkMotion`): the Presser stamps, the Overclocker stamps and

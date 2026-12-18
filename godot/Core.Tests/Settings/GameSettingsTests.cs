@@ -220,7 +220,7 @@ namespace GolemFactory.Tests.EditMode
         public void EveryActionIsRebindableIncludingTurn()
         {
             CollectionAssert.AreEquivalent(
-                new[] { "move_left", "move_right", "move_up", "move_down", "interact", "golem_carry", "inventory", "build_rotate", "build_pick", "build_undo", "build_copy" },
+                new[] { "move_left", "move_right", "move_up", "move_down", "interact", "golem_carry", "inventory", "build_rotate", "build_pick", "build_undo", "build_copy", "photo_mode" },
                 KeyBindings.Actions().ToArray());
         }
 

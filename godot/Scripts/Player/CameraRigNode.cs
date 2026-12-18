@@ -161,6 +161,8 @@ namespace GolemFactory.Nodes
                     return GridConversions.PointToWorld(_director.ShowcasePoint) - new Vector2(ShowcaseScreenOffset / Zoom.X, 0f);
                 case CameraFocus.Place:
                     return GridConversions.PointToWorld(_director.Place) - new Vector2(PlaceScreenOffset / Zoom.X, 0f);
+                case CameraFocus.Photo:
+                    return GridConversions.PointToWorld(_sandbox.Photo.Point);
                 case CameraFocus.TowerEvent:
                     // The tower's middle: its feet are the footprint's south edge, the picture
                     // stands ten cells tall.

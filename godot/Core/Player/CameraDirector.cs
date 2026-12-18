@@ -16,6 +16,9 @@ namespace GolemFactory.Player
 
         /// <summary>A place picked in the "Dress the city" panel (docs/city-dressing-design.md §3), until it closes.</summary>
         Place,
+
+        /// <summary>Photo mode (docs/photo-milestones-design.md §1): wherever the player moves the view, until it closes.</summary>
+        Photo,
     }
 
     /// <summary>Where the Clock Tower's stage event is (docs/game-feel-design.md §3).</summary>
@@ -51,6 +54,12 @@ namespace GolemFactory.Player
         public static readonly string[] ZoomNames = { "Close", "Near", "Normal", "Wide" };
 
         public const int DefaultZoomLevel = 2;
+
+        /// <summary>Photo mode's levels: one closer than Close, offered there only (docs/photo-milestones-design.md §1).</summary>
+        public static readonly float[] PhotoZoomLevels = { 2f, 3f, 5.625f, 10f, 15f };
+
+        /// <summary>Photo mode's level, in <see cref="PhotoZoomLevels"/>.</summary>
+        public int PhotoZoomLevel { get; private set; }
 
         /// <summary>How fast a zoom glides to its level: the share of the gap closed per second, as Follow's.</summary>
         public const float ZoomGlideSpeed = 8f;
@@ -93,7 +102,7 @@ namespace GolemFactory.Player
         public World.MotionPreference Motion { get; set; } = new World.MotionPreference();
 
         /// <summary>The size the camera glides to: the finale's, while it plays.</summary>
-        public float TargetSize => HeldSize ?? ZoomLevels[ZoomLevel];
+        public float TargetSize => HeldSize ?? (Focus == CameraFocus.Photo ? PhotoZoomLevels[PhotoZoomLevel] : ZoomLevels[ZoomLevel]);
 
         /// <summary>The finale's view (docs/finale-design.md §1), which may be farther out than <see cref="ZoomLevels"/> go.</summary>
         public float? HeldSize { get; set; }
@@ -185,6 +194,13 @@ namespace GolemFactory.Player
             {
                 return false;
             }
+            if (Focus == CameraFocus.Photo)
+            {
+                int closer = Mathf.Clamp(PhotoZoomLevel - Math.Sign(notches), 0, PhotoZoomLevels.Length - 1);
+                bool moved = closer != PhotoZoomLevel;
+                PhotoZoomLevel = closer;
+                return moved;
+            }
             int next = Mathf.Clamp(ZoomLevel - Math.Sign(notches), 0, ZoomLevels.Length - 1);
             bool changed = next != ZoomLevel;
             ZoomLevel = next;
@@ -264,6 +280,32 @@ namespace GolemFactory.Player
             Focus = CameraFocus.Place;
             _alertGolem = null;
             return true;
+        }
+
+        /// <summary>
+        /// Photo mode opens: the camera goes where the player moves the view, from the zoom it had
+        /// (docs/photo-milestones-design.md §1). Refused, false, during the tower's event, the
+        /// finale and on the title.
+        /// </summary>
+        public bool BeginPhoto()
+        {
+            if (TowerPhase == TowerEventPhase.GlideIn || TowerPhase == TowerEventPhase.Reveal || InFinale || Focus == CameraFocus.Showcase)
+            {
+                return false;
+            }
+            PhotoZoomLevel = Array.IndexOf(PhotoZoomLevels, ZoomLevels[ZoomLevel]);
+            Focus = CameraFocus.Photo;
+            _alertGolem = null;
+            return true;
+        }
+
+        /// <summary>Photo mode closed: the camera glides back to the player, at the zoom they had before.</summary>
+        public void EndPhoto()
+        {
+            if (Focus == CameraFocus.Photo)
+            {
+                Focus = CameraFocus.Player;
+            }
         }
 
         /// <summary>The panel closed: the camera goes back to the player.</summary>
@@ -365,7 +407,7 @@ namespace GolemFactory.Player
         /// </summary>
         public float GlideSpeed => !Motion.CameraGlides || Focus == CameraFocus.Showcase
             ? float.PositiveInfinity // the showcase's drift is its own smooth path
-            : Focus == CameraFocus.Player && TowerPhase != TowerEventPhase.GlideBack
+            : (Focus == CameraFocus.Player || Focus == CameraFocus.Photo) && TowerPhase != TowerEventPhase.GlideBack
                 ? CameraRigRules.FollowLerpSpeed
                 : FocusGlideSpeed;
 
