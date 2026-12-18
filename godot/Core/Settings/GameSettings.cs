@@ -72,6 +72,8 @@ namespace GolemFactory.Settings
         public bool DayAndNight = true;
         /// <summary>Stripes on a golem's source tile, and the guide naming them (<see cref="ColourMarks"/>).</summary>
         public bool ColorBlindMarks;
+        /// <summary>Off, the title doesn't look for a newer version; Settings' button still does (docs/updates-design.md §3).</summary>
+        public bool CheckForUpdates = true;
         public KeyBindings Keys = KeyBindings.Defaults();
 
         /// <summary>The canvas every screen is laid out for (the Unity prefabs' reference, Ugui).</summary>
@@ -110,6 +112,7 @@ namespace GolemFactory.Settings
                 ["reduced_motion"] = ReducedMotion ? "1" : "0",
                 ["day_and_night"] = DayAndNight ? "1" : "0",
                 ["colorblind_marks"] = ColorBlindMarks ? "1" : "0",
+                ["check_updates"] = CheckForUpdates ? "1" : "0",
             };
             foreach (KeyValuePair<string, string> pair in Keys.ToPairs())
             {
@@ -137,6 +140,7 @@ namespace GolemFactory.Settings
             s.ReducedMotion = pairs.TryGetValue("reduced_motion", out string r) && r == "1";
             s.DayAndNight = !pairs.TryGetValue("day_and_night", out string n) || n != "0";
             s.ColorBlindMarks = pairs.TryGetValue("colorblind_marks", out string c) && c == "1";
+            s.CheckForUpdates = !pairs.TryGetValue("check_updates", out string k) || k != "0";
             foreach (KeyValuePair<string, string> pair in pairs)
             {
                 if (pair.Key.StartsWith("key.", StringComparison.Ordinal))

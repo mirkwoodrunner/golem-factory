@@ -182,20 +182,29 @@ namespace GolemFactory.Nodes
     /// Watches every event for <see cref="InputDevices"/>, before the GUI or any node handles it.
     /// The player adds one. Hides the pointer while the pad is in use, so a mouse left resting over
     /// the world doesn't show a cursor the pad isn't moving.
+    /// It listens to the window, not <c>_Input</c>: nodes later in the tree get <c>_Input</c> first, and the
+    /// title and every screen mark the pad's events handled there, so a pad picked up on the title, or
+    /// while a screen was open, was never seen and the screen ignored it.
     /// </summary>
     public partial class InputDeviceNode : Node
     {
+        private Window _window;
+
         public override void _Ready()
         {
             InputDevices.Changed += OnChanged;
+            _window = GetTree().Root;
+            _window.WindowInput += InputDevices.Observe;
         }
 
         public override void _ExitTree()
         {
             InputDevices.Changed -= OnChanged;
+            if (_window != null)
+            {
+                _window.WindowInput -= InputDevices.Observe;
+            }
         }
-
-        public override void _Input(InputEvent e) => InputDevices.Observe(e);
 
         /// <summary>The pointer mode last asked for: headless runs ignore <c>Input.MouseMode</c>, so a scenario reads this.</summary>
         public static Input.MouseModeEnum AppliedMode { get; private set; } = Input.MouseModeEnum.Visible;

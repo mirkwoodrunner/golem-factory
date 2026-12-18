@@ -77,7 +77,8 @@ after it's built**, so a scenario must not click something in the same step that
 (kind, index, control, and the scrolling list a stop is in) and act on `Current`. Not Godot's
 focus, which a rebuild from data drops. While the screen is open, mark every joypad event handled
 in its `_Input` and read the pad by polling, or LB steps the build menu and the d-pad zooms the
-camera behind it. The A, E or Y that opened it is still "just pressed" in the frame it opens, so
+camera behind it. Which device is in use is noted from the window (`InputDeviceNode`), before any
+`_Input`, so marking them handled doesn't hide the pad from it. The A, E or Y that opened it is still "just pressed" in the frame it opens, so
 its buttons wait a frame. The pad's A presses the stop, so it must not also close the screen; B
 closes. See `WorkbenchScreen.Pad.cs`, `ConstructionPanelNode.Pad.cs`, `CrateScreen.Pad.cs`; a
 screen of ordinary controls uses `PadFocus.ControlsIn`, `Press` and `StepSlider`

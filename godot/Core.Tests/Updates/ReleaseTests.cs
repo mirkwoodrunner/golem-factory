@@ -127,6 +127,13 @@ namespace GolemFactory.Tests.Updates
             UpdateManifest manifest = ReleaseBuilder.Describe(_folder, GameVersion.Parse("0.2.0"), UpdateManifest.Linux);
             UpdateManifest read = UpdateManifest.FromJson(manifest.ToJson());
             Assert.AreEqual(manifest.ToJson(), read.ToJson());
+            using (var json = System.Text.Json.JsonDocument.Parse(manifest.ToJson()))
+            {
+                CollectionAssert.AreEqual(new[] { "version", "platform", "tag", "files" }, json.RootElement.EnumerateObject().Select(p => p.Name),
+                    "only the fields: a computed Version beside version is one key twice to PowerShell");
+                CollectionAssert.AreEqual(new[] { "path", "size", "sha256", "exec", "release" },
+                    json.RootElement.GetProperty("files")[0].EnumerateObject().Select(p => p.Name));
+            }
 
             foreach (string path in new[] { "../GolemFactory.pck", "/etc/passwd", "a\\b.dll", "C:/x.dll", "a//b", "a/./b", "" })
             {

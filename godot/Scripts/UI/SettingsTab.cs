@@ -34,6 +34,16 @@ namespace GolemFactory.Nodes
         public CheckBox ReducedMotion { get; private set; }
         public CheckBox DayAndNight { get; private set; }
         public CheckBox ColorBlindMarks { get; private set; }
+
+        // --- Updates (docs/updates-design.md §3) ---------------------------------------------------
+        public Label UpdateLine { get; private set; }
+        public Button CheckUpdates { get; private set; }
+        public Button InstallUpdate { get; private set; }
+        public Button GoBack { get; private set; }
+        public CheckBox CheckAtStart { get; private set; }
+        private int _updatesShown = -2;
+        private float _updatesWidth;
+        private GolemFactory.Updates.GameUpdater _updatesFor;
         public Button ResetKeys { get; private set; }
 
         /// <summary>Under the UI scale slider: the setting, and the scale the window allows if lower.</summary>
@@ -94,6 +104,7 @@ namespace GolemFactory.Nodes
             ReducedMotion = Check(column, "ReducedMotion", "Reduced motion", Settings.ReducedMotion, on => { Settings.ReducedMotion = on; Commit(); });
             DayAndNight = Check(column, "DayAndNight", "Day and night", Settings.DayAndNight, on => { Settings.DayAndNight = on; Commit(); });
             ColorBlindMarks = Check(column, "ColorBlindMarks", "Colour-blind marks", Settings.ColorBlindMarks, on => { Settings.ColorBlindMarks = on; Commit(); });
+            BuildUpdates(column);
 
             // The reset sits beside the heading, not under the list: each key added would push it
             // further out of the column's sight. The rows are closer together for the same reason.
@@ -145,6 +156,7 @@ namespace GolemFactory.Nodes
                 return;
             }
             ShowScale(); // the window may have been resized
+            ShowUpdates();
             if (!IsCapturing && KeyStatus.Text != Idle && (KeyStatus.Text == IdleText || KeyStatus.Text == GolemFactory.Settings.PadPhrasing.Apply(IdleText)))
             {
                 KeyStatus.Text = Idle; // the device changed
@@ -291,6 +303,84 @@ namespace GolemFactory.Nodes
             {
                 yield return KeyNames.Display(k);
             }
+        }
+
+        // The buttons sit on the heading's row, as Keys' reset does, and the note on going back shares the status line:
+        // with its own rows the section pushed the column past the screen at the default scale.
+        private void BuildUpdates(Control column)
+        {
+            var heading = new HBoxContainer { Name = "UpdatesHeadingRow" };
+            heading.AddThemeConstantOverride("separation", 8);
+            column.AddChild(heading);
+            Label title = Ugui.Text("UpdatesHeading", GolemFactory.Updates.UpdateText.Heading, 18, ManagementScreen.HeaderInk, bold: true);
+            title.CustomMinimumSize = new Vector2(90f, 24f);
+            heading.AddChild(title);
+            CheckUpdates = UpdateButton(heading, "CheckUpdates", GolemFactory.Updates.UpdateText.CheckNow, () => _ = GameUpdates.Current?.Check(byHand: true));
+            InstallUpdate = UpdateButton(heading, "InstallUpdate", GolemFactory.Updates.UpdateText.UpdateNow, GameUpdates.Act);
+            GoBack = UpdateButton(heading, "GoBack", "", () => _ = GameUpdates.Current?.GoBack());
+            UpdateLine = Ugui.Text("UpdateLine", "", 14, ManagementScreen.ItemNameInk);
+            UpdateLine.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            UpdateLine.ClipText = false;
+            UpdateLine.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming; // trimming reports one line's height
+            column.AddChild(UpdateLine);
+            CheckAtStart = Check(column, "CheckAtStart", GolemFactory.Updates.UpdateText.CheckAtStart, Settings.CheckForUpdates,
+                on => { Settings.CheckForUpdates = on; Commit(); });
+            ShowUpdates();
+        }
+
+        private static Button UpdateButton(Control parent, string name, string text, Action press)
+        {
+            var button = new Button { Name = name, Text = text, FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(0f, 26f) };
+            button.Pressed += press;
+            parent.AddChild(button);
+            return button;
+        }
+
+        /// <summary>The section's line and buttons, from the updater: redrawn only when it or the column's width changed.</summary>
+        private void ShowUpdates()
+        {
+            if (UpdateLine == null)
+            {
+                return;
+            }
+            GolemFactory.Updates.GameUpdater updater = GameUpdates.Current;
+            float width = UpdateLine.GetParent<Control>().Size.X;
+            if (updater == _updatesFor && (updater?.Version ?? -1) == _updatesShown && width == _updatesWidth)
+            {
+                return;
+            }
+            _updatesFor = updater;
+            _updatesShown = updater?.Version ?? -1;
+            _updatesWidth = width;
+            ShowUpdatesText(updater);
+            // A wrapped label in a column is only as tall as it was measured at its width (godot/Scripts/UI/CLAUDE.md).
+            UpdateLine.CustomMinimumSize = new Vector2(0f, width > 0f ? HudStyle.HeightAt(UpdateLine, width) : 18f);
+        }
+
+        private void ShowUpdatesText(GolemFactory.Updates.GameUpdater updater)
+        {
+            if (updater == null)
+            {
+                UpdateLine.Text = BuildInfo.Line + "  ·  " + GolemFactory.Updates.UpdateText.NotThisBuild;
+                CheckUpdates.Visible = InstallUpdate.Visible = GoBack.Visible = false;
+                return;
+            }
+            // The updater's version, which is the build's: a scenario's updater may say another.
+            string running = GolemFactory.Updates.UpdateText.RunningLine(updater.Running) + (BuildInfo.FromProject ? " · from the project" : "");
+            string line = running + "  ·  " + GolemFactory.Updates.UpdateText.Status(updater);
+            CheckUpdates.Visible = true;
+            CheckUpdates.Disabled = !updater.CanCheck;
+            bool downloading = updater.State == GolemFactory.Updates.UpdateState.Downloading;
+            InstallUpdate.Visible = updater.CanUpdate || downloading;
+            InstallUpdate.Text = downloading ? "Stop" : GolemFactory.Updates.UpdateText.UpdateNow;
+            GolemFactory.Updates.GameVersion? previous = updater.CanGoBack ? updater.PreviousVersion : null;
+            GoBack.Visible = previous.HasValue;
+            if (previous.HasValue)
+            {
+                GoBack.Text = GolemFactory.Updates.UpdateText.GoBack(previous.Value);
+                line += " " + GolemFactory.Updates.UpdateText.GoBackNote(updater.Running, previous.Value);
+            }
+            UpdateLine.Text = line;
         }
 
         private static CheckBox Check(Control parent, string name, string text, bool value, Action<bool> set)

@@ -109,6 +109,11 @@ namespace GolemFactory.Nodes
                 }
                 return;
             }
+            if (Input.IsActionJustPressed(PlayerNode.Inventory))
+            {
+                GameUpdates.Act(); // Y, as the plate says
+                return;
+            }
             if (step.Y != 0f)
             {
                 _menu.Move((int)step.Y);

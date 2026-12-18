@@ -87,6 +87,7 @@ namespace GolemFactory.Nodes.Scenarios
                 ["settings"] = () => new SettingsScenario(),
                 ["accessibility"] = () => new AccessibilityScenario(),
                 ["title"] = () => new TitleScenario(),
+                ["updates"] = () => new UpdatesScenario(),
                 ["slots"] = () => new SlotsScenario(),
                 ["overview"] = () => new OverviewScenario(),
                 ["creative"] = () => new CreativeScenario(),

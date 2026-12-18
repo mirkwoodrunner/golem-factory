@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace GolemFactory.Updates
 {
@@ -31,8 +32,11 @@ namespace GolemFactory.Updates
         /// <summary>Its signature's file: "manifest-linux.json.sig".</summary>
         public static string SignatureName(string platform) => FileName(platform) + ".sig";
 
+        // Computed, so never written: a "Version" beside "version" is one key twice to PowerShell's ConvertFrom-Json.
+        [JsonIgnore]
         public GameVersion Version => GameVersion.Parse(version);
 
+        [JsonIgnore]
         public long TotalSize
         {
             get
@@ -111,6 +115,7 @@ namespace GolemFactory.Updates
         /// Its name on the release, flat and unique to its content: "&lt;sha256&gt;-GolemFactory.pck". Two releases, or two
         /// folders, with the same bytes share one.
         /// </summary>
+        [JsonIgnore]
         public string Asset => sha256 + "-" + Path.GetFileName(path);
 
         /// <summary>A relative path that stays in the game's folder: no rooted path, no "..", no empty part, no backslash.</summary>

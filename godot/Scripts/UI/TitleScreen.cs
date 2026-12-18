@@ -168,6 +168,7 @@ namespace GolemFactory.Nodes
                 Settings.Refresh(ManagementTab.Settings);
             }
             PadProcess(delta);
+            ShowUpdate();
         }
 
         // --- A chapter start, on the scene it started -------------------------------------------
@@ -369,6 +370,10 @@ namespace GolemFactory.Nodes
                     PickSlot(SlotBoard.Selected);
                 }
             }
+            else if (IsUpdateKey(e))
+            {
+                GameUpdates.Act();
+            }
             else if (_menu.Selected == TitleChoice.Chapter &&
                      (e.IsActionPressed("ui_left") || e.IsActionPressed(PlayerNode.MoveLeft)))
             {
@@ -464,6 +469,7 @@ namespace GolemFactory.Nodes
             _version.OffsetTop = -34f;
             _version.OffsetBottom = -12f;
             _main.AddChild(_version);
+            BuildUpdatePlate();
 
             BuildSettings();
             BuildLoad();

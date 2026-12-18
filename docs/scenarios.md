@@ -264,6 +264,19 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   chapters' golems standing, the player beside them, and the HUD and guide up. Writes only
   `user://scenario-saves` (emptied at the end) and `user://scenario-settings.cfg`. Captures
   `title`, `title-settings`, `title-continue`, `title-notice`, `title-chapter`, `chapter-start`.
+- `updates` (Sandbox, reloaded onto the title): updating from the title and Settings (`docs/updates-design.md` §3), against
+  releases in a folder under `user://` signed with the scenario's own key, updating a scratch copy of a game's folder: never
+  the network or the running game. The game's own updater is off under a scenario. The title opens and its look offers 0.2.0
+  on a plate over the version, in the corner, whole and clear of the menu, the folder untouched. U downloads, the bar filling;
+  U again stops it with the folder as it was; a click on the plate tries again and installs it, the new files in and the old
+  kept in `previous/`; U then does nothing. Settings says it's installed with nothing to press, its column needing no
+  scrolling. Restarted on 0.2.0, Check for updates says it's the newest and offers "Go back to 0.1.0" with the note in its
+  line; going back restores 0.1.0's files and leaves nothing kept; the start-up setting turns off and on by click; Escape back,
+  the title says 0.1.0 is back. Then the pad picked up on the title, from the keyboard: the hint and the plate name the pad's
+  buttons, and Y installs. A release signed with another key is refused and the title says why; no connection at the start
+  says nothing. Captures `update-offered`, `update-downloading`, `update-installed`, `update-settings`. With
+  `--update-release-folder=<folder>`, run in an exported build, it updates that build's own folder instead, with the key it
+  holds (§9).
 - `slots` (Sandbox, across reloads): the save slots and the autosave (`docs/menus-design.md` §7)
   with real keys and clicks. A save from before slots moves into Slot 1 and the title offers it
   (Continue, Load "1 save"); the title's Load lists the slots, the keys walk the ones that load,

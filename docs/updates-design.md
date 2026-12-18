@@ -1,6 +1,6 @@
 # Updates from inside the game
 
-**Status: the user accepted all six recommendations in §7 on 2026-12-18. Step 1, versions and the release script, is built (§8). Step 2 is next.**
+**Status: the user accepted all six recommendations in §7 on 2026-12-18. Steps 1 and 2 are built (§8, §9). Step 3, the first real release and the Deck, is the user's.**
 
 ## The problem
 
@@ -70,9 +70,8 @@ versions behind downloads only what differs from what they have.
   on disk, checks each one, and stages them. Cancel or a lost connection leaves the game as it was. The next try reuses the
   files that were already staged and checked.
 - **The swap:** each old file is renamed into `previous/` beside the game, and each new one is moved into its place. On Linux,
-  that works while the game is running. On Windows, the engine holds the pack file open, and Windows might refuse to rename it.
-  Step 2 tests this first. If Windows refuses, the swap waits until the game quits: a small script left beside the game finishes
-  it once the game's process has ended. The plate then reads "Version 0.4.2 is installed · Quit and start again
+  that works while the game is running, and on Windows too: measured in step 2, a running game's pack, executable, game
+  assemblies and .NET runtime all rename, so no script has to finish the swap after the game quits (§9). The plate then reads "Version 0.4.2 is installed · Quit and start again
   to play it". The version running doesn't change until then (decision 3).
 - **Going back:** `previous/` keeps the last version's files. If the new one misbehaves, the Settings tab offers "Go back to
   0.4.1" until the next update, which swaps them back the same way. A save made in the newer version might not load in the
@@ -155,3 +154,42 @@ Each one is shown to you before it's committed.
 - **Windowed scenarios start with the real cursor off the game's window** (`ScenarioRunner`). A scenario's clicks on the world
   warp the cursor, and where one run left it sat over the next run's window, where a pointer event sent to a control lit
   nothing: `title` failed or passed by what ran before it.
+
+## 9. Step 2 as built
+
+- **Core's `GameUpdater`** checks, plans, downloads, swaps and goes back, on worker threads; a node reads its state each frame and
+  redraws when its `Version` changes. `IReleaseSource` is where releases come from: `GitHubReleases` over HTTPS, with the
+  generic User-Agent `GolemFactory-Updater` and a 30 second stall limit on each read, or `FolderReleases` for tests and the
+  scenario. `UpdateText` is every word the player sees.
+- **Checking:** the signature first, then the manifest, then the platform, then the version. A newer one is planned by comparing
+  each listed file's size and checksum with the game's folder, so only what differs downloads, from the release that holds
+  it. A folder that can't be written is found before anything downloads (`CanInstall`), and says where the new version is.
+- **Downloading:** into `update-staging/<version>/`, each file checked against its size and checksum, and refused the moment
+  more arrives than it should be. A file already staged and whole is kept, so a try after a stop or a lost connection
+  downloads only the rest. A file the manifest lists but the release lacks is damage, not "no release".
+- **The swap:** `previous/` holds what each new file replaced, the files the update added (`added.txt`) and the version it
+  replaced (`version.txt`). The version before last's `previous/` waits beside the staging until the swap is done, so a swap
+  that fails halfway undoes every move and puts it back. Measured on Windows with the game running: the pack, executable, game
+  assemblies and runtime all rename, so the swap happens at once. On Linux, the executable gets its mode back after the move.
+- **Going back** puts `previous/` back, takes away what the update added, and offers the newer version again on the next
+  check.
+- **The title** (`TitleScreen.Updates`) shows a plate over the version: "Version 0.2.0 is ready · 1.4 MB · [U] Update", with
+  [Y] while the pad is in use, a bar while it downloads, and "Quit and start again to play it" once installed. U, the pad's Y
+  and a click update, or stop a download. The look at the start says nothing on the title when it fails for want of a
+  connection; a look asked for in Settings says why.
+- **Settings** has an Updates section in the left column: its buttons on the heading's row, as Keys' reset is, then one line
+  saying the version and where things are (with the note that a newer save might not load in the older version, beside
+  "Go back to 0.1.0"), then "Look for updates when the game starts" (`check_updates` in the settings file, on by default).
+  The whole column still shows at once at the default scale.
+- **`GameUpdates`** keeps the one updater for the run, past the reload that starts a game. It's made only in an exported build
+  with a release key, on Linux or Windows, and never under a scenario or a demo.
+- **Found on the way, and fixed:** the device the player is using was noted in an early node's `_Input`, and later nodes get
+  `_Input` first. The title and every screen mark the pad's events handled there, so a pad picked up on the title, as the
+  Deck's always is at the start, or while a screen was open, was never seen, and the screen ignored it. `InputDeviceNode` now
+  listens to the window, which hears every event before any node.
+- **Checked end to end on Windows:** releases 0.1.0 and 0.1.1 made with a scratch key (0.1.1 with one game DLL changed), 0.1.0
+  installed from its zip, and the installed copy updated itself under the `updates` scenario's exported mode
+  (`--update-release-folder=`): 7.9 MB, the pack and the DLL swapped while it ran. Started again, the copy's title read
+  "Version 0.1.1" and its DLL was 0.1.1's. Linux waits for the Deck (step 3).
+- `docs/testers.md` is the page for testers: the first install on the Deck and on Windows, updating, and what to report.
+
