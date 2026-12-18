@@ -6,6 +6,6 @@ namespace GolemFactory.Updates
     /// </summary>
     public static class ReleaseKey
     {
-        public const string Public = "";
+        public const string Public = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEk6h57wbvVrXhQnbU8cHlZ8/+tSrJ\n4EjKm5ojjlDPCR6wawVguUU0oU3hjEoSXyDTotsMumC2dpuaq2U9QgEQhA==\n-----END PUBLIC KEY-----";
     }
 }
