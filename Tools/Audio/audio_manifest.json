@@ -29,10 +29,19 @@
     "ui.place": {"source": "100_cc0_sfx/wooden_01.ogg"},
     "ui.demolish": {"source": "mechanical_sounds/clank1.wav"},
     "ui.collect": {"source": "kenney_rpg/handleCoins2.ogg"},
+    "ui.shutter": {"generator": "synth_ui.py"},
     "music.layer.1": {"generator": "synth_music.py", "loop": true},
     "music.layer.2": {"generator": "synth_music.py", "loop": true},
     "music.layer.3": {"generator": "synth_music.py", "loop": true},
     "music.layer.4": {"generator": "synth_music.py", "loop": true},
-    "music.tower-fanfare": {"generator": "synth_music.py"}
+    "music.tower-fanfare": {"generator": "synth_music.py"},
+    "amb.tower-bell": {"generator": "synth_music.py"},
+    "amb.tower-stroke": {"generator": "synth_music.py"},
+    "music.finale": {"generator": "synth_music.py"},
+    "voice.scavenger": {"generator": "synth_voices.py"},
+    "voice.overclocker": {"generator": "synth_voices.py"},
+    "voice.presser": {"generator": "synth_voices.py"},
+    "voice.hauler": {"generator": "synth_voices.py"},
+    "voice.zeppelin": {"generator": "synth_voices.py"}
   }
 }

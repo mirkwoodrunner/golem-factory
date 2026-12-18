@@ -17,7 +17,8 @@ namespace GolemFactory.Nodes.Scenarios
     /// <summary>
     /// Selling golems to the city (docs/golem-sales-design.md), with real keys and clicks:
     /// <list type="number">
-    ///   <item>The office opens with the first smelter, and the first golem order posts: Scavengers.</item>
+    ///   <item>The office opens with the first smelter, and the first golem order posts: Scavengers.
+    ///   F1's guide hangs clear of the HUD's two lines, the contract's and the order's.</item>
     ///   <item>A Scavenger built at the station, G picks it up, W walks it to the office; the prompt
     ///   offers the sale, E sells it: gone, the hands empty, the HUD counting one.</item>
     ///   <item>E at the office: the notice shows the order (no id drawn).</item>
@@ -98,7 +99,15 @@ namespace GolemFactory.Nodes.Scenarios
                 return _first?.Chassis == Scavenger ? null : "order " + _first?.Chassis;
             });
             Until("the HUD shows it", 1, () =>
-                Hud.OrderLine == "Golem order · 0 of " + GolemOrderText.Golems(Scavenger, _first.Count) ? null : $"HUD '{Hud.OrderLine}'");
+                Hud.City.Order.LineText == $"{_first.Requester} wants Scavengers" && Hud.City.Order.CountText == $"0 of {_first.Count}"
+                    ? null : $"HUD '{Hud.City.Order.LineText}', '{Hud.City.Order.CountText}'");
+            Do("F1 for the guide", () => { Tap(Key.F1); return null; });
+            Do("it hangs clear of both lines, the contract's and the order's", () =>
+            {
+                ScenarioCapture.Shot(Runner.GetViewport(), "sales-guide");
+                return Hud.City.Contract.HeadingText == "" ? "no contract over the order" : GuideOverColumn();
+            });
+            Do("F1 puts it away", () => { Tap(Key.F1); return null; });
         }
 
         // --- 1. By hand: G, walk, E ------------------------------------------------------------
@@ -158,7 +167,7 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 return Hands.LastStatusMessage.StartsWith("Sold " + GolemNames.Short(_golem) + " to the ") ? null : Hands.LastStatusMessage;
             });
-            Until("the HUD counts it", 1, () => Hud.OrderLine.StartsWith("Golem order · 1 of ") ? null : $"HUD '{Hud.OrderLine}'");
+            Until("the HUD counts it", 1, () => Hud.City.Order.CountText.StartsWith("1 of ") ? null : $"HUD '{Hud.City.Order.CountText}'");
         }
 
         // --- 2. The notice ---------------------------------------------------------------------

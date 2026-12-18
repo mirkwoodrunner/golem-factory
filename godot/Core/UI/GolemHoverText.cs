@@ -17,16 +17,22 @@ namespace GolemFactory.UI
         public string Fix { get; }
         public string Route { get; }
 
-        public HoverCard(string title, string state, string fix, string route)
+        /// <summary>How long it has served and what it has done; "" on the card of one that has stopped, which is for the fix.</summary>
+        public string Record { get; }
+
+        public HoverCard(string title, string state, string fix, string route, string record = "")
         {
+            Record = record;
             Title = title;
             State = state;
             Fix = fix;
             Route = route;
         }
 
-        /// <summary>The non-empty lines, one per line.</summary>
-        public string Text
+        /// <summary>The non-empty lines, one per line; and the same without the record, which is drawn dimmer.</summary>
+        public string Text => string.IsNullOrEmpty(Record) ? Facts : Facts + "\n" + Record;
+
+        public string Facts
         {
             get
             {
@@ -73,8 +79,9 @@ namespace GolemFactory.UI
         /// For a waiting golem, the golems that will fill its source (<c>StallFactsProbe.FeedersOf</c>,
         /// §17): the state line names them instead of the empty source. Null or empty: as before.
         /// </param>
+        /// <param name="today">The city's day, for the record's line.</param>
         public static HoverCard Compose(GolemEntity golem, GolemMood mood, StallFacts facts, TileNames tiles,
-            bool strainingHeld = false, IReadOnlyList<GolemEntity> feeders = null)
+            bool strainingHeld = false, IReadOnlyList<GolemEntity> feeders = null, long today = 0)
         {
             if (golem == null)
             {
@@ -90,6 +97,7 @@ namespace GolemFactory.UI
             string source = tiles != null ? tiles.Name(golem.SourceCell) : TileNames.Cell(golem.SourceCell);
             string target = tiles != null ? tiles.Name(golem.TargetCell) : TileNames.Cell(golem.TargetCell);
             string route = "From " + source + " → to " + target;
+            string record = GolemRecordText.Line(golem.Record, today);
 
             switch (mood)
             {
@@ -102,13 +110,13 @@ namespace GolemFactory.UI
                             StallDiagnostics.PlayerResource(golem, StallReason.NoSteam, golem.StallResourceId, tiles), 0, golem.SteamShortage),
                         SteamFix(golem.SteamShortage), route);
                 case GolemMood.Waiting:
-                    return new HoverCard(title, Waiting(golem, facts, source, target, feeders), "", route);
+                    return new HoverCard(title, Waiting(golem, facts, source, target, feeders), "", route, record);
                 case GolemMood.Unprogrammed:
-                    return new HoverCard(title, $"No program · press {KeyNames.Interact} at it to open the Workbench", "", route);
+                    return new HoverCard(title, $"No program · press {KeyNames.Interact} at it to open the Workbench", "", route, record);
                 case GolemMood.Sleeping:
-                    return new HoverCard(title, "Sleeping until its trigger: " + Trigger(golem.Program.logicCore), "", route);
+                    return new HoverCard(title, "Sleeping until its trigger: " + Trigger(golem.Program.logicCore), "", route, record);
                 default:
-                    return new HoverCard(title, Working(golem, mood == GolemMood.Straining && strainingHeld), "", route);
+                    return new HoverCard(title, Working(golem, mood == GolemMood.Straining && strainingHeld), "", route, record);
             }
         }
 

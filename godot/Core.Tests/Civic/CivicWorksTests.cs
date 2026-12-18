@@ -183,20 +183,6 @@ namespace GolemFactory.Tests.Civic
         }
 
         [Test]
-        public void ThePanelsHeadline_FitsTheTowersLength()
-        {
-            CompleteTheTower();
-            Civic.Tick(1);
-            string line = CivicText.Headline(Civic, Civic.Site.BuildReading());
-            Assert.AreEqual("The Tramway 1/2 - 0% - x0.00", line);
-            Assert.LessOrEqual(line.Length, "Stage 4 The Chronometer - 100% - x3.00".Length, "the tower's longest");
-            foreach (CivicWorkDefinition work in Civic.Works)
-            {
-                Assert.LessOrEqual((work.workName + " 3/3 - 100% - x3.00").Length, "Stage 4 The Chronometer - 100% - x3.00".Length, work.workName);
-            }
-        }
-
-        [Test]
         public void CreativeHasNone()
         {
             SandboxWorld creative = CreativeTests.Compose(creative: true);

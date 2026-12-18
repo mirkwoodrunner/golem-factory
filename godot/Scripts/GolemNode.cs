@@ -38,17 +38,29 @@ namespace GolemFactory.Nodes
         public static GolemNode Host(GolemEntity entity) =>
             new GolemNode { Entity = entity, GolemId = entity.GolemId, Name = entity.GolemId };
 
-        public override void _EnterTree() => AddToGroup(GolemNodeGroup.Name);
+        /// <summary>
+        /// Every golem node in the tree, for what looks at them all each frame: asking the tree for the group
+        /// makes an engine object a call.
+        /// </summary>
+        public static readonly System.Collections.Generic.List<GolemNode> All = new System.Collections.Generic.List<GolemNode>();
+
+        public override void _EnterTree()
+        {
+            AddToGroup(GolemNodeGroup.Name);
+            All.Add(this);
+        }
 
         public override void _Ready()
         {
             _world = WorldNode.Find(this);
+            _seed = GolemHabits.SeedOf(Entity.GolemId);
             BuildVisuals();
             SyncToEntity();
         }
 
         public override void _ExitTree()
         {
+            All.Remove(this);
             if (Entity == null)
             {
                 return;
@@ -59,12 +71,47 @@ namespace GolemFactory.Nodes
             _badge?.QueueFree(); // on the shared layer, not under this node
         }
 
+        // Undoing a stamp can remove 60 golems at once. All of them are out of sight that frame, and their
+        // nodes, 14 each, are freed a few a frame: together they took longer than a frame has.
+        private const int FreedPerFrame = 4;
+        private static ulong _freeingFrame;
+        private static int _freed;
+        private bool _left;
+
+        private void Leave()
+        {
+            if (!_left)
+            {
+                _left = true;
+                Visible = false;
+                _badge.Visible = false;
+                All.Remove(this);
+            }
+            ulong frame = Engine.GetProcessFrames();
+            if (frame != _freeingFrame)
+            {
+                _freeingFrame = frame;
+                _freed = 0;
+            }
+            if (_freed++ < FreedPerFrame)
+            {
+                QueueFree();
+            }
+        }
+
+        // A string makes an engine object a call, and a stamp builds 60 golems.
+        private static readonly StringName PanelStyle = "panel";
+        private static readonly StringName FontName = "font";
+        private static readonly StringName FontSize = "font_size";
+        private static readonly StringName FontColour = "font_color";
+        private static readonly StringName StripesName = "Stripes";
+
         public override void _Process(double delta)
         {
             using var perf = NodePerf.Measure("node.golems");
             if (Entity.IsRemoved)
             {
-                QueueFree();
+                Leave();
                 return;
             }
             _time += (float)delta;
@@ -79,9 +126,11 @@ namespace GolemFactory.Nodes
                 }
                 return;
             }
+            // Only while it's drawn as one that runs: a badge still red for its dwell is red.
+            _greeting = GolemMoodRules.IsStopped(_mood) ? -1f : _world.Sandbox.Greetings.AgeOf(Entity);
             SyncToEntity();
             RefreshBadge((float)delta);
-            Animate((float)delta);
+            Animate((float)delta, carried);
         }
 
         // --- Presentation: Unity's GolemVisual, GolemFacingIndicator, GroundShadow and
@@ -162,6 +211,17 @@ namespace GolemFactory.Nodes
         private float _shakeLeft;
         private float _time;
 
+        // Its breathing, blinking and habits run on a time of its own (GolemHabits), or every golem of a load moves in step.
+        private uint _seed;
+        private float OwnTime => GolemHabits.OwnTime(_seed, _time);
+        private GolemHabits.Habit _habit;
+
+        /// <summary>The habit it's in the middle of, or None -- for a scenario.</summary>
+        public GolemHabits.Habit DrawnHabit => _habit;
+
+        // How far into its greeting it is (Core's GolemGreetings), or -1.
+        private float _greeting = -1f;
+
         /// <summary>The golem's mood as drawn (tint, bob, badge).</summary>
         public GolemMood DrawnMood => _mood;
 
@@ -236,7 +296,7 @@ namespace GolemFactory.Nodes
             _targetTile = MakeTile(TargetTint);
             _sourceArrow = MakeTileArrow(_sourceTile);
             _targetArrow = MakeTileArrow(_targetTile);
-            _sourceStripes = new Sprite2D { Name = "Stripes", Texture = StripeTexture(), Visible = false };
+            _sourceStripes = new Sprite2D { Name = StripesName, Texture = StripeTexture(), Visible = false };
             _sourceTile.AddChild(_sourceStripes);
             _sourceTile.MoveChild(_sourceStripes, 0); // under the arrow
 
@@ -247,15 +307,16 @@ namespace GolemFactory.Nodes
             _dropTile.AddChild(_dropArrow);
 
             _badgeLayer = SharedBadgeLayer();
-            _badgeStyle = new StyleBoxFlat { ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 3, ContentMarginBottom = 3 };
+            _badgeStyle = new StyleBoxFlat { ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 3, ContentMarginBottom = 3, BorderColor = Ugui.ToGodot(GolemMoodPalette.BadgeEdge) };
+            _badgeStyle.SetBorderWidthAll(1);
             _badge = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
-            _badge.AddThemeStyleboxOverride("panel", _badgeStyle);
+            _badge.AddThemeStyleboxOverride(PanelStyle, _badgeStyle);
             _badgeLabel = new Label { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
-            _badgeLabel.AddThemeFontSizeOverride("font_size", 12);
-            _badgeLabel.AddThemeColorOverride("font_color", Colors.White);
+            _badgeLabel.AddThemeFontSizeOverride(FontSize, 12);
+            _badgeLabel.AddThemeColorOverride(FontColour, Colors.White);
             _badge.AddChild(_badgeLabel);
             _badgeLayer.AddChild(_badge);
-            _badgeLabel.AddThemeFontOverride("font", _badgeFont ??= new FontVariation { BaseFont = _badgeLabel.GetThemeDefaultFont(), VariationEmbolden = 0.6f });
+            _badgeLabel.AddThemeFontOverride(FontName, _badgeFont ??= new FontVariation { BaseFont = _badgeLabel.GetThemeDefaultFont(), VariationEmbolden = 0.6f });
 
             // Stalls from here on shake the golem; the ones before its view existed don't.
             _stallIncidentsSeen = Entity.StallIncidents;
@@ -331,9 +392,9 @@ namespace GolemFactory.Nodes
             return tile;
         }
 
-        // Which file each (chassis, frame) resolves to, walked once: GolemFrames.Resolve's
+        // Which file each (chassis picture, frame) resolves to, walked once: GolemFrames.Resolve's
         // fallback asks ResourceLoader.Exists, which is too slow for every golem every frame.
-        private static readonly Dictionary<(string stem, GolemFrameKey key), string> ResolvedFrames =
+        private static readonly Dictionary<(string chassisSprite, GolemFrameKey key), string> ResolvedFrames =
             new Dictionary<(string, GolemFrameKey), string>();
 
         // Every body picture, loaded once and held: a golem first drawn mid-run (off screen until
@@ -352,26 +413,28 @@ namespace GolemFactory.Nodes
             Body(GolemFrames.FallbackSprite);
             foreach (ChassisDefinition c in chassis)
             {
-                string stem = GolemFrames.Stem(c.chassisSprite);
                 foreach (Facing facing in Diagnostics.ArtGallery.Facings)
                 {
                     foreach (GolemFrameKey key in Diagnostics.ArtGallery.FramesOf(facing))
                     {
-                        Body(ResolveFrame(stem, key));
+                        Body(ResolveFrame(c.chassisSprite, key));
                     }
                 }
             }
         }
 
-        private static string ResolveFrame(string stem, GolemFrameKey key)
+        private static string ResolveFrame(string chassisSprite, GolemFrameKey key)
         {
-            if (!ResolvedFrames.TryGetValue((stem, key), out string sprite))
+            if (!ResolvedFrames.TryGetValue((chassisSprite, key), out string sprite))
             {
-                sprite = GolemFrames.Resolve(stem, key, name => ResourceLoader.Exists("res://art/" + name));
-                ResolvedFrames[(stem, key)] = sprite;
+                sprite = GolemFrames.Resolve(GolemFrames.Stem(chassisSprite), key, static name => ResourceLoader.Exists("res://art/" + name));
+                ResolvedFrames[(chassisSprite, key)] = sprite;
             }
             return sprite;
         }
+
+        /// <summary>A <paramref name="chassis"/> at rest, facing <paramref name="facing"/>, for a ghost of one.</summary>
+        public static Texture2D PictureOf(ChassisDefinition chassis, Facing facing) => Body(ResolveFrame(chassis?.chassisSprite, GolemFrameKey.Base(facing)));
 
         private static Texture2D Body(string sprite)
         {
@@ -401,7 +464,6 @@ namespace GolemFactory.Nodes
         private void ApplyFrame(bool carried)
         {
             GolemProgram program = Entity.Program;
-            string stem = GolemFrames.Stem(program.chassis?.chassisSprite);
             GolemWorkMotion.Motion motion = GolemWorkMotion.Motion.None;
             float phase = 0f;
             AppendageActionDefinition step = program.CurrentStep;
@@ -416,10 +478,14 @@ namespace GolemFactory.Nodes
                     phase = GolemFrames.StrokePhase(motion, program.StepProgressTicks + fraction, Entity.StepDurationTicks);
                 }
             }
-            GolemFrameKey key = PinnedFrame ?? GolemFrames.FrameFor(_mood, motion, phase, carried, _time, Entity.Facing);
+            GolemFrameKey key = PinnedFrame ?? GolemFrames.FrameFor(_mood, motion, phase, carried, OwnTime, Entity.Facing);
+            if (_greeting >= 0f && !carried && PinnedFrame == null)
+            {
+                key = GolemGreetings.EyesLit(_greeting) ? new GolemFrameKey(GolemFrameState.Idle, 1, Entity.Facing) : GolemFrameKey.Base(Entity.Facing);
+            }
             DrawnFrame = key;
 
-            string sprite = ResolveFrame(stem, key);
+            string sprite = ResolveFrame(program.chassis?.chassisSprite, key);
             if (sprite == _bodySprite)
             {
                 return;
@@ -496,8 +562,10 @@ namespace GolemFactory.Nodes
         /// the moment a stall is published. Only the BODY moves; the node stays on its cell, so
         /// the bob never changes what the golem sorts behind.
         /// </summary>
-        private void Animate(float delta)
+        private void Animate(float delta, bool carried)
         {
+            GolemHabits.Habit before = _habit;
+            _habit = GolemHabits.Habit.None;
             Compat.Color tint = GolemMoodPalette.Tint(_mood);
             _body.Modulate = new Color(tint.r, tint.g, tint.b, tint.a);
 
@@ -545,8 +613,35 @@ namespace GolemFactory.Nodes
             _body.Scale = Vector2.One;
             _body.Skew = 0f;
             GolemAnimationUtility.BobParameters bob = GolemAnimationUtility.BobFor(_mood, BobAmplitude, BobFrequency);
-            float lift = GolemAnimationUtility.ComputeIdleBobOffset(_time, bob.Amplitude, bob.Frequency);
+            float lift = GolemAnimationUtility.ComputeIdleBobOffset(OwnTime, bob.Amplitude, bob.Frequency);
             _body.Position = new Vector2(0f, -lift * GridConversions.CellPixels);
+            if (!carried && GolemHabits.Has(_mood))
+            {
+                DrawHabit(before);
+            }
+            if (_greeting >= 0f)
+            {
+                _body.Position += new Vector2(0f, -GolemGreetings.LiftAt(_greeting) * GridConversions.CellPixels);
+            }
+        }
+
+        /// <summary>Its chassis's habit, over its breathing (docs/golem-character-design.md §1).</summary>
+        private void DrawHabit(GolemHabits.Habit before)
+        {
+            GolemHabits.Pose pose = GolemHabits.PoseAt(GolemHabits.HabitOf(Entity.Program.chassis?.name), _seed, OwnTime, _moodHeld);
+            _habit = pose.Habit;
+            if (_habit == GolemHabits.Habit.None)
+            {
+                return;
+            }
+            _body.Scale = new Vector2(1f, 1f - pose.Sink);
+            _body.Skew = pose.Skew;
+            _body.Position += new Vector2(pose.Shift, -pose.Lift) * GridConversions.CellPixels + GridConversions.FacingStep(Entity.Facing) * pose.Forward;
+            if (_habit == GolemHabits.Habit.Sigh && before != _habit)
+            {
+                Compat.Vector2 chimney = GolemHabits.Chimney(Entity.Facing);
+                (_fx ??= FxLayer.Find(this))?.Spawn(FxKind.Puff, GlobalPosition + new Vector2(chimney.x, -chimney.y));
+            }
         }
 
         // What the Overclocker's glow multiplies its tint toward: a forge-orange over-brightening.
@@ -640,9 +735,8 @@ namespace GolemFactory.Nodes
             // frames (GolemMoodRules.ReclassifyEveryFrames): a stalled golem's mood reads its
             // neighbours, which at 160 golems every frame cost more than the frame had.
             int own = GolemMoodRules.OwnStateSignature(Entity);
-            GolemMood raw = (int)_rawMood >= 0 && !GolemMoodRules.ShouldReclassify((long)Engine.GetProcessFrames(), _moodSlot, own != _ownState)
-                ? _rawMood
-                : Entity.Mood;
+            bool look = (int)_rawMood < 0 || GolemMoodRules.ShouldReclassify((long)Engine.GetProcessFrames(), _moodSlot, own != _ownState);
+            GolemMood raw = look ? Entity.Mood : _rawMood;
             _ownState = own;
             if (raw != _rawMood)
             {
@@ -677,6 +771,7 @@ namespace GolemFactory.Nodes
             GolemMood mood = GolemMoodRules.Presented(raw, _rawHeld, (int)_mood < 0 ? raw : _mood);
             if (mood != _mood)
             {
+                look = true; // its words change with its plate
                 _mood = mood;
                 _moodHeld = 0f;
                 Compat.Color badge = GolemMoodPalette.Badge(mood);
@@ -692,8 +787,12 @@ namespace GolemFactory.Nodes
             // Held for its dwell since it was CLASSIFIED, once drawn: Waiting's badge comes with
             // its tint, not 2 s after it.
             float held = mood == raw ? _rawHeld : _moodHeld;
-            bool show = GolemMoodRules.ShouldShowBadge(mood, held) && !HoverCardUp && !ScreensOpen(GetTree());
-            if (show)
+            bool show = GolemMoodRules.ShouldShowBadge(mood, held) && !HoverCardUp && !_world.Sandbox.BadgesHidden
+                // Under the roof (docs/city-backdrop-design.md §2a) only the golems that have stopped still say so.
+                && (GolemMoodRules.IsStopped(mood) || !_world.Sandbox.WorkshopView.Hides(Entity.Cell));
+            // The words are read when the mood is, or as the badge comes up: composed every frame,
+            // a factory's waiting golems made 40 KB of garbage in each.
+            if (show && (look || !_badge.Visible))
             {
                 RefreshCaption(mood);
             }
@@ -741,7 +840,7 @@ namespace GolemFactory.Nodes
 
         private float PlayerDistanceCells()
         {
-            GolemFactory.World.SandboxWorld sandbox = WorldNode.Find(this)?.Sandbox;
+            GolemFactory.World.SandboxWorld sandbox = _world?.Sandbox;
             if (sandbox?.Interactor == null)
             {
                 return float.MaxValue;
@@ -751,29 +850,12 @@ namespace GolemFactory.Nodes
             return Mathf.Sqrt(dx * dx + dy * dy);
         }
 
+        private string _caption; // what the badge says: reading it back off the label makes a new string
         private const int BadgeResizeFrames = 2;
         private int _badgeResizes = BadgeResizeFrames;
         private UI.TileNames _tileNames;
 
         private UI.TileNames TileNames() => _tileNames ??= WorldNode.Find(this)?.Sandbox?.TileNames;
-
-        private static ulong _screensFrame = ulong.MaxValue;
-        private static bool _screensOpen;
-
-        /// <summary>
-        /// Whether a full screen is up, asked once a frame for every badge rather than once per
-        /// golem: the group scan cost ~10 µs a golem at the endgame's 96.
-        /// </summary>
-        private static bool ScreensOpen(SceneTree tree)
-        {
-            ulong frame = Engine.GetProcessFrames();
-            if (frame != _screensFrame)
-            {
-                _screensFrame = frame;
-                _screensOpen = ModalScreens.AnyOpen(tree);
-            }
-            return _screensOpen;
-        }
 
         /// <summary>
         /// The badge's words. A collecting Haul shows its progress ("5/10 Scrap"); a waiting
@@ -804,8 +886,9 @@ namespace GolemFactory.Nodes
             {
                 text = GolemMoodRules.Caption(mood);
             }
-            if (_badgeLabel.Text != text)
+            if (_caption != text)
             {
+                _caption = text;
                 _badgeLabel.Text = text;
                 _badgeResizes = BadgeResizeFrames;
             }
@@ -816,6 +899,6 @@ namespace GolemFactory.Nodes
     /// <summary>The scene-tree group every <see cref="GolemNode"/> joins.</summary>
     public static class GolemNodeGroup
     {
-        public const string Name = "golems";
+        public static readonly StringName Name = "golems";
     }
 }

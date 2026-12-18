@@ -26,24 +26,31 @@ namespace GolemFactory.Tests.EditMode
             Assert.AreEqual("0.5x", ClockReadout.FormatSpeed(0.5f));
         }
 
-        [Test]
-        public void Describe_Paused_SaysSoPlainlyRegardlessOfSpeed()
+        [TestCase(0, "0:00:00")]
+        [TestCase(9, "0:00:00", TestName = "FormatTime_RoundsDown")]
+        [TestCase(610, "0:01:01")]
+        [TestCase(133300, "3:42:10")]
+        [TestCase(36000000, "1000:00:00", TestName = "FormatTime_HoursAreUncapped")]
+        [TestCase(-5, "0:00:00")]
+        public void FormatTime_IsTheFactorysOwnTime(long tick, string expected)
         {
-            Assert.AreEqual("PAUSED", ClockReadout.Describe(ClockState.Paused, 10f, 4f));
+            Assert.AreEqual(expected, ClockReadout.FormatTime(tick, 10f));
         }
 
         [Test]
-        public void Describe_Running_ReportsTheEffectiveRateNotTheBareMultiplier()
+        public void Describe_IsTheTime_AndPausedSaysSo()
+        {
+            Assert.AreEqual("Paused", ClockReadout.Describe(ClockState.Paused, 610, 10f));
+            Assert.AreEqual("0:01:01", ClockReadout.Describe(ClockState.Running, 610, 10f));
+        }
+
+        [Test]
+        public void DescribeTick_ReportsTheEffectiveRateNotTheBareMultiplier()
         {
             // Speed alone is meaningless without TicksPerSecond -- 2x of 10/s is 20/s.
-            Assert.AreEqual("20 ticks/s", ClockReadout.Describe(ClockState.Running, 10f, 2f));
-        }
-
-        [Test]
-        public void Describe_RunningAtAFractionalRate_KeepsOneDecimal()
-        {
-            Assert.AreEqual("5 ticks/s", ClockReadout.Describe(ClockState.Running, 10f, 0.5f));
-            Assert.AreEqual("2.5 ticks/s", ClockReadout.Describe(ClockState.Running, 5f, 0.5f));
+            Assert.AreEqual("Tick 133,300 · 20 a second", ClockReadout.DescribeTick(ClockState.Running, 133300, 10f, 2f));
+            Assert.AreEqual("Tick 5 · 2.5 a second", ClockReadout.DescribeTick(ClockState.Running, 5, 5f, 0.5f));
+            Assert.AreEqual("Tick 5 · paused", ClockReadout.DescribeTick(ClockState.Paused, 5, 10f, 1f));
         }
 
         [Test]

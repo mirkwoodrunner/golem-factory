@@ -103,7 +103,7 @@ user's call (§9 Q3).
 **Everything holds still** in the first version, the fountain's water included, so Reduced motion
 has nothing to turn off.
 
-**Lamps shed light.** Each casts the sconce's flame colour in a smaller, softer pool
+**Lamps shed light,** from 6 PM to 6 AM (`day-night-design.md`), and stand with their flames out by day. Each casts the sconce's flame colour in a smaller, softer pool
 (`LightingRules.StreetLamp*`), eight at most. Measured at 112 golems with every plot dressed and the
 whole square in view, the frame's p95 was 13.3 to 14.4 ms over three runs, against 13.5 to 13.6 ms for
 the same view bare in the two runs that weren't disturbed. The budget is 16.6 ms. The lights stay.

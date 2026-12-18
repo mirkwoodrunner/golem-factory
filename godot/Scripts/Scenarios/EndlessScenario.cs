@@ -209,18 +209,13 @@ namespace GolemFactory.Nodes.Scenarios
                 EventBus.Publish(new ClockTowerStageCompletedEvent(tower.StageCount, "The Chronometer", true, Sandbox.Clock.CurrentTick));
                 return null;
             });
-            Until("its banner, the end screen, points at the office", 15, () =>
-            {
-                var hud = Tree.Root.FindChild("Hud", true, false) as HudOverlay;
-                if (hud.BannerNext != Contracts.ContractText.EndlessInvitation)
-                {
-                    return $"banner '{hud.BannerText}' / '{hud.BannerNext}'";
-                }
-                return null;
-            });
+            HudFinale Finale() => (Tree.Root.FindChild("Hud", true, false) as HudOverlay).Finale;
+            Until("the finale ends with its card, which points at the office", 25, () =>
+                !Sandbox.Finale.CardReady ? "no card"
+                    : (Finale().Card.FindChild("Next", true, false) as Label).Text != Contracts.ContractText.EndlessInvitation ? "no invitation" : null);
             Do("look at it", () => { ScenarioCapture.Shot(Runner.GetViewport(), "endless-won"); return null; });
-            Until("the banner has gone", 20, () =>
-                (Tree.Root.FindChild("Hud", true, false) as HudOverlay).BannerText == "" ? null : "still showing");
+            Do("click Keep building", () => { Click(Finale().KeepBuilding); return null; });
+            Until("the finale is over", 2, () => Sandbox.Finale.Playing ? "still playing" : null);
             Do("Tab", () => { Tap(Key.Tab); return null; });
             Do("click Overview", () => { Click(Management.TabButtons[ManagementTab.Overview]); return null; });
             Until("the running totals, over the whole game", 1, () =>
@@ -239,7 +234,9 @@ namespace GolemFactory.Nodes.Scenarios
 
         private void PlanCivicWorks()
         {
-            HudOverlay Hud() => Tree.Root.FindChild("Hud", true, false) as HudOverlay;
+            HudTowerCard Card() => (Tree.Root.FindChild("Hud", true, false) as HudOverlay).City.Tower;
+            string ShowsTheTramway(string stage) =>
+                Card().TitleText == "The Tramway" && Card().StageText == stage ? null : $"HUD '{Card().TitleText}', '{Card().StageText}'";
             Do("at the civic works site", () =>
             {
                 Hands.Teleport(new CoreVector3(TownSquare.CivicCentre.x, TownSquare.CivicCentre.y - 3, 0f));
@@ -252,7 +249,7 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "drawn as " + layer?.Civic?.SpritePath;
                 }
-                return Hud().TowerHeadline.StartsWith("The Tramway 1/2 - ") ? null : $"HUD '{Hud().TowerHeadline}'";
+                return ShowsTheTramway("1 of 2");
             });
             Do("the stage nearly built; its goods delivered to the site, as a golem pushes", () =>
             {
@@ -275,15 +272,15 @@ namespace GolemFactory.Nodes.Scenarios
                 ScenarioCapture.Shot(Runner.GetViewport(), "endless-civic");
                 return null;
             });
-            Until("the Rails built: the panel moves on to the Trams", 3, () =>
+            Until("the Rails built: the card moves on to the Trams", 3, () =>
             {
                 if (Sandbox.Civic.StagesBuilt != 1)
                 {
                     return $"stages built {Sandbox.Civic.StagesBuilt}";
                 }
-                if (!Hud().TowerHeadline.StartsWith("The Tramway 2/2 - "))
+                if (ShowsTheTramway("2 of 2") is string wrong)
                 {
-                    return $"HUD '{Hud().TowerHeadline}'";
+                    return wrong;
                 }
                 if (!Sandbox.RunTotalsLine.Contains(" · 1 civic stage built")) // golems sold follow it
                 {

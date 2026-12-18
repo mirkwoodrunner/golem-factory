@@ -2,6 +2,7 @@
   "Civic1_Tramway": {
     "order": 1,
     "workName": "The Tramway",
+    "blueprint": "hud_blueprint_tramway",
     "stages": [
       {
         "stageName": "The Rails",
@@ -36,6 +37,7 @@
   "Civic2_Observatory": {
     "order": 2,
     "workName": "The Observatory",
+    "blueprint": "hud_blueprint_observatory",
     "stages": [
       {
         "stageName": "The Dome",
@@ -88,6 +90,7 @@
   "Civic3_GreatBell": {
     "order": 3,
     "workName": "The Great Bell",
+    "blueprint": "hud_blueprint_great_bell",
     "stages": [
       {
         "stageName": "The Belfry",

@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Golem Factory"
+config/version="0.1.0"
 run/main_scene="res://Scenes/Sandbox.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 
@@ -30,6 +31,7 @@ theme/custom_font="res://fonts/LiberationSans.ttf"
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
+environment/defaults/default_clear_color=Color(0.12, 0.11, 0.11, 1)
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 

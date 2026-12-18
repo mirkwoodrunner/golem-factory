@@ -66,7 +66,7 @@ namespace GolemFactory.UI
                 // actionable fact -- the golem is facing the wrong way or standing in the wrong
                 // place, and "nothing behind me" is the sentence that tells the player to rotate
                 // or move it. Plain ASCII only (no arrow glyphs): TMP's LiberationSans SDF atlas
-                // has no entry for them, same constraint as ComposeStripText's "[!]".
+                // has no entry for them, same constraint as the badge's "[!]".
                 case StallReason.NoSourceAtTile:
                     return string.IsNullOrEmpty(resourceId)
                         ? "nothing behind me"
@@ -291,11 +291,9 @@ namespace GolemFactory.UI
                     : "All golems running.";
             }
 
-            // Plain ASCII, not the U+26A0 glyph -- TMP's default SDF atlas (LiberationSans SDF)
-            // has no entry for it, unlike legacy Text's dynamic OS font fallback, so it would
-            // render as a missing-glyph box.
-            string text = "[!] " + (description ?? Describe(
-                primary.GolemId, primary.Reason, primary.ResourceId, primary.Shortfall, primary.Steam));
+            // Without the badges' "[!]": the strip's plate carries a "!" of its own.
+            string text = description ?? Describe(
+                primary.GolemId, primary.Reason, primary.ResourceId, primary.Shortfall, primary.Steam);
             if (stalledCount > 1)
             {
                 text += "  (+" + (stalledCount - 1) + " more)";

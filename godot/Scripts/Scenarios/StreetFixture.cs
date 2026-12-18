@@ -154,7 +154,7 @@ namespace GolemFactory.Nodes.Scenarios
         }
 
         /// <summary>
-        /// Moves the pointer to a screen point by a motion event alone. The OS cursor is not
+        /// Moves the pointer to a point in the canvas's pixels by a motion event alone. The OS cursor is not
         /// warped: windowed, its own motion event arrived a frame later somewhere else and put
         /// the hover back on the last golem (the `hover` flake, open-items.md §4).
         /// </summary>
@@ -181,6 +181,7 @@ namespace GolemFactory.Nodes.Scenarios
                 return;
             }
             _lastWarp = at;
+            at *= Tree.Root.ContentScaleFactor; // an event is in the window's pixels
             // Flushed, then disposed at once: a scenario re-points every frame while it waits,
             // and hundreds of wrappers left to the finalizer crashed the engine on quit.
             using var motion = new InputEventMouseMotion { Position = at, GlobalPosition = at };
@@ -244,12 +245,18 @@ namespace GolemFactory.Nodes.Scenarios
             X.SetPlacement(new CoreVector2Int(9, 6), Facing.East);
         }
 
+        /// <summary>X stands off the steam grid.</summary>
+        protected void ProgramTheStarved() => Program(X, 9, 6, ("HaulScrap", 1), ("PushOutput", 0));
+
         /// <summary>N faces bare floor, F pushes into a full crate, X stands off the steam grid.</summary>
         protected void ProgramTheStuck()
         {
             Program(N, -3, -1, ("HaulScrap", 1), ("PushOutput", 0));
             Program(F, 1, -1, ("HaulScrap", 1), ("PushOutput", 0));
-            Program(X, 9, 6, ("HaulScrap", 1), ("PushOutput", 0));           // no steam here
+            if (X.Program.appendages.Count == 0)
+            {
+                ProgramTheStarved();
+            }
         }
 
         protected void Program(GolemEntity golem, int x, int y, params (string card, int quantity)[] steps)
@@ -270,7 +277,7 @@ namespace GolemFactory.Nodes.Scenarios
             }
         }
 
-        private GolemEntity Build(string chassis)
+        protected GolemEntity Build(string chassis)
         {
             ChassisDefinition definition = World.Definitions.Chassis[chassis];
             Pay(definition.cost);

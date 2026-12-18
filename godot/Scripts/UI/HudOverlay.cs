@@ -1,7 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
-using GolemFactory.ClockTower;
-using GolemFactory.Simulation;
-using GolemFactory.Steam;
 using GolemFactory.UI;
 
 namespace GolemFactory.Nodes
@@ -10,56 +9,39 @@ namespace GolemFactory.Nodes
     /// The Sandbox's world HUD, as WorkbenchCanvas.prefab and SimulationControlBar laid it out
     /// (G8), replacing the spike's debug readout:
     /// <list type="bullet">
-    ///   <item>top-left, the steam gauge (Coke left and how long it lasts at the current draw);</item>
-    ///   <item>top-centre, the alerts strip ("All golems running." or the worst stall);</item>
-    ///   <item>top-right, the Clock Tower panel (stage, demand table, starved alert);</item>
-    ///   <item>bottom-centre, the simulation control bar (tick, state, play/pause, speeds).</item>
+    ///   <item>top-left, the steam dial (<see cref="HudSteamDial"/>), from the first boiler;</item>
+    ///   <item>top-centre, the clock (<see cref="HudClock"/>): the time, pause and the speeds;</item>
+    ///   <item>under it, the alerts strip (<see cref="HudAlerts"/>): the worst stall, or a quiet line;</item>
+    ///   <item>top-right, the city's column (<see cref="HudColumn"/>): the Clock Tower, the
+    ///   contract and the golem order;</item>
+    ///   <item>bottom-left, the pack glance (<see cref="HudPack"/>), once there's anything in it;</item>
+    ///   <item>under the strip, the Docks' street sign, while the player is there.</item>
     /// </list>
     /// All of it hides while a full screen is open, as Unity's hideWhileOpen chrome did. Every
-    /// line of text is a Core readout's; this node only places and colours it.
+    /// line of text is a Core readout's; this node only places it, in <see cref="HudStyle"/>'s
+    /// plates and fonts.
     /// </summary>
     public partial class HudOverlay : CanvasLayer
     {
-        private static readonly Color Amber = new Color(0.85f, 0.66f, 0.32f, 1f);
-        private static readonly Color Coral = new Color(1f, 0.52f, 0.40f, 1f);
-        private static readonly Color Dim = new Color(0.55f, 0.52f, 0.47f, 1f);
-        private static readonly Color Win = new Color(0.62f, 0.86f, 0.55f, 1f);
-        private static readonly Color Plate = new Color(0.09f, 0.08f, 0.07f, 0.94f);
-
-        // SimulationControlBar was authored against a 1920x1080 reference; at the 1280x720
-        // window everything in it is two thirds of its authored size.
-        private const float BarScale = 1280f / 1920f;
-
+        private static readonly Color TitleInk = Ugui.ToGodot(HudColours.Title);
+        private static readonly Color TextInk = Ugui.ToGodot(HudColours.Text);
         private WorldNode _world;
         private Control _root;
-        private Label _alerts;
-        private Label _gauge;
-        private Label _headline;
-        private Label _demand;
-        private Label _starved;
-        private Label _tick;
-        private Label _state;
-        private Button _playPause;
-        private ColorRect _clockGear;
-        private const float ClockGearSize = 26f;
-
-        // Stopped and dimmed while the factory is paused.
-        private static readonly Color ClockGearPaused = new Color(0.62f, 0.60f, 0.58f);
-
-        // The palette's brass (docs/art-style-bible.md §1).
-        private static readonly Color ClockGearBody = new Color(0.769f, 0.584f, 0.267f);  // #c49544
-        private static readonly Color ClockGearLight = new Color(0.886f, 0.761f, 0.478f); // #e2c27a
-        private static readonly Color ClockGearShade = new Color(0.588f, 0.471f, 0.314f); // #967850
-
-        /// <summary>The clock bar's gear, drawn by a shader on the factory's clock: for a scenario.</summary>
-        public ColorRect ClockGear => _clockGear;
-        private readonly Button[] _speeds = new Button[ClockReadout.SpeedPresets.Length];
         private float _untilRefresh;
 
-        public string AlertsText => _alerts.Text;
+        /// <summary>The steam dial, top left.</summary>
+        public HudSteamDial Steam { get; private set; }
+
+        /// <summary>The clock, top centre.</summary>
+        public HudClock Clock { get; private set; }
+
+        /// <summary>The alerts strip, under the clock.</summary>
+        public HudAlerts Alerts { get; private set; }
+
+        public string AlertsText => Alerts.Text;
 
         /// <summary>The alert strip: a click on it looks at the next stopped golem.</summary>
-        public Control AlertsStrip { get; private set; }
+        public Control AlertsStrip => Alerts.Plate;
 
         private Control _banner;
         private Label _bannerText;
@@ -68,40 +50,38 @@ namespace GolemFactory.Nodes
         public string BannerText => _banner.Visible ? _bannerText.Text : "";
 
         /// <summary>The line under the last stage's banner, while it shows; empty otherwise.</summary>
-        public string BannerNext => _banner.Visible && _bannerSub.Visible ? _bannerSub.Text : "";
 
-        private Label _bannerSub;
-        public string GaugeText => _gauge.Text;
-        public string TickText => _tick.Text;
-        public Button PlayPauseButton => _playPause;
-        public Button SpeedButton(int i) => _speeds[i];
+
+        /// <summary>The finale's way to skip it.</summary>
+        public HudFinale Finale { get; private set; }
+        public Button PlayPauseButton => Clock.PlayPause;
+        public Button SpeedButton(int i) => Clock.Speed(i);
+
+        /// <summary>The clock's plate, which holds every one of its buttons; for a scenario.</summary>
+        public Control ControlBar => Clock.Bar;
         public bool Showing => _root.Visible;
 
-        public const string CreativeHeadline = "Creative world";
-        public const string CreativeNote = "Every card and building is yours, and nothing costs a thing. Your pack refills itself. No guide, no Clock Tower.";
+        /// <summary>The pack glance, bottom left.</summary>
+        public HudPack Pack { get; private set; }
 
-        private Control _contract;
-        private Label _contractText;
-        private Control _order;
-        private Label _orderText;
-        private float _orderTop;
+        private const float SignInset = 22f;
+        private const float SignHeight = HudStyle.SignChains + 28f;
         private Control _region;
         private Label _regionText;
 
-        /// <summary>The HUD's region plate as drawn, empty outside the Docks; for scenarios.</summary>
+        /// <summary>
+        /// The city's column, top right. The guide's plate docks under it (<see cref="HudColumn.Bottom"/>):
+        /// it's drawn on a layer above this one, so at one fixed height it covered the contract's
+        /// and the golem order's lines.
+        /// </summary>
+        public HudColumn City { get; private set; }
+
+        /// <summary>Every plate of the HUD, shown or not: a scenario checks none is over another.</summary>
+        public IEnumerable<Control> Pieces =>
+            new[] { Steam.Body, Clock.Body, Clock.Hint, AlertsStrip, _region, _banner, Finale.Card, Finale.SkipPlate, Pack.Plate, Pack.Hint }.Concat(City.Plates);
+
+        /// <summary>The Docks' street sign as drawn, empty outside the Docks; for scenarios.</summary>
         public string RegionLine => _region != null && _region.Visible ? _regionText.Text : "";
-
-        /// <summary>The HUD's contract line as drawn, empty while none is up; for scenarios.</summary>
-        public string ContractLine => _contract != null && _contract.Visible ? _contractText.Text : "";
-
-        /// <summary>The golem order's line under the contract's (docs/golem-sales-design.md §4), or empty.</summary>
-        public string OrderLine => _order != null && _order.Visible ? _orderText.Text : "";
-
-        /// <summary>The tower panel's lines under the headline, as drawn, for scenarios.</summary>
-        public string TowerDetail => _demand?.Text ?? "";
-
-        /// <summary>The tower panel's headline as drawn, for scenarios.</summary>
-        public string TowerHeadline => _headline?.Text ?? "";
 
         public override void _Ready()
         {
@@ -110,157 +90,107 @@ namespace GolemFactory.Nodes
             _root = Ugui.Fill(new Control { Name = "Hud", MouseFilter = Control.MouseFilterEnum.Ignore });
             AddChild(_root);
 
-            // Alerts strip.
-            Panel strip = Ugui.Place(Ugui.Image("AlertsStrip", Ugui.NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10), new Color(0f, 0f, 0f, 0.55f)),
-                0.5f, 1f, 0.5f, 1f, 0f, -6f, 340f, 26f, 0.5f, 1f);
-            _root.AddChild(strip);
-            _alerts = Ugui.Fill(Ugui.Text("Text", "All golems running.", 13, Colors.White, align: 2));
-            strip.AddChild(_alerts);
-            // A click glides the camera to the next stopped golem (docs/game-feel-design.md §2).
-            strip.MouseFilter = Control.MouseFilterEnum.Stop;
-            strip.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
-            strip.GuiInput += e =>
-            {
-                if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true })
-                {
-                    _world.Sandbox.FocusNextAlert();
-                }
-            };
-            AlertsStrip = strip;
+            Steam = new HudSteamDial(_root);
+            Clock = new HudClock(_root, _world.Clock, _world.Sandbox.Sky);
+            Alerts = new HudAlerts(_root, () => _world.Sandbox.FocusNextAlert());
 
             // The Clock Tower's stage banner, while its event plays (§3).
-            _banner = Ugui.Place(Ugui.Image("TowerBanner", Ugui.NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10), new Color(0.16f, 0.11f, 0.07f, 0.92f)),
-                0.5f, 0.5f, 0.5f, 0.5f, 0f, 200f, 520f, 64f, 0.5f, 0.5f);
-            _banner.MouseFilter = Control.MouseFilterEnum.Ignore;
-            _bannerText = Ugui.Fill(Ugui.Text("Text", "", 22, Amber, align: 2, bold: true));
+            _banner = HudStyle.Plate("TowerBanner");
+            PlaceBanner(StageBannerUp);
+            _bannerText = Ugui.Fill(HudStyle.Banner("BannerText", TitleInk));
             _banner.AddChild(_bannerText);
-            // The last stage's banner is the game's end screen: under it, where the game goes on
-            // (docs/endless-design.md §3).
-            _bannerSub = Ugui.Fill(Ugui.Text("Next", GolemFactory.Contracts.ContractText.EndlessInvitation, 13, ManagementScreen.ItemNameInk, align: 2));
-            _bannerSub.OffsetTop = 38f;
-            _bannerSub.OffsetBottom = -4f;
-            _bannerSub.Visible = false;
-            _banner.AddChild(_bannerSub);
             _banner.Visible = false;
-            _root.AddChild(_banner);
+            // Not on the HUD's own root, which hides while the finale has the screen.
+            Control over = Ugui.Fill(new Control { Name = "Over", MouseFilter = Control.MouseFilterEnum.Ignore });
+            AddChild(over);
+            over.AddChild(_banner);
+            Finale = new HudFinale(over, _world.Sandbox);
 
-            // Steam gauge.
-            ColorRect gauge = Ugui.Place(Ugui.Rect("SteamGauge", Plate), 0f, 1f, 0f, 1f, 12f, -10f, 400f, 34f, 0f, 1f);
-            _root.AddChild(gauge);
-            _gauge = Ugui.Place(Ugui.Text("GaugeText", "", 16, Amber), 0f, 0f, 1f, 1f, 0f, 0f, -16f, -8f);
-            gauge.AddChild(_gauge);
+            City = new HudColumn(_root);
+            Pack = new HudPack(_root, () => _world.Sandbox.Interactor.OpenPack());
 
-            // Clock Tower panel.
-            ColorRect tower = Ugui.Place(Ugui.Rect("ClockTowerPanel", Plate), 1f, 1f, 1f, 1f, -12f, -10f, 320f, 148f, 1f, 1f);
-            _root.AddChild(tower);
-            _headline = TopLeft(Ugui.Place(Ugui.Text("Headline", "", 17, Amber), 0f, 0.8f, 1f, 0.98f, 0f, 0f, -16f, 0f));
-            _demand = TopLeft(Ugui.Place(Ugui.Text("DemandTable", "", 14, Amber), 0f, 0.26f, 1f, 0.78f, 0f, 0f, -16f, 0f));
-            _starved = TopLeft(Ugui.Place(Ugui.Text("Alert", "", 14, Coral), 0f, 0.02f, 1f, 0.24f, 0f, 0f, -16f, 0f));
-            tower.AddChild(_headline);
-            tower.AddChild(_demand);
-            tower.AddChild(_starved);
-
-            // The contract under it (docs/contracts-design.md §5), shown while one is up. Plain
-            // ink: a contract is never an alarm.
-            _contract = Ugui.Place(Ugui.Rect("ContractLine", Plate), 1f, 1f, 1f, 1f, -12f, -164f, 320f, 26f, 1f, 1f);
-            _root.AddChild(_contract);
-            _contractText = Ugui.Place(Ugui.Text("ContractText", "", 13, ManagementScreen.ItemNameInk), 0f, 0f, 1f, 1f, 0f, 0f, -16f, -4f);
-            _contractText.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            _contract.AddChild(_contractText);
-
-            // The golem order's line, under the contract's; in its place when there is none.
-            _order = Ugui.Place(Ugui.Rect("OrderLine", Plate), 1f, 1f, 1f, 1f, -12f, -194f, 320f, 26f, 1f, 1f);
-            _root.AddChild(_order);
-            _orderTop = _order.OffsetTop;
-            _orderText = Ugui.Place(Ugui.Text("OrderText", "", 13, ManagementScreen.ItemNameInk), 0f, 0f, 1f, 1f, 0f, 0f, -16f, -4f);
-            _orderText.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            _order.AddChild(_orderText);
-
-            // The region's name while the player stands in the Docks (docs/region-design.md §5),
-            // top centre under the clock bar, clear of the alerts strip and the right-hand panels.
-            _region = Ugui.Place(Ugui.Rect("RegionPlate", Plate), 0.5f, 1f, 0.5f, 1f, 0f, -80f, 380f, 28f, 0.5f, 1f);
+            // The street sign while the player stands in the Docks (docs/region-design.md §5),
+            // top centre under the alerts strip, clear of the right-hand panels.
+            _region = HudStyle.Sign("RegionSign");
             _root.AddChild(_region);
-            _regionText = Ugui.Place(Ugui.Text("RegionText", "", 15, Amber), 0f, 0f, 1f, 1f, 0f, 0f, 0f, 0f);
-            _regionText.HorizontalAlignment = HorizontalAlignment.Center;
+            _regionText = Ugui.Fill(HudStyle.Title("RegionText", "", TitleInk, align: 2));
+            _regionText.OffsetTop = HudStyle.SignChains;
             _region.AddChild(_regionText);
             _region.Visible = false;
-
-            BuildControlBar();
         }
 
-        private static Label TopLeft(Label label)
+        private float _regionTop;
+        private float _regionWidth;
+
+        /// <summary>Hangs the street sign from <paramref name="top"/>, as wide as the name on it.</summary>
+        private void PlaceRegion(float top, float width)
         {
-            label.VerticalAlignment = VerticalAlignment.Top;
-            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            label.ClipText = false;
-            label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
-            return label;
-        }
-
-        private void BuildControlBar()
-        {
-            ColorRect bar = Ugui.Place(Ugui.Rect("SimControlBar", new Color(0.16f, 0.11f, 0.07f, 0.96f)),
-                // Top centre, under the alerts strip (G10): the bottom edge belongs to the build
-                // bar since it went horizontal.
-                0.5f, 1f, 0.5f, 1f, 0f, -38f, 560f * BarScale, 52f * BarScale, 0.5f, 1f);
-            bar.MouseFilter = Control.MouseFilterEnum.Stop;
-            _root.AddChild(bar);
-
-            // The clock's gear, geared into the bar's left end (clockwork_gear.gdshader): it turns
-            // a notch a tick, faster at 2x and 4x, and stands still while the factory is paused.
-            _clockGear = Ugui.Place(ShaderRect.Gear("ClockGear", ClockGearSize, 8, ClockGearBody, ClockGearLight, ClockGearShade),
-                0.5f, 1f, 0.5f, 1f, -280f * BarScale - ClockGearSize / 2f + 4f, -38f - 26f * BarScale, ClockGearSize, ClockGearSize, 0.5f, 0.5f);
-            _root.AddChild(_clockGear);
-            var row = Ugui.Fill(new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Pass });
-            row.AddThemeConstantOverride("separation", (int)(8 * BarScale));
-            bar.AddChild(row);
-
-            _tick = BarLabel("TickLabel", 130f);
-            _state = BarLabel("StateLabel", 130f);
-            row.AddChild(_tick);
-            row.AddChild(_state);
-            _playPause = BarButton("PlayPause", 96f, "PAUSE");
-            _playPause.Pressed += TogglePlayPause;
-            row.AddChild(_playPause);
-            for (int i = 0; i < _speeds.Length; i++)
+            if (top != _regionTop || width != _regionWidth)
             {
-                Button speed = BarButton("Speed" + i, 48f, ClockReadout.FormatSpeed(ClockReadout.SpeedPresets[i]));
-                int captured = i;
-                speed.Pressed += () => _world.Clock.Speed = ClockReadout.SpeedPresets[captured];
-                _speeds[i] = speed;
-                row.AddChild(speed);
+                _regionTop = top;
+                _regionWidth = width;
+                Ugui.Place(_region, 0.5f, 1f, 0.5f, 1f, 0f, -top, width, SignHeight, 0.5f, 1f);
             }
         }
 
-        private static Label BarLabel(string name, float width)
+        // How far over the screen's middle: the finished tower stands taller than the stages before it, and the finale
+        // has no clock or alert strip to keep clear of.
+        private const float StageBannerUp = 200f, FinaleBannerUp = 285f;
+        private float _bannerUp;
+
+        private void PlaceBanner(float up)
         {
-            Label label = Ugui.Text(name, "", (int)(20 * BarScale), new Color(0.93f, 0.86f, 0.72f), align: 2);
-            label.CustomMinimumSize = new Vector2(width * BarScale, 32f * BarScale);
-            label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-            return label;
+            if (up != _bannerUp)
+            {
+                _bannerUp = up;
+                Ugui.Place(_banner, 0.5f, 0.5f, 0.5f, 0.5f, 0f, up, 520f, 64f, 0.5f, 0.5f);
+            }
         }
 
-        private static Button BarButton(string name, float width, string text)
+        // A stage's banner while its event plays, the last one's in the finale.
+        private void ShowBanner(bool screen, double delta)
         {
-            var button = new Button
+            Player.CameraDirector camera = _world.Sandbox.Camera;
+            ClockTower.Finale finale = _world.Sandbox.Finale;
+            string text = null;
+            if (finale?.Playing == true)
             {
-                Name = name,
-                CustomMinimumSize = new Vector2(width * BarScale, 34f * BarScale),
-                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-                FocusMode = Control.FocusModeEnum.None,
-            };
-            var face = new StyleBoxFlat { BgColor = Colors.White };
-            foreach (string state in new[] { "normal", "hover", "pressed", "focus" })
-            {
-                button.AddThemeStyleboxOverride(state, face);
+                finale.SkipHeld = Input.IsActionPressed(BuildCursorNode.CancelAction);
+                text = finale.ShowsStage ? finale.StageBanner : null;
             }
-            button.SelfModulate = new Color(0.38f, 0.28f, 0.19f);
-            button.AddChild(Ugui.Fill(Ugui.Text("Label", text, (int)(18 * BarScale), new Color(0.97f, 0.92f, 0.82f), align: 2, bold: true)));
-            return button;
+            else if (!screen && camera.TowerPhase != Player.TowerEventPhase.None && camera.TowerRevealed)
+            {
+                text = Player.TowerBanner.Text(camera.TowerStageNumber, camera.TowerStageName);
+            }
+            if (finale != null)
+            {
+                Finale.Show(finale, delta);
+            }
+            _banner.Visible = text != null;
+            PlaceBanner(finale?.Playing == true ? FinaleBannerUp : StageBannerUp);
+            if (text != null)
+            {
+                _bannerText.Text = text;
+            }
+        }
+
+        /// <summary>While the finale plays, every key and button stops here: the one that skips it is read by polling.</summary>
+        public override void _Input(InputEvent e)
+        {
+            if (Finale != null && Finale.Takes(e))
+            {
+                return; // a click, on the card
+            }
+            if (_world?.Sandbox?.Finale?.Playing == true && e is InputEventKey or InputEventMouseButton or InputEventJoypadButton or InputEventJoypadMotion)
+            {
+                InputDevices.Observe(e); // what watches for it doesn't get it after this
+                GetViewport().SetInputAsHandled();
+                Finale.Pressed(e);
+            }
         }
 
         /// <summary>
-        /// Pause (Space or the pad's Back) does the bar's PAUSE/PLAY button; the pad's d-pad right
+        /// Pause (Space or the pad's Back) does the clock's pause button; the pad's d-pad right
         /// does a click on the alert strip (docs/steam-deck-design.md D4). Neither over a full screen.
         /// </summary>
         public override void _UnhandledInput(InputEvent e)
@@ -271,7 +201,7 @@ namespace GolemFactory.Nodes
             }
             if (e.IsActionPressed(PadBindings.Pause))
             {
-                TogglePlayPause();
+                Clock.Toggle();
                 GetViewport().SetInputAsHandled();
             }
             else if (e.IsActionPressed(PadBindings.AlertNext))
@@ -281,52 +211,27 @@ namespace GolemFactory.Nodes
             }
         }
 
-        private void TogglePlayPause()
-        {
-            if (_world.Clock.State == ClockState.Paused)
-            {
-                _world.Clock.Play();
-            }
-            else
-            {
-                _world.Clock.Pause();
-            }
-        }
-
         public override void _Process(double delta)
         {
             using var perf = NodePerf.Measure("node.hud");
-            _root.Visible = !ModalScreens.AnyOpen(GetTree());
+            bool screen = ModalScreens.AnyOpen(GetTree());
+            ShowBanner(screen, delta);
+            _root.Visible = !screen;
             if (!_root.Visible)
             {
                 return;
             }
 
-            SimulationClock clock = _world.Clock;
-            _tick.Text = "TICK " + ClockReadout.FormatTick(clock.CurrentTick);
-            bool paused = clock.State == ClockState.Paused;
-            _state.Text = ClockReadout.Describe(clock.State, clock.TicksPerSecond, clock.Speed);
-            _state.AddThemeColorOverride("font_color", paused ? new Color(1f, 0.78f, 0.35f) : new Color(0.82f, 0.86f, 0.78f));
-            _playPause.GetNode<Label>("Label").Text = paused ? "PLAY" : "PAUSE";
-            _clockGear.SelfModulate = paused ? ClockGearPaused : Colors.White;
-            int active = ClockReadout.IndexOfSpeed(clock.Speed);
-            for (int i = 0; i < _speeds.Length; i++)
-            {
-                _speeds[i].SelfModulate = i == active ? new Color(0.95f, 0.62f, 0.20f) : new Color(0.38f, 0.28f, 0.19f);
-            }
-
-            _alerts.Text = _world.Sandbox.Alerts?.Text ?? "";
-            Player.CameraDirector camera = _world.Sandbox.Camera;
-            _banner.Visible = camera.TowerPhase != Player.TowerEventPhase.None && camera.TowerRevealed;
-            if (_banner.Visible)
-            {
-                _bannerText.Text = Player.TowerBanner.Text(camera.TowerStageNumber, camera.TowerStageName);
-                bool last = camera.TowerStageNumber >= _world.Sandbox.ClockTower.Site.StageCount;
-                _bannerSub.Visible = last;
-                _bannerText.OffsetBottom = last ? -24f : 0f;
-            }
-
-            // The two readouts refresh on Unity's 0.25 s interval rather than every frame.
+            Alerts.Show(_world.Sandbox.Alerts);
+            // Asked of the viewport, as the build bar does: a headless run never sends enter and exit.
+            // The tick's plate and the Docks' sign share the place under the strip, one under the other.
+            float under = (AlertsStrip.Visible ? HudAlerts.Bottom : HudClock.Bottom) + 4f;
+            Control pointedAt = GetViewport().GuiGetHoveredControl();
+            Clock.Show(pointedAt, under);
+            Pack.Show(_world.Sandbox, pointedAt, (float)delta);
+            PlaceRegion(Clock.Hint.Visible ? under + Clock.Hint.Size.Y + 4f : under, _regionWidth);
+            Steam.Show(_world.Sandbox, (float)delta);
+            // The column and the region's name refresh on Unity's 0.25 s interval rather than every frame.
             _untilRefresh -= (float)delta;
             if (_untilRefresh > 0f)
             {
@@ -334,56 +239,15 @@ namespace GolemFactory.Nodes
             }
             _untilRefresh = 0.25f;
 
-            SteamNetwork steam = _world.Sandbox.Steam;
-            SteamGaugeReading reading = SteamGaugeUtility.Compute(steam.TotalCokeStock, steam.LastEvaluatedWorkingCount, steam.TotalPeakCokeStock);
-            // Labelled: "0 Coke - 0/min - idle" alone did not say it was the boilers' fuel (G10).
-            _gauge.Text = "Boiler fuel  " + SteamGaugeUtility.Format(reading);
-            _gauge.AddThemeColorOverride("font_color", reading.IsLow ? Coral : reading.HasCountdown ? Amber : Dim);
-
-            string contract = GolemFactory.Contracts.ContractText.HudLine(_world.Sandbox.Contracts);
-            _contractText.Text = contract;
-            _contract.Visible = contract.Length > 0;
-
-            string order = GolemFactory.Contracts.GolemOrderText.HudLine(_world.Sandbox.GolemOrders);
-            _orderText.Text = order;
-            _order.Visible = order.Length > 0;
-            float shift = _contract.Visible ? 0f : -30f;
-            float height = _order.OffsetBottom - _order.OffsetTop;
-            _order.OffsetTop = _orderTop + shift;
-            _order.OffsetBottom = _order.OffsetTop + height;
+            City.Show(_world.Sandbox);
 
             string region = GolemFactory.World.Docks.RegionName(_world.Sandbox.Interactor.PlayerCell, _world.Sandbox.Bounds.DocksNorth);
-            _regionText.Text = region;
             _region.Visible = region.Length > 0;
-
-            if (_world.Sandbox.Creative)
+            if (region != _regionText.Text)
             {
-                // A Creative world has no tower to build toward (docs/menus-design.md §9): the
-                // panel says what kind of world this is instead.
-                _headline.Text = CreativeHeadline;
-                _demand.Text = CreativeNote;
-                _starved.Text = "";
-                return;
+                _regionText.Text = region;
+                PlaceRegion(_regionTop, Mathf.Ceil((HudStyle.WidthOf(_regionText, region) + 2f * SignInset) / 2f) * 2f);
             }
-            ClockTowerReading tower = _world.Sandbox.ClockTower.Site.BuildReading();
-            // Once the tower stands, the panel follows the civic work under way, as it followed the
-            // tower's stage (docs/endless-design.md §3).
-            Civic.CivicWorks civic = _world.Sandbox.Civic;
-            if (tower.IsComplete && civic != null && civic.IsOpen)
-            {
-                ClockTowerReading work = civic.Site.BuildReading();
-                _headline.Text = Civic.CivicText.Headline(civic, work);
-                _headline.AddThemeColorOverride("font_color", Amber);
-                _demand.Text = ClockTowerReadout.FormatDemandTable(work);
-                _starved.Text = Civic.CivicText.Starved(civic, work);
-                return;
-            }
-            _headline.Text = ClockTowerReadout.FormatHeadline(tower);
-            _headline.AddThemeColorOverride("font_color", tower.IsComplete ? Win : tower.HasActiveStage ? Amber : Dim);
-            _demand.Text = tower.IsComplete
-                ? GolemFactory.Contracts.ContractText.EndlessInvitation
-                : ClockTowerReadout.FormatDemandTable(tower);
-            _starved.Text = ClockTowerReadout.FormatStarvedAlert(tower);
         }
     }
 }

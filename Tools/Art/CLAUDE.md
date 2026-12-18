@@ -18,9 +18,13 @@ root unless they say otherwise. The project font rule stays in the root.
   original for `verify_art.py` to report as hand-replaced. A name in `HAND_REPLACED` is also in
   `verify_art.py`'s `KNOWN_HAND_REPLACED` (art-pipeline-design.md §2, step 13).
 - Texture filtering is nearest-neighbour project-wide. Standing sprites are placed with
-  `GridConversions.StandOnCell`, Unity's BottomCenter pivot. The five pipe tiles are
+  `GridConversions.StandOnCell`, Unity's BottomCenter pivot. The six pipe tiles are
   centre-pivoted (they rotate in quarter turns). 9-slice UI uses `StyleBoxTexture` margins.
   Those are set where each sprite is drawn, in G5 and G7, not by an import pass.
+
+- **The tool rack's pictures are reduced from the buildings' sprites** (`hud_tool_<sprite>.png`, by
+  `generate_hud_art.py`). Replace a building's sprite and run it again, or `verify_art.py` reports the drift.
+  A new placeable needs a line in its `TOOLS`.
 
 # The Phase 4 tooling (`docs/art-pipeline-design.md` §5)
 
@@ -100,7 +104,10 @@ If an image-generation MCP server is configured in the user's global Claude conf
   hand, and they replaced `generate_clock_tower_art.py`'s 192×448 pictures. That generator now
   refuses to write into `godot/art/`, `verify_art.py` lists the six as hand-replaced, and
   `ClockTowerArt.CanvasHeight` is 640. Any change to the tower's art has to keep all three
-  in step.
+  in step. The HUD's small blueprint of it is reduced from `clock_tower_stage4` by
+  `generate_hud_art.py`: run that again, and check `ClockTowerArt.StageTops`, the row each stage
+  reaches on it. Its clock has no hands in the picture (`TowerClock` draws them), and `clock_tower_glow.png` is read off
+  it by `generate_tower_glow_art.py`: run that again too.
 - **And a second: the five market carts** (`stall_scrap`, `stall_coal`, `stall_copper_ore`,
   `stall_zinc_ore`, `stall_aether`). They were redrawn in ComfyUI from hand-drawn drafts, then softened
   to match the props: the near-black ink became warm brown outlines, and the wood was shifted

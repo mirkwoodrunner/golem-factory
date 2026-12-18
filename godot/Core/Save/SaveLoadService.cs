@@ -85,6 +85,11 @@ namespace GolemFactory.Save
 
                 CaptureStock(golem.Inventory.Input, entry.inputStockTypes, entry.inputStockQuantities);
                 CaptureStock(golem.Inventory.Output, entry.outputStockTypes, entry.outputStockQuantities);
+                entry.serviceSinceDay = golem.Record.SinceDay;
+                entry.madeTypes.AddRange(golem.Record.Goods);
+                entry.madeQuantities.AddRange(golem.Record.Made);
+                entry.goodsMoved = golem.Record.Moved;
+                entry.name = golem.Record.Name;
 
                 data.golems.Add(entry);
             }
@@ -345,62 +350,7 @@ namespace GolemFactory.Save
                 }
 
                 GolemProgram program = golem.Program;
-                while (program.appendages.Count > 0)
-                {
-                    program.RemoveAppendageAt(0);
-                }
-
-                ChassisDefinition chassis = catalog.FindChassis(entry.chassisName);
-                if (chassis != null)
-                {
-                    program.TryAssignChassis(chassis);
-                }
-
-                // Which saved slot each program slot came from: a card that cannot be resolved,
-                // or will not fit, is skipped, and its good and batch size go with it rather than
-                // shifting onto the next slot.
-                var kept = new List<int>();
-                for (int i = 0; i < entry.appendageNames.Count; i++)
-                {
-                    AppendageActionDefinition appendage = catalog.FindAppendage(entry.appendageNames[i]);
-                    if (appendage != null && program.TryAddAppendage(appendage))
-                    {
-                        kept.Add(i);
-                    }
-                }
-
-                // After TryAddAppendage, which has already seeded each slot with its card's
-                // authored default -- this overwrites those with the player's chosen batch
-                // sizes. Bounded by both lists: an appendage the catalog could not resolve was
-                // skipped above, so the program can legitimately be shorter than the save's
-                // quantity list, and an older save has no list at all.
-                if (entry.appendageQuantities != null)
-                {
-                    for (int slot = 0; slot < kept.Count && slot < program.appendages.Count; slot++)
-                    {
-                        if (kept[slot] < entry.appendageQuantities.Count)
-                        {
-                            program.SetQuantityAt(slot, entry.appendageQuantities[kept[slot]]);
-                        }
-                    }
-                }
-
-                // A Repeat's n above what its recipe can finish loads at the limit, the program
-                // otherwise as saved (docs/tuning-data-spec.md §13.1).
-                RepeatRules.ClampProgram(program);
-
-                // G10: each Haul slot's good, the same way. An older save has none, and every
-                // slot keeps its card's own type.
-                if (entry.appendageItemTypes != null)
-                {
-                    for (int slot = 0; slot < kept.Count && slot < program.appendages.Count; slot++)
-                    {
-                        if (kept[slot] < entry.appendageItemTypes.Count)
-                        {
-                            program.SetItemTypeAt(slot, entry.appendageItemTypes[kept[slot]]);
-                        }
-                    }
-                }
+                RestoreProgram(entry, program, catalog);
 
                 // Clear before restoring, for the same reason buffers.Clear() exists above:
                 // Stock.Add is additive, so replaying a save onto a golem that is already
@@ -408,8 +358,8 @@ namespace GolemFactory.Save
                 golem.Inventory.Clear();
                 RestoreStock(golem.Inventory.Input, entry.inputStockTypes, entry.inputStockQuantities);
                 RestoreStock(golem.Inventory.Output, entry.outputStockTypes, entry.outputStockQuantities);
+                golem.Record.Restore(entry.serviceSinceDay, entry.madeTypes, entry.madeQuantities, entry.goodsMoved, entry.name);
 
-                program.logicCore = catalog.FindLogicCore(entry.logicCoreName);
                 program.CurrentStepIndex = entry.currentStepIndex;
                 program.State = (GolemState)entry.state;
 
@@ -431,6 +381,69 @@ namespace GolemFactory.Save
             }
 
             return new RestoreReport(restored, respawned, skipped, buildingsRebuilt, buildingsSkipped);
+        }
+
+        /// <summary>The chassis, cards, goods, batch sizes and logic core <paramref name="entry"/> describes, in place of <paramref name="program"/>'s own.</summary>
+        internal static void RestoreProgram(GolemEntry entry, GolemProgram program, DefinitionCatalog catalog)
+        {
+            while (program.appendages.Count > 0)
+            {
+                program.RemoveAppendageAt(0);
+            }
+
+            ChassisDefinition chassis = catalog.FindChassis(entry.chassisName);
+            if (chassis != null)
+            {
+                program.TryAssignChassis(chassis);
+            }
+
+            // Which saved slot each program slot came from: a card that cannot be resolved,
+            // or will not fit, is skipped, and its good and batch size go with it rather than
+            // shifting onto the next slot.
+            var kept = new List<int>();
+            for (int i = 0; i < entry.appendageNames.Count; i++)
+            {
+                AppendageActionDefinition appendage = catalog.FindAppendage(entry.appendageNames[i]);
+                if (appendage != null && program.TryAddAppendage(appendage))
+                {
+                    kept.Add(i);
+                }
+            }
+
+            // After TryAddAppendage, which has already seeded each slot with its card's
+            // authored default -- this overwrites those with the player's chosen batch
+            // sizes. Bounded by both lists: an appendage the catalog could not resolve was
+            // skipped above, so the program can legitimately be shorter than the save's
+            // quantity list, and an older save has no list at all.
+            if (entry.appendageQuantities != null)
+            {
+                for (int slot = 0; slot < kept.Count && slot < program.appendages.Count; slot++)
+                {
+                    if (kept[slot] < entry.appendageQuantities.Count)
+                    {
+                        program.SetQuantityAt(slot, entry.appendageQuantities[kept[slot]]);
+                    }
+                }
+            }
+
+            // A Repeat's n above what its recipe can finish loads at the limit, the program
+            // otherwise as saved (docs/tuning-data-spec.md §13.1).
+            RepeatRules.ClampProgram(program);
+
+            // G10: each Haul slot's good, the same way. An older save has none, and every
+            // slot keeps its card's own type.
+            if (entry.appendageItemTypes != null)
+            {
+                for (int slot = 0; slot < kept.Count && slot < program.appendages.Count; slot++)
+                {
+                    if (kept[slot] < entry.appendageItemTypes.Count)
+                    {
+                        program.SetItemTypeAt(slot, entry.appendageItemTypes[kept[slot]]);
+                    }
+                }
+            }
+
+            program.logicCore = catalog.FindLogicCore(entry.logicCoreName);
         }
 
         // Clears first, for the same reason buffers.Clear() runs before buffers are replayed: a

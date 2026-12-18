@@ -24,6 +24,9 @@ namespace GolemFactory.Steam
 
         /// <summary>Open on all four. The one shape with no orientation to speak of.</summary>
         Cross = 4,
+
+        /// <summary>Under a belt: an end showing at each side of the lane, whatever it joins (docs/crossings-design.md).</summary>
+        Crossing = 5,
     }
 
     // Which pipe piece a cell wears, from which of its four neighbours it joins on to.

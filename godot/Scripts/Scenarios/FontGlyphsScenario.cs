@@ -1,10 +1,11 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace GolemFactory.Nodes.Scenarios
 {
     /// <summary>
-    /// The project font covers every character the game is allowed to draw.
+    /// The game's fonts cover every character it is allowed to draw.
     ///
     /// <para>
     /// The rule comes from the Unity project's TMP text (root CLAUDE.md, "TMP text is Latin-1
@@ -18,6 +19,13 @@ namespace GolemFactory.Nodes.Scenarios
     /// <para>
     /// Also checks that the font IS the project font (<c>gui/theme/custom_font</c>), so a
     /// passing check cannot be about a file nothing uses.
+    /// </para>
+    ///
+    /// <para>
+    /// The HUD's two pixel fonts (<see cref="HudStyle"/>) lack a few of the characters, and borrow
+    /// them from the project font. Plain text and the · separator must be their own, or a title
+    /// would change font halfway, and every digit as wide as the next, or a countdown would move
+    /// what follows it.
     /// </para>
     /// </summary>
     public sealed class FontGlyphsScenario : IScenario
@@ -66,11 +74,37 @@ namespace GolemFactory.Nodes.Scenarios
                 }
             }
 
-            _result = missing.Count == 0
-                ? new ScenarioResult(true,
-                    $"{FontPath} covers printable Latin-1 and → ≥ █ ░ ({wanted.Count} characters)")
-                : new ScenarioResult(false,
+            if (missing.Count > 0)
+            {
+                _result = new ScenarioResult(false,
                     $"{FontPath} lacks {missing.Count}: {string.Join(", ", missing)} -- add a fallback font");
+                return;
+            }
+
+            string wrong = PixelFontProblem(HudStyle.TitleFont, HudStyle.TitleSize, wanted) ?? PixelFontProblem(HudStyle.BannerFont, HudStyle.BannerSize, wanted);
+            _result = wrong == null
+                ? new ScenarioResult(true,
+                    $"{FontPath} covers printable Latin-1 and → ≥ █ ░ ({wanted.Count} characters), and so do the HUD's two pixel fonts with it behind them")
+                : new ScenarioResult(false, wrong);
+        }
+
+        private static string PixelFontProblem(FontFile font, int size, List<int> wanted)
+        {
+            string name = font.ResourcePath;
+            int lacks = wanted.FirstOrDefault(c => !font.HasChar(c));
+            if (lacks != 0)
+            {
+                return $"{name} and its fallback lack U+{lacks:X4}";
+            }
+            TextServer text = TextServerManager.GetPrimaryInterface();
+            Rid own = font.GetRids()[0];
+            int borrowed = wanted.FirstOrDefault(c => (c <= 0x7E || c == '·') && !text.FontHasChar(own, c));
+            if (borrowed != 0)
+            {
+                return $"{name} has no '{(char)borrowed}' of its own";
+            }
+            float[] digits = "0123456789".Select(d => font.GetStringSize(d.ToString(), HorizontalAlignment.Left, -1f, size).X).Distinct().ToArray();
+            return digits.Length == 1 ? null : $"{name}'s digits are {string.Join(", ", digits)} px wide";
         }
 
         public ScenarioResult? Step(double delta) => _result.Report == null ? (ScenarioResult?)null : _result;

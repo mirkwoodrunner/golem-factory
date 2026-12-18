@@ -57,7 +57,7 @@ namespace GolemFactory.Nodes.Scenarios
 
             Do("the panel's first frame", () => null); // it runs after this node, so not yet
             Do("the guide opens on step 1", () =>
-                _panel.Plate.Visible && _panel.TitleText == "Gather Scrap" && _panel.ProgressText == "Scrap  0 / 20"
+                _panel.Plate.Visible && _panel.TitleText == "Gather Scrap" && _panel.ProgressText == "Scrap 0 of 20"
                     ? null
                     : $"plate {_panel.Plate.Visible}, '{_panel.TitleText}', '{_panel.ProgressText}'");
             Do("capture the guide panel", () => { ScenarioCapture.Shot(_tree.Root, "screen-guide-panel"); return null; });
@@ -510,6 +510,45 @@ namespace GolemFactory.Nodes.Scenarios
                 ScenarioCapture.Shot(_tree.Root, "tutorial-notice-crate-dry");
                 return null;
             });
+            // The smelter can stop while the player programs the chapter's other Hauler.
+            Do("the Workbench, on the step that programs the carrier", () =>
+            {
+                _world.Tutorial.Restore("program-carrier", 0, false);
+                _world.WorkbenchScreen.Open();
+                settle = 0;
+                return null;
+            });
+            Do("the note stays in the chassis rack, under the guide", () =>
+            {
+                if (++settle < 3)
+                {
+                    return Wait;
+                }
+                Rect2 rack = (_world.WorkbenchScreen as WorkbenchScreen).RackArea.GetGlobalRect();
+                Rect2 note = _panel.NoticePlate.GetGlobalRect();
+                if (!_panel.NoticeVisible || !rack.Grow(1f).Encloses(note))
+                {
+                    return $"showing {_panel.NoticeVisible}, at {note}, the rack at {rack}";
+                }
+                ScenarioCapture.Shot(_tree.Root, "tutorial-notice-in-rack");
+                return HudCheck.CutOff(_tree);
+            });
+            Do("back on the floor, the note is as wide as the guide again", () =>
+            {
+                Tap(Key.Escape);
+                _world.Tutorial.Restore("contract", 0, false);
+                settle = 0;
+                return null;
+            });
+            Do("and whole", () =>
+            {
+                if (++settle < 3)
+                {
+                    return Wait;
+                }
+                return !_panel.NoticeVisible || _panel.NoticePlate.Size.X != _panel.Plate.Size.X
+                    ? $"showing {_panel.NoticeVisible}, {_panel.NoticePlate.Size.X} px wide under a guide of {_panel.Plate.Size.X}" : HudCheck.CutOff(_tree);
+            });
             Do("top up the crate", () =>
             {
                 Buildings.ICrate crate = _world.Build.Buildings.Single(b => !b.IsRemoved && b.Cell == _world.Tutorial.SmeltInSpot).GetPart<Buildings.ICrate>();
@@ -635,6 +674,7 @@ namespace GolemFactory.Nodes.Scenarios
         {
             Vector2 at = control.GetGlobalRect().GetCenter();
             _tree.Root.WarpMouse(at);
+            at *= _tree.Root.ContentScaleFactor; // an event is in window pixels; WarpMouse scales its own
             Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
             Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at });
             Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at });

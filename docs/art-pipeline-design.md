@@ -527,6 +527,30 @@ no lettering (invariant 12); the code draws "Close", "Save" and the rest in the 
   (`docs/history/unity-implementation-plan.md`) and the Phase 1 design docs that mention the
   pack keep their wording; they record what was true then.
 
+**The HUD's own plates were redrawn on 2026-12-15** (`hud-design.md` §4), by the same script:
+`hud_panel_bolted.png` is a brass edge around a dark wood face, in the palette's colours and drawn
+untinted, and `hud_panel_slim.png` (24 × 24, 9-slice 5) is the same without rivets, for one line of text.
+`HudStyle` is the only reader of both. The table and the next paragraph record S6 as it landed.
+
+**The city's column (2026-12-15, `hud-design.md` §4)** added nine pieces from the same script: a small
+blueprint of the Clock Tower and of each civic work, each a pair of one size, the building and its plan
+(`hud_blueprint_<name>.png` and `hud_blueprint_<name>_plan.png`, read by `HudBlueprint`), and
+`hud_icon_tower.png` (15 × 26, `HudTowerCard`). The tower's is `clock_tower_stage4.png` reduced to
+34 × 118 in the palette's colours. The works' are drawn in the script, 40 to 44 px wide and 96 to 116 tall.
+The plans' three pale blues are declared in the manifest (`extraColours`). They're greener than the
+reserved steel blue.
+
+**The tool rack (2026-12-16, `hud-design.md` §4)** added thirteen more, read by `BuildMenuNode`:
+`hud_tool_<sprite>.png` for each building, its own sprite at half size, and `hud_tool_wrecking_bar.png`.
+
+**The instruments (2026-12-16, `hud-design.md` §4)** added six: the faces `hud_dial_steam.png` (74 × 74,
+`HudSteamDial`) and `hud_dial_clock.png` (48 × 48, `HudClock`), whose hands `dial_hands.gdshader` draws;
+`hud_icon_pause.png` and `hud_icon_play.png`; and the alerts strip's plates `hud_panel_stopped.png` and
+`hud_panel_no_steam.png` (`HudStyle`). Those two faces are the reserved red and steel blue, declared in the manifest
+(`extraColours`), because they mean what those colours mean.
+
+**The street sign (2026-12-16, `hud-design.md` §4)** added `hud_sign.png` (40 × 34, `HudStyle.Sign`), the Docks' name.
+
 **Pack swap done (decision 22).** `Tools/Art/generate_hud_art.py` draws the seven as pixel art
 in the Workbench's palette, each in the pack piece's tone range so the code's tints land as
 before: dark-brown plates with a bevel and an inset groove (the bolted one's bolts only in its
@@ -956,7 +980,7 @@ and the tests say whether the new values are allowed.
 
 The budget is `performance-report-template.md` §1: windowed p95 ≤ 16.6 ms and worst ≤ 33.3 ms
 in every phase. On an idle machine at 7a79046 the worst p95 was 14.6 ms (`hover`), so the
-lighting has about 2 ms. **Sub-budget: lighting adds at most 1.0 ms of render CPU p95 at the
+lighting has about 2 ms. **Sub-budget: lighting adds at most 1.0 ms of render CPU at the
 endgame load.** Whether lights cost per item in this renderer is measured, not assumed.
 
 If it doesn't fit, cut in this order: boiler glows beyond the eight nearest the camera, then the
@@ -975,7 +999,7 @@ banded texture's size, then boiler glows altogether (the hot pipes stay, as they
   - a boiler with no fuel has no glow; glow rises with load; a pipe is hot exactly when it
     carries steam (`SteamNetworkTests`: a dry boiler's pipes go cold, a pipe two boilers share
     stays hot while either has Coke).
-- `check_art.py` check 10 multiplies the golem tint check by `LightingRules.Ambient`, so a
+- `check_art.py` check 10 multiplies the golem tint check by `LightingRules.Ambient` (and, since 2026-12-17, by each light of `day-night-design.md` §3), so a
   darker room fails the golems before it ships.
 - The `world` scenario: the `CanvasModulate` colour is `LightingRules.Ambient`; still seven
   sconces; each boiler's light follows its state (a fuelled boiler glows, one run dry doesn't).
@@ -1071,9 +1095,9 @@ in-game readability (Lighting, since it reads the ambient).
 ### 7.3 `perf`
 
 A sixth phase, `unlit`: the `flowing-1x` load with `ShellNode`'s lights and the boiler glows off.
-Its render CPU p95 against `flowing-1x`'s is the lighting's cost, a new row in the report's
-§6.4. Every lit phase must still pass with all 28 frames per chassis in use. The windowed
-measurement is in §6.5.
+Its median render CPU against `flowing-1x`'s is the lighting's cost, a new row in the report's
+§6.4. (It was the p95 until 2026-12-15, which swung with what else the PC was doing.) Every lit
+phase must still pass with all 28 frames per chassis in use. The windowed measurement is in §6.5.
 
 ### 7.4 Core tests
 

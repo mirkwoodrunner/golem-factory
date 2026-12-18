@@ -79,6 +79,14 @@ Paths here are relative to `godot/` unless they say otherwise.
 - **File names are built from `chassisSprite`** (`GolemFrames.FileName`): the south base is
   `<stem>.png`, every other frame `<stem>_<state>[_<n>]_<facing>.png`. Don't write a chassis's
   file name in code; a new chassis needs a signature verb (`GolemFramesTests` checks the data).
+- **A golem breathes, blinks and has its habit on a time of its own** (`GolemHabits.OwnTime`), never on a timer all golems
+  share, or a load sets them moving in step. Only `GolemHabits.Has` moods have a habit: one that has stopped stands dead still
+  (`docs/golem-character-design.md` §0).
+- **A greeting is looks and sound** (`World/GolemGreetings`): it reads the factory and writes nothing to it, waits for a gap between
+  strokes, and never comes from a red or blue golem.
+- **A golem's record** (`GolemRecord`) is for the player to read: no rule, cost or order may ask it. `GolemRecordText` has its words. It
+  belongs to the golem: a save and the wrecking bar's undo keep it, and a stamped copy starts fresh. **The player's name for it is on
+  the record too** (`GolemRecord.Name`, cleaned by `GolemNaming.Clean`), and `GolemNames` is still the only place that prints it: "Rusty #4".
 - A frame swap is a texture change on the one body sprite, never a node (invariant 14).
 
 # The golem object

@@ -18,7 +18,8 @@ namespace GolemFactory.Nodes
     /// <summary>
     /// Plays the short effects: dust as a building lands or comes down, the Overclocker's sparks,
     /// a burning boiler's chimney puffs, a good popping out of a crate's lid with a glint. Each is
-    /// one sprite timed in real seconds by <see cref="FeelRules"/>, freed when its curve ends.
+    /// one sprite timed in real seconds by <see cref="FeelRules"/>, hidden when its curve ends and used again: a busy
+    /// factory starts nine a frame at 4x, and .NET stopped the game to clear away the old ones.
     /// Above everything standing (z 1), so an effect is never hidden behind what made it.
     ///
     /// <para>
@@ -46,6 +47,7 @@ namespace GolemFactory.Nodes
 
         private readonly Dictionary<FxKind, (Texture2D Texture, Color Tint)> _textures = new Dictionary<FxKind, (Texture2D, Color)>();
         private readonly List<Effect> _live = new List<Effect>();
+        private readonly Stack<Effect> _spare = new Stack<Effect>();
 
         /// <summary>How many effects have started, by kind: what a scenario counts.</summary>
         public Dictionary<FxKind, int> Started { get; } = new Dictionary<FxKind, int>();
@@ -96,9 +98,19 @@ namespace GolemFactory.Nodes
             {
                 return;
             }
-            var sprite = new Sprite2D { Texture = texture, Modulate = tint, Position = at, Visible = false };
-            AddChild(sprite);
-            _live.Add(new Effect { Kind = kind, Sprite = sprite, Origin = at, Side = _live.Count % 2 == 0 ? 1f : -1f });
+            if (!_spare.TryPop(out Effect effect))
+            {
+                effect = new Effect { Sprite = new Sprite2D { Visible = false } };
+                AddChild(effect.Sprite);
+            }
+            effect.Kind = kind;
+            effect.Origin = at;
+            effect.Age = 0f;
+            effect.Side = _live.Count % 2 == 0 ? 1f : -1f;
+            effect.Sprite.Texture = texture;
+            effect.Sprite.Modulate = tint;
+            effect.Sprite.Position = at;
+            _live.Add(effect);
             Started[kind] = (Started.TryGetValue(kind, out int n) ? n : 0) + 1;
         }
 
@@ -117,6 +129,7 @@ namespace GolemFactory.Nodes
 
         public override void _Process(double delta)
         {
+            using var perf = NodePerf.Measure("node.fx");
             float cell = GridConversions.CellPixels;
             for (int i = _live.Count - 1; i >= 0; i--)
             {
@@ -176,8 +189,8 @@ namespace GolemFactory.Nodes
                 e.Sprite.Visible = alive;
                 if (!alive && e.Age > 0.05f)
                 {
-                    e.Sprite.QueueFree();
                     _live.RemoveAt(i);
+                    _spare.Push(e);
                 }
             }
         }

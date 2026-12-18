@@ -1038,6 +1038,22 @@ namespace GolemFactory.Nodes.Scenarios
 
         private void PlanEngage()
         {
+            NavigateTo("the name's die", Stop.Name, () => 0);
+            string rolled = null;
+            PressButton("A on the die", JoyButton.A);
+            Do("it has a name from the die", () =>
+            {
+                rolled = _golem.Record.Name;
+                return Golems.GolemNaming.Names.Contains(rolled) && Bench.NameField.Text == rolled && Bench.PadFocusKind == Stop.Name
+                    ? null : $"'{rolled}', field '{Bench.NameField.Text}', ring on {Bench.PadFocusKind}: the die again, not the hint's lever";
+            });
+            PressButton("A again", JoyButton.A);
+            Do("another", () =>
+            {
+                Log($"the die named it {rolled}, then {_golem.Record.Name}");
+                return _golem.Record.Name != rolled && Golems.GolemNaming.Names.Contains(_golem.Record.Name) ? null : $"'{_golem.Record.Name}' after '{rolled}'";
+            });
+            NavigateTo("the lever", Stop.Lever, () => 0);
             Do("the ring on the lever", () => Bench.PadFocusKind == Stop.Lever ? null : $"the ring is on {Bench.PadFocusKind} {Bench.PadFocusIndex}");
             PressButton("A on the lever", JoyButton.A);
             Do("the program is the golem's", () =>
@@ -1115,6 +1131,7 @@ namespace GolemFactory.Nodes.Scenarios
                     Stop.Step => Bench.StepRows[index()].Socket,
                     Stop.Vault => Bench.VaultList.GetChildren().OfType<WorkbenchCardControl>().Where(c => !c.IsQueuedForDeletion()).ElementAt(index()),
                     Stop.Lever => Bench.Lever,
+                    Stop.Name => Bench.NameDie,
                     _ => null,
                 },
                 () => Bench.PadRingRect, kind == Stop.Vault);

@@ -70,6 +70,8 @@ namespace GolemFactory.Nodes.Scenarios
                 ["interact"] = () => new InteractScenario(),
                 ["golems"] = () => new GolemsScenario(),
                 ["golem-motion"] = () => new GolemMotionScenario(),
+                ["golem-character"] = () => new GolemCharacterScenario(),
+                ["photo"] = () => new PhotoScenario(),
                 ["workbench"] = () => new WorkbenchScenario(),
                 ["management"] = () => new ManagementScenario(),
                 ["save"] = () => new SaveScenario(),
@@ -85,6 +87,7 @@ namespace GolemFactory.Nodes.Scenarios
                 ["settings"] = () => new SettingsScenario(),
                 ["accessibility"] = () => new AccessibilityScenario(),
                 ["title"] = () => new TitleScenario(),
+                ["updates"] = () => new UpdatesScenario(),
                 ["slots"] = () => new SlotsScenario(),
                 ["overview"] = () => new OverviewScenario(),
                 ["creative"] = () => new CreativeScenario(),
@@ -93,11 +96,19 @@ namespace GolemFactory.Nodes.Scenarios
                 ["endless"] = () => new EndlessScenario(),
                 ["dressing"] = () => new DressingScenario(),
                 ["docks"] = () => new DocksScenario(),
+                ["city"] = () => new CityScenario(),
+                ["city-extras"] = () => new CityExtrasScenario(),
+                ["roof"] = () => new RoofScenario(),
+                ["finale"] = () => new FinaleScenario(),
+                ["day-night"] = () => new DayNightScenario(),
                 ["golem-sales"] = () => new GolemSalesScenario(),
                 ["gamepad"] = () => new GamepadScenario(),
                 ["guide-ahead"] = () => new GuideAheadScenario(),
                 ["gamepad-ui"] = () => new GamepadUiScenario(),
                 ["tick-visuals"] = () => new TickVisualsScenario(),
+                ["hud"] = () => new HudScenario(),
+                ["layouts"] = () => new LayoutsScenario(),
+                ["crossings"] = () => new CrossingsScenario(),
             };
 
         [Export] public NodePath StationPath { get; set; }
@@ -151,6 +162,14 @@ namespace GolemFactory.Nodes.Scenarios
                 GetTree().Root.Size = new Vector2I(
                     (int)ProjectSettings.GetSetting("display/window/size/viewport_width", 1280),
                     (int)ProjectSettings.GetSetting("display/window/size/viewport_height", 720));
+            }
+
+            // A windowed run starts with the real cursor off the game's window. A scenario's clicks on the world warp
+            // it, and where the last run left it sat over this run's window: a pointer event sent to a control then
+            // lit nothing, and the title's "the pointer lights it" passed or failed by what ran before.
+            if (_name != null && DisplayServer.GetName() != "headless")
+            {
+                Input.WarpMouse(new Vector2(-240f, GetTree().Root.Size.Y / 2f));
             }
 
             if (_name == null)

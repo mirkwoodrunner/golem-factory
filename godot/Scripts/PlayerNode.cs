@@ -15,13 +15,13 @@ namespace GolemFactory.Nodes
     /// </summary>
     public partial class PlayerNode : Node2D
     {
-        public const string MoveLeft = "move_left";
-        public const string MoveRight = "move_right";
-        public const string MoveUp = "move_up";
-        public const string MoveDown = "move_down";
-        public const string Interact = "interact";
-        public const string Carry = "golem_carry";
-        public const string Inventory = "inventory";
+        public static readonly StringName MoveLeft = "move_left";
+        public static readonly StringName MoveRight = "move_right";
+        public static readonly StringName MoveUp = "move_up";
+        public static readonly StringName MoveDown = "move_down";
+        public static readonly StringName Interact = "interact";
+        public static readonly StringName Carry = "golem_carry";
+        public static readonly StringName Inventory = "inventory";
 
         /// <summary>Cells per second, Unity's PlayerController default.</summary>
         [Export] public float MoveSpeed { get; set; } = 4f;

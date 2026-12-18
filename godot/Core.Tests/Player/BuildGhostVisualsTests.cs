@@ -19,21 +19,6 @@ namespace GolemFactory.Tests.EditMode
         // the full luminance range available in both directions.
         private static readonly Color GhostSource = Color.white;
 
-        private static float ToLinear(float channel) =>
-            channel <= 0.04045f ? channel / 12.92f : Mathf.Pow((channel + 0.055f) / 1.055f, 2.4f);
-
-        private static float RelativeLuminance(Color c) =>
-            0.2126f * ToLinear(c.r) + 0.7152f * ToLinear(c.g) + 0.0722f * ToLinear(c.b);
-
-        private static float ContrastRatio(Color a, Color b)
-        {
-            float la = RelativeLuminance(a);
-            float lb = RelativeLuminance(b);
-            float hi = Mathf.Max(la, lb);
-            float lo = Mathf.Min(la, lb);
-            return (hi + 0.05f) / (lo + 0.05f);
-        }
-
         // A SpriteRenderer multiplies its colour into the sprite and alpha-blends the result
         // over whatever is behind it.
         private static Color CompositeOverFloor(Color tint)
@@ -65,9 +50,9 @@ namespace GolemFactory.Tests.EditMode
         {
             Color composite = CompositeOverFloor(BuildGhostVisuals.ValidTint);
 
-            Assert.Greater(RelativeLuminance(composite), RelativeLuminance(Floor),
+            Assert.Greater(Contrast.Luminance(composite), Contrast.Luminance(Floor),
                 "The valid ghost must read as a highlight, not as the shadow the old tint produced.");
-            Assert.Greater(ContrastRatio(composite, Floor), 3f);
+            Assert.Greater(Contrast.Ratio(composite, Floor), 3f);
         }
 
         [Test]
@@ -77,7 +62,7 @@ namespace GolemFactory.Tests.EditMode
             Color blocked = CompositeOverFloor(BuildGhostVisuals.BlockedTint);
 
             // The old pair measured 1.06:1 here. Anything under ~1.5:1 is not a readout.
-            Assert.Greater(ContrastRatio(valid, blocked), 1.8f);
+            Assert.Greater(Contrast.Ratio(valid, blocked), 1.8f);
         }
 
         [Test]
@@ -86,7 +71,7 @@ namespace GolemFactory.Tests.EditMode
             foreach (BuildGhostState state in new[] { BuildGhostState.Valid, BuildGhostState.Blocked, BuildGhostState.Unaffordable })
             {
                 Color composite = CompositeOverFloor(BuildGhostVisuals.Evaluate(state, 0f));
-                Assert.Greater(ContrastRatio(composite, Floor), 1.5f,
+                Assert.Greater(Contrast.Ratio(composite, Floor), 1.5f,
                     state + " composites too close to the floor to be seen.");
             }
         }

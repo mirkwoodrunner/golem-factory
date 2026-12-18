@@ -136,6 +136,7 @@ def _contact_shadow(draw, box):
 PIPE_TILE = 64          # one cell at PPU 64 -- these are FLOOR TILES, not standing buildings
 PIPE_HALF = 11          # half the bore's width, so the run is 22px across
 PIPE_COLLAR = 16        # half-width of the flange collar at a tile edge
+CROSSING_BORE = 5       # how far a pipe shows before it dives under a belt: the belt's rail
 PIPE_CENTRE = 31.5      # the axis, in the middle of a 64px tile
 
 # A pipe steam reaches (LightingRules.PipeHot) wears its hot variant: the same geometry, the
@@ -267,6 +268,32 @@ def make_steam_pipe_piece(sides: str, hot: bool = False) -> Image.Image:
         draw.line([(33, 28), (37, 30)] if hot else [(33, 28), (36, 24)], fill=OUTLINE)
         draw.point([(30, 24)], fill=(255, 246, 226, 255))
 
+    return image
+
+
+def make_steam_pipe_crossing(hot: bool = False) -> Image.Image:
+    """The pipe under a belt (docs/crossings-design.md): only what shows at the lane's two sides.
+
+    Drawn over the belt's tile, so the middle is clear and the lane and its goods show through. At
+    each side the bore comes in over the belt's rail and dives through an iron port. Authored
+    running east-west like the straight run, and turned to cross the belt.
+    """
+    run = make_steam_pipe_piece("ew", hot)
+    image = Image.new("RGBA", (PIPE_TILE, PIPE_TILE), TRANSPARENT)
+    draw = ImageDraw.Draw(image)
+    for left in (True, False):
+        # The bore from the edge to the port: the straight run's own middle, which has no flange.
+        x = 0 if left else PIPE_TILE - CROSSING_BORE
+        image.paste(run.crop((20, 0, 20 + CROSSING_BORE, PIPE_TILE)), (x, 0))
+        # The port: an iron plate on the rail, its dark mouth toward the lane.
+        px = CROSSING_BORE - 1 if left else PIPE_TILE - CROSSING_BORE - 5
+        top, bottom = int(PIPE_CENTRE - PIPE_COLLAR), int(PIPE_CENTRE + PIPE_COLLAR)
+        draw.rectangle([px, top, px + 5, bottom], fill=IRON, outline=OUTLINE)
+        mouth = px + 4 if left else px + 1
+        draw.line([(mouth, top + 1), (mouth, bottom - 1)], fill=IRON_DARK)
+        light = px + 1 if left else px + 4
+        draw.line([(light, top + 1), (light, bottom - 1)], fill=HOT_SEAM if hot else IRON_LIGHT)
+        _rivets(draw, (px + 2,), (top + 3, bottom - 5), HOT_GLOW if hot else None)
     return image
 
 
@@ -583,6 +610,8 @@ def main() -> None:
     for sides, name in (("ew", "steam_pipe"), ("e", "steam_pipe_end"), ("ne", "steam_pipe_corner"),
                         ("nes", "steam_pipe_tee"), ("nesw", "steam_pipe_cross")):
         save_tile(make_steam_pipe_piece(sides, hot=True), name + "_hot.png")
+    save_tile(make_steam_pipe_crossing(), "steam_pipe_crossing.png")
+    save_tile(make_steam_pipe_crossing(hot=True), "steam_pipe_crossing_hot.png")
     save(make_depot(), "depot.png")
     save(make_pneumatic_post(), "pneumatic_post.png")
     save(make_construction_station(), "golem_construction_station.png")

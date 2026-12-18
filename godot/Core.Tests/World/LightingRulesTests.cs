@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -72,52 +73,105 @@ namespace GolemFactory.Tests.EditMode
             return Math.Sqrt(x.Zip(y, (p, q) => (p - q) * (p - q)).Sum());
         }
 
-        [Test]
-        public void TheAmbientIsWarmAndNeverDark()
+        // Every light of the day, a minute of it at a time (docs/day-night-design.md §3).
+        private static IEnumerable<(string At, SkyLight Light)> Hours()
         {
-            Color a = LightingRules.Ambient;
-            Assert.That(a.r >= a.g && a.g >= a.b, $"warm: red ≥ green ≥ blue, got {a}");
-            Assert.That(Math.Min(a.r, Math.Min(a.g, a.b)), Is.GreaterThanOrEqualTo(LightingRules.AmbientMinChannel));
+            for (int minute = 0; minute < 24 * 60; minute += 5)
+            {
+                yield return ($"{minute / 60}:{minute % 60:00}", DayCycle.LightAt(minute / 60f));
+            }
         }
 
+        /// <summary>What the player can stand on, outdoors: the planks behind the open shop front, and the cobbles.</summary>
+        private static IEnumerable<Color> OutdoorGround() => FloorExtremes().Append(LightingRules.StreetTone);
+
         [Test]
-        public void TheFloorIsNoDarkerThanUnderTheOldGreyLessTheSlack()
+        public void TheRoomIsWarmAndNeverDark_AtAnyHour()
         {
-            foreach (Color plank in FloorExtremes())
+            foreach ((string at, SkyLight light) in Hours())
             {
-                double now = OkLab(Lit(plank, LightingRules.Ambient))[0];
-                double before = OkLab(Lit(plank, LightingRules.PreviousAmbient))[0];
-                Assert.That(now, Is.GreaterThanOrEqualTo(before - LightingRules.FloorLightnessSlack), $"plank {plank}");
+                Color a = light.Indoors;
+                Assert.That(a.r >= a.g && a.g >= a.b, $"warm: red ≥ green ≥ blue, got {a} at {at}");
+                Assert.That(Math.Min(a.r, Math.Min(a.g, a.b)), Is.GreaterThanOrEqualTo(LightingRules.AmbientMinChannel), at);
             }
         }
 
         [Test]
-        public void TheSourceAndTargetTilesReadOnTheLitFloor()
+        public void TheFloorIsNoDarkerThanUnderTheOldGreyLessTheSlack_AtAnyHour()
         {
-            foreach (Color plank in FloorExtremes())
+            foreach ((string at, SkyLight light) in Hours())
             {
-                Color floor = Lit(plank, LightingRules.Ambient);
-                foreach (Color tint in new[] { GolemTileOverlay.SourceTint, GolemTileOverlay.TargetTint })
+                foreach (Color plank in FloorExtremes())
                 {
-                    // The tile is in the world, so the ambient tints it with the floor.
-                    double apart = Apart(Lit(Over(tint, plank), LightingRules.Ambient), floor);
-                    Assert.That(apart, Is.GreaterThanOrEqualTo(LightingRules.OverlayMinApart), $"tint {tint} on plank {plank}");
+                    double now = OkLab(Lit(plank, light.Indoors))[0];
+                    double before = OkLab(Lit(plank, LightingRules.PreviousAmbient))[0];
+                    Assert.That(now, Is.GreaterThanOrEqualTo(before - LightingRules.FloorLightnessSlack), $"plank {plank} at {at}");
                 }
             }
         }
 
         [Test]
-        public void TheStoppedBadgesReadOnTheLitFloor()
+        public void TheSourceAndTargetTilesRead_AtAnyHour()
         {
-            // The badges are on their own canvas layer: the ambient tints the floor under them, not them.
-            foreach (Color plank in FloorExtremes())
+            foreach ((string at, SkyLight light) in Hours())
             {
-                Color floor = Lit(plank, LightingRules.Ambient);
-                foreach (GolemMood mood in new[] { GolemMood.Stalled, GolemMood.Starved })
+                foreach ((Color lamp, Color ground) in FloorExtremes().Select(p => (light.Indoors, p)).Concat(OutdoorGround().Select(g => (light.Outdoors, g))))
                 {
-                    double apart = Apart(Over(GolemMoodPalette.Badge(mood), floor), floor);
-                    Assert.That(apart, Is.GreaterThanOrEqualTo(LightingRules.BadgeMinApart), $"{mood} on plank {plank}");
+                    Color floor = Lit(ground, lamp);
+                    foreach (Color tint in new[] { GolemTileOverlay.SourceTint, GolemTileOverlay.TargetTint })
+                    {
+                        // The tile is in the world, so the light tints it with the floor.
+                        double apart = Apart(Lit(Over(tint, ground), lamp), floor);
+                        Assert.That(apart, Is.GreaterThanOrEqualTo(LightingRules.OverlayMinApart), $"tint {tint} on {ground} at {at}");
+                    }
                 }
+            }
+        }
+
+        [Test]
+        public void TheStoppedBadgesReadOnTheWorkshopsFloor_AtAnyHour()
+        {
+            // The badges are on their own canvas layer: the light tints the floor under them, not them.
+            foreach ((string at, SkyLight light) in Hours())
+            {
+                foreach (Color plank in FloorExtremes())
+                {
+                    Color floor = Lit(plank, light.Indoors);
+                    foreach (GolemMood mood in new[] { GolemMood.Stalled, GolemMood.Starved })
+                    {
+                        double apart = Apart(Over(GolemMoodPalette.Badge(mood), floor), floor);
+                        Assert.That(apart, Is.GreaterThanOrEqualTo(LightingRules.BadgeMinApart), $"{mood} on plank {plank} at {at}");
+                    }
+                }
+            }
+        }
+
+        // In daylight the street is nearly as light as a plate, so the plate's dark edge stands out instead.
+        [Test]
+        public void EveryBadgeReadsOutdoors_ByItsPlateOrItsEdge_AtAnyHour()
+        {
+            foreach ((string at, SkyLight light) in Hours())
+            {
+                foreach (Color ground in OutdoorGround())
+                {
+                    Color floor = Lit(ground, light.Outdoors);
+                    double edge = Apart(Over(GolemMoodPalette.BadgeEdge, floor), floor);
+                    foreach (GolemMood mood in new[] { GolemMood.Stalled, GolemMood.Starved })
+                    {
+                        double plate = Apart(Over(GolemMoodPalette.Badge(mood), floor), floor);
+                        Assert.That(Math.Max(plate, edge), Is.GreaterThanOrEqualTo(LightingRules.BadgeMinApart), $"{mood} on {ground} at {at}");
+                    }
+                }
+            }
+        }
+
+        // Blue means no steam (docs/day-night-design.md §0.4). check_art.py measures the golems' own pictures.
+        [Test]
+        public void TheLightOnTheFactoryIsNeverBlue()
+        {
+            foreach ((string at, SkyLight light) in Hours())
+            {
+                Assert.That(light.Outdoors.b, Is.LessThanOrEqualTo(light.Outdoors.r), $"outdoors {light.Outdoors} at {at}");
             }
         }
 
@@ -125,14 +179,17 @@ namespace GolemFactory.Tests.EditMode
         // room of sleeping golems does not shout), and on the lightest plank it was never 0.15
         // apart, even under the old grey. Its caption carries it; the light must not make it worse.
         [Test]
-        public void TheWaitingBadgeReadsNoWorseThanUnderTheOldGrey()
+        public void TheWaitingBadgeReadsNoWorseThanUnderTheOldGrey_AtAnyHour()
         {
             Color badge = GolemMoodPalette.Badge(GolemMood.Waiting);
-            foreach (Color plank in FloorExtremes())
+            foreach ((string at, SkyLight light) in Hours())
             {
-                Color now = Lit(plank, LightingRules.Ambient), before = Lit(plank, LightingRules.PreviousAmbient);
-                Assert.That(Apart(Over(badge, now), now), Is.GreaterThanOrEqualTo(Apart(Over(badge, before), before) - 0.005),
-                    $"plank {plank}");
+                foreach (Color plank in FloorExtremes())
+                {
+                    Color now = Lit(plank, light.Indoors), before = Lit(plank, LightingRules.PreviousAmbient);
+                    Assert.That(Apart(Over(badge, now), now), Is.GreaterThanOrEqualTo(Apart(Over(badge, before), before) - 0.005),
+                        $"plank {plank} at {at}");
+                }
             }
         }
 

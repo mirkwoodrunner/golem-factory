@@ -114,6 +114,18 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
   now reads a `FilteredBufferEndpoint` as `BufferEmpty`, so both crates say "no input in
   Crate(3,4)".
 
+- **The guide's plate covered the contract and golem order lines: closed 2026-12-15.** It docked at a fixed height, over
+  both lines and on a higher layer, so from chapter 5 neither could be read while the guide was open. It now docks
+  under whichever of them shows (`HudColumn.Bottom`). `contracts` and `golem-sales` had missed it: both put the guide
+  away first, and checked the lines' text, not that they could be seen. They now bring it back and check.
+- **The guide's red note hung over the card vault: closed 2026-12-15.** When the smelter's crate ran dry while the
+  player programmed the chapter's other Hauler, the note was as wide as the HUD's column and left the chassis rack on
+  its right. It's as wide as the guide now (`tutorial`).
+- **Three places counted only the pack toward a price: closed 2026-12-15.** Building, the bench and the station charge the
+  pack and the Pneumatic Post. The build menu's card, the bench's "need 2 more" and the guide's counts read the pack
+  alone, so the card said "short 30 Scrap, 10 Iron Plate" for a Boiler that then went up, paid from the Post. In
+  Creative the card called a free Freight Mast short, since its 120 Iron Plate is more than a pack holds. All three
+  now ask the wallet (`build`, `creative`, `interact` and the Core tests).
 - **UI scale can't go above 1 on a 1280 x 720 or 1280 x 800 screen.** Every screen is laid out in
   fixed pixels for a 1280 x 720 canvas, so the scale is capped where it would cut a screen off
   (`menus-design.md` §4, call 6). Bigger text on the Steam Deck (`steam-deck-design.md` D3) needs
@@ -133,11 +145,15 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
   scenario threw.
 - **No scenario flew a Zeppelin between the workshop and the Docks: closed 2026-12-15.** `docks`
   now flies Coke from the Docks to a mast in the workshop, and again after a load.
-- **The golem cap stays 112** with the Docks (`performance-report-endless.md` §5): the p95s hold to
-  144, but single frames past 33.3 ms remain. A render pass (batched belt cargo and buildings) is
-  the next gain, not more rules.
-- **The `perf` scenario's lighting check swung once**: flowing-1x less unlit render CPU p95 read
-  +2.86 ms on one windowed run and +0.4 ms on the next. Not reproduced, not explained.
+- **The golem cap stays 112** with the Docks (`performance-report-endless.md` §5). At 128 and 144 a
+  single frame passed 33.3 ms in some runs. Garbage collections, shortened 2026-12-15, are the
+  likely cause: one run at 128 since then had none over. But its `hover` p95 was 17.1 ms, over
+  budget, with other programs on 2.2 cores. Measure on a quiet PC before raising the cap. A render
+  pass (batched belt cargo and buildings) is the next gain, not more rules.
+- **The `perf` scenario's lighting check swung: closed 2026-12-15.** It read +2.86 ms on one windowed
+  run and +0.4 ms on the next, then from +0.6 to just over +1.0 ms in one day's runs, failing one of
+  them. It compared two phases' p95s, which move with what else the PC is doing. It now compares
+  medians: +0.38 ms at 96 golems, +0.40 at 128.
 
 ## 4. Polish, none of it blocking
 
@@ -154,7 +170,8 @@ It no longer asks questions (cleared 2026-11-21), so the script's questions are 
 
 - **The art is placeholder** throughout, and the Workbench's lever housing, display face and
   card faces most of all. The City Office, the civic works' site, the Docks' gate and water and
-  the Golem Foundry are generated placeholders, the user's to commission.
+  the Golem Foundry are generated placeholders, the user's to commission. If the works get art, their
+  blueprints on the HUD follow it (`generate_hud_art.py`).
 - **The Inventory tab's order: closed 2026-11-19.** The pack first, then the Post, then crates in
   cell order (`crates-design.md` §4.7), then masts and any other buffer.
 - **The side-by-side screens: closed 2026-12-15.** The Crate screen's hint is inside the pack's

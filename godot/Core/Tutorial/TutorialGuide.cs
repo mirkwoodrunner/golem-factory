@@ -10,6 +10,7 @@ using GolemFactory.Events;
 using GolemFactory.Golems;
 using GolemFactory.PunchCards;
 using GolemFactory.Supply;
+using GolemFactory.UI;
 using GolemFactory.World;
 
 namespace GolemFactory.Tutorial
@@ -127,12 +128,14 @@ namespace GolemFactory.Tutorial
         internal bool ExactTile { get; }
 
         internal Func<SandboxWorld, bool> Done { get; }
-        public Func<SandboxWorld, string> ProgressText { get; }
+
+        /// <summary>How far along the step is: its goods, its words, or null when it counts nothing.</summary>
+        public Func<SandboxWorld, StepProgress> Progress { get; }
         internal Func<SandboxWorld, Vector2Int?> Target { get; }
 
         internal TutorialStep(
             string id, string title, string body, Func<SandboxWorld, bool> done,
-            Func<SandboxWorld, Vector2Int?> target, Func<SandboxWorld, string> progress = null, string menuKey = null,
+            Func<SandboxWorld, Vector2Int?> target, Func<SandboxWorld, StepProgress> progress = null, string menuKey = null,
             Func<Vector2Int?> spot = null, Func<Facing?> spotFacing = null, Func<Vector2Int[]> moreSpots = null, string card = null,
             bool workbench = false, Func<PlaceableBuilding, bool> builds = null, bool exactTile = false, bool crate = false,
             ProgramPlan program = null, Func<GolemEntity, bool> programTarget = null)
@@ -152,7 +155,7 @@ namespace GolemFactory.Tutorial
             _body = body;
             Done = done;
             Target = target;
-            ProgressText = progress;
+            Progress = progress;
             MenuKey = menuKey;
         }
     }
@@ -217,8 +220,8 @@ namespace GolemFactory.Tutorial
 
         public TutorialStep Current => IsFinished ? null : _steps[Index];
 
-        /// <summary>"Coal 3 / 5", or "" when the step has no count.</summary>
-        public string Progress => Current?.ProgressText?.Invoke(_world) ?? "";
+        /// <summary>How far along the current step is: "Coal 3 of 5", "Add the Coal cart", or nothing.</summary>
+        public StepProgress Progress => Current?.Progress?.Invoke(_world) ?? StepProgress.None;
 
         /// <summary>The world cell the arrow points at, or null.</summary>
         public Vector2Int? TargetCell => Current?.Target(_world);
@@ -641,10 +644,11 @@ namespace GolemFactory.Tutorial
 
         // --- The steps --------------------------------------------------------------------------
 
-        private int Stock(string item) => _world.Buffers.GetQuantity(_world.StockpileBufferId, item);
+        // What the player can spend: the pack and the Post, as every price is paid. The pack alone
+        // read "Lens 0 of 8" for a Zeppelin the Post would pay for.
+        private int Stock(string item) => _world.Wallet.Quantity(item);
 
-        private string Count(string item, int goal) =>
-            $"{ItemTiers.DisplayName(item)}  {Math.Min(Stock(item), goal)} / {goal}";
+        private StepProgress Count(string item, int goal) => Counts((item, goal));
 
         // --- The street's carts (docs/supply-design.md §6) ----------------------------------------
 
@@ -967,8 +971,8 @@ namespace GolemFactory.Tutorial
                 && _world.AssemblyLine.GetClaimedCards(user).Any(c => CardKey(c) == appendageName);
         }
 
-        private string Counts(params (string item, int goal)[] goals) =>
-            string.Join("  \u00b7  ", goals.Select(g => Count(g.item, g.goal)));
+        private StepProgress Counts(params (string item, int goal)[] goals) =>
+            new StepProgress("", goals.Select(g => new GoodCount(g.item, Stock(g.item), g.goal)).ToList());
 
         // --- Quoted prices come from the data -------------------------------------------------
         //
@@ -1008,7 +1012,7 @@ namespace GolemFactory.Tutorial
         }
 
         /// <summary>A price as the step's progress line counts it, one good at a time.</summary>
-        private string CostCounts(IReadOnlyList<RecipeIngredient> cost) =>
+        private StepProgress CostCounts(IReadOnlyList<RecipeIngredient> cost) =>
             Counts(Lines(cost).GroupBy(c => c.itemType).Select(g => (g.Key, g.Sum(c => c.quantity))).ToArray());
 
         /// <summary>"2 Copper Ore + 1 Coke \u2192 1 Copper Ingot": a card's recipe, from its definition.</summary>
@@ -1246,8 +1250,8 @@ namespace GolemFactory.Tutorial
 
         private int InCrate(Vector2Int cell, string item) => CrateOn(cell)?.Buffer?.GetQuantity(item) ?? 0;
 
-        private string CrateCount(Vector2Int cell, string item, int goal) =>
-            $"{ItemTiers.DisplayName(item)}  {Math.Min(InCrate(cell, item), goal)} / {goal}";
+        private StepProgress CrateCount(Vector2Int cell, string item, int goal) =>
+            new StepProgress("", new[] { new GoodCount(item, InCrate(cell, item), goal) });
 
         /// <summary>"Scrap in the crate  12": what a collect step would take.</summary>
         private string InTheCrate(Vector2Int cell, string item) => $"{ItemTiers.DisplayName(item)} in the crate  {InCrate(cell, item)}";
@@ -1639,7 +1643,7 @@ namespace GolemFactory.Tutorial
                 w => CokerOutOfCoke ? Boiler2OrFirst
                     : Pressers.Any(g => IsCoker(g) && g.Cell == CokerSpot) ? CokerSpot
                     : Pressers.Where(IsCoker).Select(g => (Vector2Int?)g.Cell).FirstOrDefault() ?? CokerSpot,
-                w => CokerOutOfCoke ? "Boilers dry: load Coke  " + Count(ItemType.Coke, 1) : "",
+                w => CokerOutOfCoke ? "Boilers dry: load Coke" + Count(ItemType.Coke, 1) : "",
                 spot: () => CokerSpot,
                 spotFacing: () => CokerFacing),
 
@@ -1662,7 +1666,8 @@ namespace GolemFactory.Tutorial
             new TutorialStep(
                 "scav2", "Build one from the patent",
                 $"At the station, under From a patent, click your patent: a Scavenger ({Price(ChassisCost("ClockworkScavenger"))}) arrives already "
-                + "programmed.",
+                + "programmed. Patents also open the copy tool, [[copy]], which copies a whole line. [[pick]] takes the tool for "
+                + "what you point at, and [[undo]] undoes.",
                 w => SecondScavenger != null,
                 w => ScrapFirst(ScavengerScrap, Station),
                 w => Count(ItemType.Scrap, ScavengerScrap)),
@@ -1786,7 +1791,7 @@ namespace GolemFactory.Tutorial
                 w => (InCrate(SmeltInSpot, ItemType.Scrap) >= SmeltScrap && InCrate(SmeltInSpot, ItemType.Coke) >= SmeltCoke)
                     || Haulers.Any(g => IsSmelter(g) && _completedSinceEntry.Contains(g.GolemId)),
                 w => SmeltInSpot,
-                w => CrateCount(SmeltInSpot, ItemType.Scrap, SmeltScrap) + "  \u00b7  " + CrateCount(SmeltInSpot, ItemType.Coke, SmeltCoke),
+                w => CrateCount(SmeltInSpot, ItemType.Scrap, SmeltScrap) + CrateCount(SmeltInSpot, ItemType.Coke, SmeltCoke),
                 crate: true),
 
             new TutorialStep(
@@ -1881,7 +1886,7 @@ namespace GolemFactory.Tutorial
                 + "Copper Ore cart: a dragged run points along itself, away from the cart.",
                 w => BeltsLaid,
                 w => BeltSpots.Where(c => !_world.Belts.HasBelt(c)).Select(c => (Vector2Int?)c).FirstOrDefault() ?? BeltSpots[0],
-                w => $"Belts  {BeltSpots.Count(c => _world.Belts.HasBelt(c))} / {BeltSpots.Length}",
+                w => $"Belts  {BeltSpots.Count(c => _world.Belts.HasBelt(c))} of {BeltSpots.Length}",
                 menuKey: "BeltPrefab",
                 moreSpots: () => BeltSpots,
                 builds: b => b.GetPart<PlaceableBelt>() != null),
@@ -2118,7 +2123,7 @@ namespace GolemFactory.Tutorial
                 + "your building spends from it once your pack runs short. Build two, wherever a line could use them.",
                 w => PostCrates >= 2,
                 w => null,
-                w => "Post crates  " + System.Math.Min(PostCrates, 2) + "/2",
+                w => "Post crates  " + System.Math.Min(PostCrates, 2) + " of 2",
                 menuKey: "PneumaticPostPrefab"),
 
             Goal("glass", "Glass from Slag",
@@ -2260,7 +2265,7 @@ namespace GolemFactory.Tutorial
                 + $"Short of {StageOneRate} a minute it still builds, just slower. Keep it fed until the Foundation is laid.",
                 w => TowerSite.StageIndex >= 1 || TowerSite.IsComplete,
                 w => TownSquare.TowerCentre,
-                w => ClockTower.ClockTowerReadout.FormatHeadline(TowerSite.BuildReading())),
+                w => TowerCard.For(_world).Sentence),
 
             new TutorialStep(
                 "done", "The Foundation is laid",

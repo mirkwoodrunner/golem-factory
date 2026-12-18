@@ -258,7 +258,7 @@ namespace GolemFactory.Tests.World
 
             ClockTowerReading closed = world.ClockTower.Site.BuildReading();
             Assert.IsFalse(closed.HasActiveStage, "nothing demanded, nothing starved, while roped off");
-            StringAssert.Contains("Zeppelin", ClockTowerReadout.FormatHeadline(closed));
+            StringAssert.Contains("Zeppelin", closed.ClosedReason);
 
             world.TechTree.Ledger.RecordChassis(SandboxWorld.ZeppelinChassis);
             Assert.IsTrue(world.ClockTower.Site.BuildReading().HasActiveStage, "the rope comes down: stage 1 is open");
@@ -328,6 +328,33 @@ namespace GolemFactory.Tests.World
                     fresh.Advance(1f / 30f);
                 }
                 Assert.IsTrue(fresh.ClockTower.Site.BuildReading().IsStarved, "left unfed, it still drains and says so");
+            }
+            finally
+            {
+                System.IO.File.Delete(path);
+            }
+        }
+
+        [Test]
+        public void AfterALoad_TheHudsPackGlance_ShowsTheSavesGoodsAlone()
+        {
+            SandboxWorld world = Compose();
+            world.Wallet.Pack.Deposit(ItemType.Glass, 7);
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "golem-factory-glance-" + System.Guid.NewGuid() + ".json");
+            try
+            {
+                world.SaveTo(path);
+                world.Wallet.Pack.TryWithdraw(ItemType.Glass, 7);
+                world.Wallet.Pack.Deposit(ItemType.Gear, 3);
+                world.LookInPack();
+                Assert.AreEqual(ItemType.Gear, world.Glance.Goods[0], "precondition: the other pack was on show");
+
+                world.LoadFrom(path);
+                world.LookInPack();
+
+                Assert.AreEqual(ItemType.Glass, world.Glance.Goods[0]);
+                Assert.AreEqual(7, world.Glance.CountAt(0));
+                Assert.IsNull(world.Glance.Goods[1], "the Gears were the other factory's");
             }
             finally
             {

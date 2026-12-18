@@ -446,6 +446,9 @@ namespace GolemFactory.Golems
         // a view compares a number on its own frame. A view per golem on the bus is the same
         // fan-out as above: every event, delivered to every golem's view, inside the tick.
 
+        /// <summary>What it has made and moved, and since when. For the player to read: no rule may (docs/golem-character-design.md §0).</summary>
+        public GolemRecord Record { get; } = new GolemRecord();
+
         /// <summary>Cycles this golem has completed: one for each <see cref="GolemCompletedEvent"/> it published.</summary>
         public int CompletedCycles { get; private set; }
 
@@ -985,6 +988,7 @@ namespace GolemFactory.Golems
                 // The byproduct costs no extra slot because Push empties the whole output stock
                 // in one step (progression-design §2, Consequence 3).
                 _inventory.AddOutput(recipe.outputItemType, recipe.outputQuantity);
+                Record.NoteMade(recipe.outputItemType, recipe.outputQuantity);
 
                 // FRESH PRODUCTION. This is the exact moment a good comes into existence, and it
                 // is the only such moment in the game: Haul and Push move goods that already
@@ -998,6 +1002,7 @@ namespace GolemFactory.Golems
                 if (recipe.HasByproduct)
                 {
                     _inventory.AddOutput(recipe.byproductItemType, recipe.byproductQuantity);
+                    Record.NoteMade(recipe.byproductItemType, recipe.byproductQuantity);
 
                     // A byproduct is fresh production of its own type. R4's Slag is genuinely
                     // new Slag, and §5.3(c)'s whole disposal economy depends on it being counted
@@ -1634,6 +1639,10 @@ namespace GolemFactory.Golems
             // 2 + unitCount, on what actually left the golem rather than on what it hoped to
             // push -- a partial push must not also be charged for the units still held.
             _stepDuration = 2 + pushed;
+            if (!program.HasAssembleStep)
+            {
+                Record.NoteMoved(pushed); // what it made itself is counted already
+            }
             return StallReason.None;
         }
 

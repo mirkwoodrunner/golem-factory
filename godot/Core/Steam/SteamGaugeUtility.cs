@@ -3,13 +3,14 @@ using System.Globalization;
 namespace GolemFactory.Steam
 {
     /// <summary>
-    /// One boiler gauge reading, already resolved to the three numbers §8 asks for.
+    /// One boiler gauge reading, already resolved to the three numbers §8 asks for, and how far
+    /// round the dial its needle stands.
     /// </summary>
     public readonly struct SteamGaugeReading
     {
         public SteamGaugeReading(
             int cokeStock, int poweredGolems, int burnPerMinute,
-            bool hasCountdown, int secondsRemaining, bool isLow)
+            bool hasCountdown, int secondsRemaining, bool isLow, float fill)
         {
             CokeStock = cokeStock;
             PoweredGolems = poweredGolems;
@@ -17,6 +18,7 @@ namespace GolemFactory.Steam
             HasCountdown = hasCountdown;
             SecondsRemaining = secondsRemaining;
             IsLow = isLow;
+            Fill = fill;
         }
 
         public int CokeStock { get; }
@@ -37,6 +39,15 @@ namespace GolemFactory.Steam
 
         /// <summary>§8's "alert at 25 %". See <see cref="SteamGaugeUtility.LowFuelNumerator"/>.</summary>
         public bool IsLow { get; }
+
+        /// <summary>
+        /// The Coke held over the most there has been, 0 to 1: what <see cref="IsLow"/> measures too, so
+        /// the needle enters the dial's painted quarter exactly when the alert fires.
+        /// </summary>
+        public float Fill { get; }
+
+        /// <summary>The fires went out: the boilers have held Coke, and none is left.</summary>
+        public bool IsOut => CokeStock == 0 && IsLow;
     }
 
     // The fuel gauge (docs/progression-design.md §8, and §3.1's "the countdown responds live to
@@ -45,9 +56,9 @@ namespace GolemFactory.Steam
     // ~41 % of the endgame factory, and a running cost the player cannot see is a running cost
     // they cannot plan against.
     //
-    // Pure and engine-free, beside a thin view (UI/SteamFuelGaugeView), the same split
+    // Pure and engine-free, beside a thin view (HudSteamDial), the same split
     // BufferTrendUtility/StallDiagnostics already use: the arithmetic is
-    // unit-tested without a scene and the MonoBehaviour only paints the result.
+    // unit-tested without a scene and the node only paints the result.
     public static class SteamGaugeUtility
     {
         /// <summary>
@@ -108,32 +119,30 @@ namespace GolemFactory.Steam
             bool isLow = referenceCoke > 0 &&
                          cokeStock * LowFuelDenominator <= referenceCoke * LowFuelNumerator;
 
+            float fill = referenceCoke <= 0 ? 0f : cokeStock >= referenceCoke ? 1f : (float)cokeStock / referenceCoke;
+
             return new SteamGaugeReading(
-                cokeStock, poweredGolems, burnPerMinute, hasCountdown, secondsRemaining, isLow);
+                cokeStock, poweredGolems, burnPerMinute, hasCountdown, secondsRemaining, isLow, fill);
         }
 
         /// <summary>
-        /// §8's readout: <c>240 Coke - 24/min - 10:00 left</c>.
-        ///
-        /// PLAIN ASCII SEPARATORS, not the design's middle dot. TextMeshPro's default
-        /// LiberationSans SDF atlas is an ASCII range, so U+00B7 renders as a missing-glyph box
-        /// -- the same constraint that keeps BufferTrendUtility.TrendGlyph on "^"/"v" and
-        /// StallDiagnostics.ComposeStripText on "[!]".
+        /// The dial's large line (docs/hud-design.md §2.1): "8:30 left". With no golem working there's
+        /// no countdown: "0:00 left" reads as an emergency when the boilers are only standing by.
         /// </summary>
-        public static string Format(SteamGaugeReading reading)
+        public static string Headline(SteamGaugeReading reading) =>
+            reading.IsOut ? "Out of Coke" : reading.HasCountdown ? FormatCountdown(reading.SecondsRemaining) + " left" : "Idle";
+
+        /// <summary>The line under it: "153 Coke · 18 a minute".</summary>
+        public static string Detail(SteamGaugeReading reading)
         {
-            string head = reading.CokeStock.ToString(CultureInfo.InvariantCulture) + " Coke";
-
-            if (!reading.HasCountdown)
+            if (reading.IsOut)
             {
-                // No draw at all. Named rather than shown as "0:00 left", which reads as an
-                // emergency when it actually means the boiler is untouched.
-                return head + " - 0/min - idle";
+                return "The fires are out";
             }
-
-            return head +
-                   " - " + reading.BurnPerMinute.ToString(CultureInfo.InvariantCulture) + "/min" +
-                   " - " + FormatCountdown(reading.SecondsRemaining) + " left";
+            string coke = reading.CokeStock.ToString("N0", CultureInfo.InvariantCulture) + " Coke · ";
+            return reading.HasCountdown
+                ? coke + reading.BurnPerMinute.ToString(CultureInfo.InvariantCulture) + " a minute"
+                : coke + "not burning";
         }
 
         /// <summary>mm:ss, with minutes uncapped so a long-lived boiler reads 102:30 rather than wrapping.</summary>

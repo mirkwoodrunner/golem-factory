@@ -25,7 +25,7 @@ import os
 import re
 import sys
 from collections import Counter
-from itertools import combinations
+from itertools import combinations, product
 
 from PIL import Image
 
@@ -118,12 +118,12 @@ def write_mechanical(manifest, art_root=ART_ROOT):
 class Context:
     """Everything a check reads that isn't a sprite, so a test can hand in its own."""
 
-    def __init__(self, palette, chassis_stems, tints, ambient=(1.0, 1.0, 1.0),
+    def __init__(self, palette, chassis_stems, tints, lights=None,
                  known_hand_replaced=frozenset(), claude_text=""):
         self.palette = palette
         self.chassis_stems = list(chassis_stems)
         self.tints = tints
-        self.ambient = ambient
+        self.lights = lights or {"white": (1.0, 1.0, 1.0)}  # by name: every light a golem stands in
         self.known_hand_replaced = set(known_hand_replaced)
         self.claude_text = claude_text
 
@@ -135,14 +135,14 @@ class Context:
                  for d in chassis.values() if d.get("chassisSprite")]
         with open(MOOD_PALETTE_CS, encoding="utf-8") as handle:
             tints = read_tints(handle.read())
-        ambient = (1.0, 1.0, 1.0)
+        lights = None
         if os.path.exists(LIGHTING_RULES_CS):
             with open(LIGHTING_RULES_CS, encoding="utf-8") as handle:
-                ambient = read_ambient(handle.read()) or ambient
+                lights = read_lights(handle.read())
         import verify_art
         with open(ART_CLAUDE_MD, encoding="utf-8") as handle:
             claude = handle.read()
-        return cls(m.Palette.load(), stems, tints, ambient, verify_art.KNOWN_HAND_REPLACED, claude)
+        return cls(m.Palette.load(), stems, tints, lights, verify_art.KNOWN_HAND_REPLACED, claude)
 
 
 _COLOR = r"new Color\(\s*([\d.]+)f\s*,\s*([\d.]+)f\s*,\s*([\d.]+)f"
@@ -167,9 +167,10 @@ def read_tints(source):
     return tints
 
 
-def read_ambient(source):
-    match = re.search(r"Ambient\b[^;]*?" + _COLOR, source)
-    return tuple(float(v) for v in match.groups()) if match else None
+def read_lights(source):
+    """The room's light and the hours' (docs/day-night-design.md §3), by the name LightingRules gives each."""
+    return {name: tuple(float(v) for v in rgb)
+            for name, *rgb in re.findall(r"readonly Color (Ambient|\w+Indoors|\w+Outdoors)\s*=\s*" + _COLOR, source)}
 
 
 # --- findings ----------------------------------------------------------------------------------
@@ -375,25 +376,24 @@ class Checker:
                                       f"overlaps {orel} ({theirs:.2f}) at least as much as its own base ({mine:.2f})")
         # 10: tint shift.
         white = (1.0, 1.0, 1.0)
-        amb = self.ctx.ambient
-        for rel, e in frames:
+        for (rel, e), (light, amb) in product(frames, self.ctx.lights.items()):
             if not self.wanted(rel):
                 continue
             image = self.image(rel)
             lit = m.mean_lab(image, amb)
             binding = replaced(e)
             if lit[0] < BODY_MIN_LIGHTNESS:
-                self.report.bound(binding, 10, rel, f"mean OKLab lightness {lit[0]:.2f} (at least {BODY_MIN_LIGHTNESS:.2f})")
+                self.report.bound(binding, 10, rel, f"mean OKLab lightness {lit[0]:.2f} under {light} (at least {BODY_MIN_LIGHTNESS:.2f})")
             tinted = {mood: m.mean_lab(image, tuple(t * a for t, a in zip(self.ctx.tints.get(mood, white), amb)))
                       for mood in MOOD_TINTS_CHECKED}
             shift = m.lab_distance(lit, tinted["Stalled"])
             if shift < STALLED_MIN_SHIFT:
-                self.report.bound(binding, 10, rel, f"the Stalled tint moves it {shift:.3f} (at least {STALLED_MIN_SHIFT:.2f})")
+                self.report.bound(binding, 10, rel, f"the Stalled tint moves it {shift:.3f} under {light} (at least {STALLED_MIN_SHIFT:.2f})")
             for a, b in combinations(MOOD_TINTS_CHECKED, 2):
                 apart = m.lab_distance(tinted[a], tinted[b])
                 if apart < STOPPED_TINTS_MIN_APART:
                     self.report.bound(binding, 10, rel,
-                                      f"{a} and {b} tints {apart:.3f} apart (at least {STOPPED_TINTS_MIN_APART:.2f})")
+                                      f"{a} and {b} tints {apart:.3f} apart under {light} (at least {STOPPED_TINTS_MIN_APART:.2f})")
 
     # 11
     def check_goods(self):

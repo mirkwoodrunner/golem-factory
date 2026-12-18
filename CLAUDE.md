@@ -29,11 +29,21 @@ Read the docs before making design calls, not just the code:
 - `docs/art-pipeline-design.md` -- Phase 4's how: ComfyUI workflow, sprites, user decisions (§9).
 - `docs/audio-design.md` -- Phase 5: sound slots, mix rules, placeholder sources, decisions (§9).
 - `docs/game-feel-design.md` -- Phase 6: effects, camera levels and alert pan, the tower's event (§7).
+- `docs/hud-design.md` -- the HUD as instruments: dial, clock, tower card, tool rack, pack glance (built). §0, §7.
 - `docs/menus-design.md` -- Phase 7: settings, accessibility, title and saves, overview, Creative. §0, §4.
 - `docs/supply-design.md` -- Phase 8: supply carts on the market street. §0: invariants.
 - `docs/contracts-design.md` -- Phase 8: city contracts (built, §12), and the tower's any-source rule (§11).
 - `docs/endless-design.md` -- Phase 8: endless play after the Clock Tower.
+- `docs/city-backdrop-design.md` -- the city drawn around the workshop, in place of the grey. §0: invariants.
 - `docs/city-dressing-design.md` -- vouchers dress the square and street after the tower. §0: invariants.
+- `docs/layouts-design.md` -- copying a line and stamping it down again, outlines, pick and undo. §0: invariants.
+- `docs/day-night-design.md` -- the hour on the factory's clock, in the light only (built). §0: invariants.
+- `docs/finale-design.md` -- what finishing the Clock Tower plays, and its end card (built). §0: invariants.
+- `docs/golem-character-design.md` -- golems' habits, greetings, records and names. §0: invariants.
+- `docs/photo-milestones-design.md` -- photo mode, and milestones hung as pictures on the workshop's wall. §0: invariants.
+- `docs/updates-design.md` -- versions, signed releases on GitHub, and updating from the title screen. §0: invariants.
+- `docs/testers.md` -- for friends testing: the first install on a Deck or Windows, updating, reporting.
+- `docs/crossings-design.md` -- a steam pipe passing under a belt, two buildings on one tile. §0: invariants.
 - `docs/region-design.md` -- the second region, the Docks: east of the street, from chapter 9.
 - `docs/golem-sales-design.md` -- golem orders at the City Office from chapter 5; the Golem Foundry.
 - `docs/steam-deck-design.md` -- running on the Steam Deck (not a store release); D1 and D4-D8's machine side built, the Deck's own steps wait for it.
@@ -46,6 +56,7 @@ Read the docs before making design calls, not just the code:
 - `testscript/phase-1-playtest.md` -- how to run a playtest; the report times it, the questions are asked by hand.
 - `testscript/phase-2-playtest.md` -- chapters 1–4 without F9 in 15 minutes; run it first.
 - `testscript/endless-soak.md` -- two hours of endless play, sampled by `Tools/Soak/soak-sample.ps1`.
+- `testscript/polish-playtest.md` -- each polish feature played on purpose by hand: HUD to the city's extras, in three starts.
 
 ## Toolchain
 
@@ -88,6 +99,7 @@ G=".../Godot_v4.7.2-stable_mono_win64_console.exe"
 
 ./Tools/Deck/export-linux.ps1 [-DeckHost steamdeck]   # the Steam Deck build, into build/deck/ (PowerShell)
 ./Tools/Deck/export-linux.ps1 -Preset 'Windows Smoke' -Out build/win-smoke   # the same pack for Windows
+./Tools/Release/release.ps1 -Version 0.1.1   # a signed release for testers into build/release/; -Publish is the user's call
 ```
 
 An exported build runs scenarios too (`GolemFactory.exe --headless --fixed-fps 60 -- --scenario world`), except
@@ -103,8 +115,8 @@ opens straight on a new game. It is the only scene.
 
 **Scenarios** (`Scripts/Scenarios/`) are the scene-level checks. `ScenarioRunner` is a node in the scene; `--
 --scenario <name>` runs one to a verdict, prints `[scenario <name>] PASS|FAIL …` and exits 0/1. An unknown name fails
-and lists the known ones. Current scenarios: `world`, `build`, `interact`, `golems`, `golem-motion`, `workbench`,
-`management`, `save`, `tutorial`, `playtest-kit`, `inventory`, `moods`, `hover`, `font-glyphs`, `perf`, `art`, `audio`, `feel`, `settings`, `accessibility`, `title`, `slots`, `overview`, `creative`, `supply`, `contracts`, `endless`, `dressing`, `docks`, `golem-sales`, `gamepad`, `guide-ahead`, `gamepad-ui`, `tick-visuals`; a line on
+and lists the known ones. Current scenarios: `world`, `build`, `interact`, `golems`, `golem-motion`, `golem-character`, `photo`, `workbench`,
+`management`, `save`, `tutorial`, `playtest-kit`, `inventory`, `moods`, `hover`, `hud`, `font-glyphs`, `perf`, `art`, `audio`, `feel`, `settings`, `accessibility`, `title`, `slots`, `overview`, `creative`, `supply`, `contracts`, `endless`, `dressing`, `docks`, `golem-sales`, `gamepad`, `guide-ahead`, `gamepad-ui`, `tick-visuals`, `city`, `city-extras`, `roof`, `day-night`, `finale`, `layouts`, `crossings`, `updates`; a line on
 each is in `godot/Scripts/Scenarios/CLAUDE.md`, and what each checks in full is in `docs/scenarios.md`.
 
 To add a scenario, implement `IScenario` and register it in `ScenarioRunner.Scenarios`. `--demo` (alias `--spike-demo`)
@@ -125,6 +137,19 @@ Retry it. Never discard its stderr and carry on, or the commit runs on an empty 
 in Core, where `SandboxLayoutTests` pins it to Unity's numbers. Don't hand-place walls in the scene. Sprite pivots,
 Unity's import pivots, live in `Scripts/World/SpritePivots`.
 
+**Past the walls is the city** (`docs/city-backdrop-design.md`): `CityLayer` draws Core's `World/CityBackdrop`, looks only and
+in no grid. It shares the floor's z and comes before `Floor` in the scene, so the floor covers it. New ground for the
+player must be in `CityBackdrop.IsKept`, or a house stands on it. `CityLights` lights its windows from the contracts and the
+tower: a new authored contract changes `CityLights.ContractsOf`, and a new body that posts them needs a ward.
+**From the street the workshop has its roof on, and from inside the city is dimmed** (§2a): Core's `WorkshopView`. Anything that
+draws over the world for a thing inside the workshop, a badge or a pointer, asks `WorkshopView.Hides(cell)` first.
+
+**The light has an hour** (`docs/day-night-design.md`): `SandboxWorld.Sky` says every tint, and `LightingRules` keeps the colours. The
+whole world takes one tint, so art that the room's lamps shouldn't light sets its own from `WorldSky`. Never a blue light on
+the factory: blue means no steam. No rule reads the hour.
+Light that small things throw on the ground is an added picture (`CartSpotView`, `CityLayer`'s spill), not a `PointLight2D`: one item
+takes 16 at most, and the street is one item.
+
 ## The Sandbox is composed in Core
 
 `Core/World/SandboxWorld` is what Unity's `SandboxBootstrap` did, as a plain object: every registry, and the wiring
@@ -141,7 +166,7 @@ node. The `world` scenario fails if one does.
 **Z-order:** the floor is z −10 (`FloorLayer.FloorZ`), and floor-level things (belts, pipes, the ghost, shadows) are −1.
 A belt's own tile is −2, so every lane sits under every item of cargo; at one z, an item crossing into the next cell
 vanished under that cell's tile. Z-index is global within a canvas layer, so anything you add at a negative z must stay
-above −10.
+above −10. The workshop's roof is the top, at z 10.
 
 ## Engine rules
 
@@ -164,13 +189,20 @@ above −10.
 - **Font:** `fonts/LiberationSans.ttf` (OFL; licence beside it) is the project font (`gui/theme/custom_font`). Game text
   is printable Latin-1 plus → ≥ █ ░, with · as the separator, and the `font-glyphs` scenario pins that. To use a new
   character, check that the font has it; if not, add a fallback font and widen the scenario in the same change.
+  The HUD's titles and counts are in Jersey, a pixel font with one right size, through `HudStyle` only
+  (`docs/hud-design.md` §3).
+- **A name the engine takes every frame is a `static readonly StringName`**, never a `const string`: input actions,
+  groups, theme items, shader parameters. A string makes an object on each call that .NET has to finalize, and those
+  made garbage collections drop frames (`docs/performance-report-endless.md`, "Spikes"). `GetNodesInGroup` makes one a
+  call too, so what looks at every golem each frame reads `GolemNode.All`. So does a node: one that comes and goes with
+  the factory's work, an effect's sprite or a sound's player, is used again (`FxLayer`, `AudioNode`), never made each time. The `perf` scenario counts them.
 - **Shaders run on the factory's clock, never `TIME`.** `shaders/*.gdshader` read three global parameters,
   `sim_tick_phase`, `sim_belt_phase` and `sim_motion` (declared in `project.godot`'s `[shader_globals]`), which
   `Scripts/Visuals/TickVisualsNode` sets once a frame from Core's `World/TickVisuals`. A period a shader divides the
   tick phase by must divide `TickVisuals.PhaseWrapTicks`. A shader snaps to art pixels before it decides anything,
   and holds still when `sim_motion` is 0 (Reduced motion). Belts, hot pipes and splitter gears are three `MultiMesh`
   batches (`Scripts/Visuals/TileBatch`), refilled only when the factory changes: don't give a tile its own animated
-  node. The `tick-visuals` scenario pins this.
+  node. Chimney smoke is two more, filled once. A shader that sets `COLOR` multiplies by what came in, or its node's tint is lost. The `tick-visuals` scenario pins this.
 
 ## Game rules that hold whatever the engine
 

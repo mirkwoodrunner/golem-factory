@@ -112,6 +112,9 @@ namespace GolemFactory.UI
         /// <summary>A commit went through: run the lever's full throw.</summary>
         public event Action LeverPulled;
 
+        /// <summary>A golem that had nothing to run has its first program, right after <see cref="LeverPulled"/>.</summary>
+        public event Action<GolemEntity> CameAlive;
+
         /// <summary>A commit was refused: the lever's judder.</summary>
         public event Action LeverRefused;
 
@@ -486,6 +489,7 @@ namespace GolemFactory.UI
                 return false;
             }
 
+            bool hadProgram = TargetGolem.HasRunnableProgram;
             if (!GolemProgramWriter.TryWrite(TargetGolem.Program, _draftChassis, _draftLogicCore,
                     _draftAppendages, _draftItemTypes, _draftQuantities, out string refusal))
             {
@@ -496,6 +500,10 @@ namespace GolemFactory.UI
 
             SetStatus("Gears engaged. New configuration is live.", WorkbenchStatusReason.Info);
             LeverPulled?.Invoke();
+            if (!hadProgram && TargetGolem.HasRunnableProgram)
+            {
+                CameAlive?.Invoke(TargetGolem);
+            }
             Version++;
             return true;
         }
@@ -699,8 +707,27 @@ namespace GolemFactory.UI
                 WorkbenchDiagnostics.ComputeCyclesPerMinute(cycle, ticksPerSecond));
         }
 
+        /// <summary>"Clockwork Scavenger #4": the chassis on the bench, and the target's number.</summary>
         public string ChassisNameLine =>
-            _draftChassis != null ? WorkbenchDiagnostics.Humanize(_draftChassis.name) : "No chassis fitted";
+            _draftChassis == null ? "No chassis fitted"
+            : TargetGolem == null || GolemNames.NumberMark(TargetGolem) == "" ? WorkbenchDiagnostics.Humanize(_draftChassis.name)
+            : WorkbenchDiagnostics.Humanize(_draftChassis.name) + " " + GolemNames.NumberMark(TargetGolem);
+
+        /// <summary>What the player calls the target, "" for its chassis's name (docs/golem-character-design.md §4).</summary>
+        public string TargetName => TargetGolem?.Record.Name ?? "";
+
+        /// <summary>Names the target what was typed, at once: a name isn't part of the program, so it waits for no lever.</summary>
+        public void NameTarget(string typed)
+        {
+            if (TargetGolem != null && GolemNaming.Clean(typed) != TargetGolem.Record.Name)
+            {
+                TargetGolem.Record.Rename(typed);
+                Version++;
+            }
+        }
+
+        /// <summary>The die: a name from the list, never the one it has.</summary>
+        public void RollTargetName(System.Random random) => NameTarget(GolemNaming.Roll(TargetName, random));
 
         public string ChassisStatsLine =>
             _draftChassis != null

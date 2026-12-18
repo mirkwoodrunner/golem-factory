@@ -32,6 +32,7 @@ namespace GolemFactory.Nodes
             Vault,
             Lever,
             Patent,
+            Name,
         }
 
         private PadFocus _pad;
@@ -82,7 +83,7 @@ namespace GolemFactory.Nodes
         /// build menu behind it, nor the d-pad zoom the camera. The actions are read by polling in
         /// <see cref="PadProcess"/>, which marking the event handled doesn't change.
         /// </summary>
-        public override void _Input(InputEvent e)
+        private void PadInput(InputEvent e)
         {
             if (IsOpen && (e is InputEventJoypadButton || e is InputEventJoypadMotion))
             {
@@ -172,6 +173,10 @@ namespace GolemFactory.Nodes
                     stops.Add(new Stop(nameof(PadStopKind.Vault), k++, card, _vaultScroll));
                 }
             }
+            if (_die.Visible)
+            {
+                stops.Add(new Stop(nameof(PadStopKind.Name), 0, _die)); // A rolls it: a pad can't type
+            }
             stops.Add(new Stop(nameof(PadStopKind.Lever), 0, _lever));
             stops.Add(new Stop(nameof(PadStopKind.Patent), 0, _patent));
             return stops;
@@ -256,7 +261,7 @@ namespace GolemFactory.Nodes
             if (at.Control is BaseButton button && !button.Disabled)
             {
                 button.EmitSignal(BaseButton.SignalName.Pressed);
-                _padFollowHint = at.Kind != nameof(PadStopKind.Close);
+                _padFollowHint = at.Kind != nameof(PadStopKind.Close) && at.Kind != nameof(PadStopKind.Name); // the die again, and again
             }
         }
     }

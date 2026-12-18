@@ -257,7 +257,8 @@
     "owner": "generated:generate_workbench_ui_art.py",
     "palette": "legacy",
     "readers": [
-      "WorkbenchScreen"
+      "WorkbenchScreen",
+      "HudBlueprint"
     ],
     "nineSlice": 12
   },
@@ -742,6 +743,36 @@
       0.025
     ],
     "footRow": 117,
+    "owner": "generated:generate_supply_art.py",
+    "palette": "bible",
+    "readers": [
+      "CartSpotView",
+      "SpritePivots"
+    ]
+  },
+  "cart_lantern.png": {
+    "set": "supply",
+    "kind": "tile",
+    "size": [
+      96,
+      120
+    ],
+    "footRow": null,
+    "owner": "generated:generate_supply_art.py",
+    "palette": "bible",
+    "readers": [
+      "CartSpotView",
+      "SpritePivots"
+    ]
+  },
+  "cart_lantern_out.png": {
+    "set": "supply",
+    "kind": "tile",
+    "size": [
+      96,
+      120
+    ],
+    "footRow": null,
     "owner": "generated:generate_supply_art.py",
     "palette": "bible",
     "readers": [
@@ -1780,6 +1811,34 @@
     "footSlack": 2,
     "footNote": "the hand-composited redraw's base sits 2 rows above the canvas bottom (measured 2026-10-23)"
   },
+  "clock_tower_glow.png": {
+    "set": "reference",
+    "kind": "tile",
+    "size": [
+      192,
+      640
+    ],
+    "footRow": null,
+    "owner": "generated:generate_tower_glow_art.py",
+    "palette": "bible",
+    "readers": [
+      "TowerClock"
+    ]
+  },
+  "paper_lantern.png": {
+    "set": "reference",
+    "kind": "tile",
+    "size": [
+      40,
+      48
+    ],
+    "footRow": null,
+    "owner": "generated:generate_finale_art.py",
+    "palette": "bible",
+    "readers": [
+      "LanternLayer"
+    ]
+  },
   "clock_tower_stage4.png": {
     "set": "reference",
     "kind": "standing",
@@ -2797,6 +2856,22 @@
       "BuildingsLayer"
     ]
   },
+  "steam_pipe_crossing.png": {
+    "set": "S3",
+    "kind": "tile",
+    "size": [
+      64,
+      64
+    ],
+    "pivot": "center",
+    "footRow": null,
+    "owner": "generated:generate_building_art.py",
+    "palette": "legacy",
+    "readers": [
+      "data/placeables.json",
+      "BuildingsLayer"
+    ]
+  },
   "steam_pipe_cross.png": {
     "set": "S3",
     "kind": "tile",
@@ -2861,6 +2936,21 @@
     ]
   },
   "steam_pipe_corner_hot.png": {
+    "set": "S3",
+    "kind": "tile",
+    "size": [
+      64,
+      64
+    ],
+    "pivot": "center",
+    "footRow": null,
+    "owner": "generated:generate_building_art.py",
+    "palette": "legacy",
+    "readers": [
+      "BuildingsLayer"
+    ]
+  },
+  "steam_pipe_crossing_hot.png": {
     "set": "S3",
     "kind": "tile",
     "size": [
@@ -6723,12 +6813,9 @@
     "pivot": "ui",
     "footRow": null,
     "owner": "generated:generate_hud_art.py",
-    "palette": "legacy",
+    "palette": "bible",
     "readers": [
-      "HudOverlay",
-      "BuildMenuNode",
-      "TutorialPanel",
-      "PlaytestNode"
+      "HudStyle"
     ],
     "nineSlice": [
       12,
@@ -6736,6 +6823,22 @@
       12,
       10
     ]
+  },
+  "UI/Hud/hud_panel_slim.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      24,
+      24
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudStyle"
+    ],
+    "nineSlice": 5
   },
   "UI/Hud/hud_panel_plain.png": {
     "set": "S6",
@@ -6767,7 +6870,7 @@
     "owner": "generated:generate_hud_art.py",
     "palette": "legacy",
     "readers": [
-      "BuildMenuNode",
+      "HudStyle",
       "AssemblyLineTab",
       "ConstructionPanelNode",
       "ManagementScreen",
@@ -6788,7 +6891,7 @@
     "owner": "generated:generate_hud_art.py",
     "palette": "legacy",
     "readers": [
-      "BuildMenuNode",
+      "HudStyle",
       "WorkbenchScreen"
     ],
     "nineSlice": 8
@@ -6840,6 +6943,492 @@
     "palette": "legacy",
     "readers": [
       "WorkbenchScreen"
+    ]
+  },
+  "UI/Hud/hud_blueprint_tower.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      34,
+      118
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_tower_plan.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      34,
+      118
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#60989e",
+      "#3e6872",
+      "#223e4a"
+    ],
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_tramway.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      44,
+      96
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_tramway_plan.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      44,
+      96
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#60989e",
+      "#3e6872",
+      "#223e4a"
+    ],
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_observatory.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      44,
+      106
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_observatory_plan.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      44,
+      106
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#60989e",
+      "#3e6872",
+      "#223e4a"
+    ],
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_great_bell.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      40,
+      116
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_blueprint_great_bell_plan.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      40,
+      116
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#60989e",
+      "#3e6872",
+      "#223e4a"
+    ],
+    "readers": [
+      "HudBlueprint"
+    ]
+  },
+  "UI/Hud/hud_icon_tower.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      15,
+      26
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudTowerCard"
+    ]
+  },
+  "UI/Hud/hud_dial_steam.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      74,
+      74
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudSteamDial"
+    ]
+  },
+  "UI/Hud/hud_dial_clock.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      48,
+      48
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudClock"
+    ]
+  },
+  "UI/Hud/hud_icon_pause.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      10,
+      12
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudClock"
+    ]
+  },
+  "UI/Hud/hud_icon_play.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      10,
+      12
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudClock"
+    ]
+  },
+  "UI/Hud/hud_panel_stopped.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      24,
+      24
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#942116",
+      "#b23222"
+    ],
+    "readers": [
+      "HudStyle"
+    ],
+    "nineSlice": 5
+  },
+  "UI/Hud/hud_panel_no_steam.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      24,
+      24
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "extraColours": [
+      "#335c94",
+      "#4672ac"
+    ],
+    "readers": [
+      "HudStyle"
+    ],
+    "nineSlice": 5
+  },
+  "UI/Hud/hud_sign.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      40,
+      34
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "HudStyle"
+    ],
+    "nineSlice": [
+      16,
+      8,
+      16,
+      14
+    ]
+  },
+  "UI/Hud/hud_tool_belt_splitter.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      32,
+      32
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_belt_tile.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      32,
+      32
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_depot.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      31,
+      35
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_freight_mast.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      23,
+      54
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_golem_construction_station.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      39,
+      48
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_golem_foundry.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      32,
+      46
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_hand_crank_bench.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      47,
+      41
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_pneumatic_post.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      31,
+      46
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_scrap_recycler.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      31,
+      28
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_slag_heap.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      34,
+      22
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_steam_boiler.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      33,
+      54
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_steam_pipe.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      32,
+      17
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_copy.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      37,
+      37
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
+    ]
+  },
+  "UI/Hud/hud_tool_wrecking_bar.png": {
+    "set": "S6",
+    "kind": "ui",
+    "size": [
+      37,
+      37
+    ],
+    "pivot": "ui",
+    "footRow": null,
+    "owner": "generated:generate_hud_art.py",
+    "palette": "bible",
+    "readers": [
+      "BuildMenuNode"
     ]
   },
   "fx_spark.png": {
@@ -6906,13 +7495,13 @@
     "kind": "standing",
     "size": [
       192,
-      176
+      300
     ],
     "pivot": [
       0.5,
-      0.017
+      0.01
     ],
-    "footRow": 173,
+    "footRow": 297,
     "owner": "generated:generate_office_art.py",
     "palette": "bible",
     "readers": [
@@ -6920,23 +7509,115 @@
       "ContractScreen"
     ]
   },
+  "city_office_glow.png": {
+    "set": "contracts",
+    "kind": "tile",
+    "size": [
+      192,
+      300
+    ],
+    "footRow": null,
+    "owner": "generated:generate_office_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityOfficeView"
+    ]
+  },
   "city_office_closed.png": {
     "set": "contracts",
     "kind": "standing",
     "size": [
       192,
-      176
+      300
     ],
     "pivot": [
       0.5,
-      0.017
+      0.01
     ],
-    "footRow": 173,
+    "footRow": 297,
     "owner": "generated:generate_office_art.py",
     "palette": "bible",
     "readers": [
       "CityOfficeView",
       "ContractScreen"
+    ]
+  },
+  "city_pieces.png": {
+    "set": "city",
+    "kind": "tile",
+    "size": [
+      864,
+      692
+    ],
+    "owner": "generated:generate_city_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityLayer"
+    ]
+  },
+  "city_places.png": {
+    "set": "city",
+    "kind": "tile",
+    "size": [
+      1088,
+      2688
+    ],
+    "owner": "generated:generate_city_places.py",
+    "palette": "bible",
+    "readers": [
+      "CityLayer"
+    ]
+  },
+  "city_civic.png": {
+    "set": "city",
+    "kind": "tile",
+    "size": [
+      1152,
+      1536
+    ],
+    "owner": "generated:generate_city_places.py",
+    "palette": "bible",
+    "readers": [
+      "CityLayer"
+    ]
+  },
+  "city_yard.png": {
+    "set": "city",
+    "kind": "tile",
+    "size": [
+      64,
+      64
+    ],
+    "owner": "generated:generate_city_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityLayer"
+    ]
+  },
+  "workshop_roof.png": {
+    "set": "city",
+    "kind": "tile",
+    "size": [
+      660,
+      382
+    ],
+    "owner": "generated:generate_city_art.py",
+    "palette": "bible",
+    "readers": [
+      "WorkshopRoofLayer"
+    ]
+  },
+  "workshop_roof_glow.png": {
+    "set": "city",
+    "kind": "tile",
+    "size": [
+      660,
+      382
+    ],
+    "owner": "generated:generate_city_art.py",
+    "palette": "bible",
+    "readers": [
+      "WorkshopRoofLayer"
     ]
   },
   "civic_site.png": {
@@ -7192,6 +7873,24 @@
       "DressingScreen"
     ]
   },
+  "dressing_lamp_gas_out.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 127,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView"
+    ]
+  },
   "dressing_lamp_twin.png": {
     "set": "dressing",
     "kind": "standing",
@@ -7209,6 +7908,24 @@
     "readers": [
       "CityDressingView",
       "DressingScreen"
+    ]
+  },
+  "dressing_lamp_twin_out.png": {
+    "set": "dressing",
+    "kind": "standing",
+    "size": [
+      64,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.0
+    ],
+    "footRow": 127,
+    "owner": "generated:generate_dressing_art.py",
+    "palette": "bible",
+    "readers": [
+      "CityDressingView"
     ]
   },
   "dressing_planter_lavender.png": {

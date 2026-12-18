@@ -109,7 +109,49 @@ namespace GolemFactory.Nodes
             _world.Sandbox.Build.ConnectedShapesChanged -= OnShapesChanged;
         }
 
+        // A stamped layout lands a few pieces a frame, and an undone one comes down the same way: 160
+        // sprites with their dust, all in one frame, stopped the game for a fifth of a second. Only the
+        // pictures wait. The buildings are there, and work, from the click.
+        private const int PiecesPerFrame = 6;
+        private readonly Queue<PlaceableBuilding> _landing = new Queue<PlaceableBuilding>();
+        private readonly Queue<BuildingView> _leaving = new Queue<BuildingView>();
+        private int _pieces;
+
+        /// <summary>How many buildings have no picture yet, and how many pictures wait to come down; for scenarios.</summary>
+        public int Waiting => _landing.Count + _leaving.Count;
+
+        public override void _Process(double delta)
+        {
+            using var perf = NodePerf.Measure("node.landing");
+            while (_pieces < PiecesPerFrame && _leaving.TryDequeue(out BuildingView view))
+            {
+                _pieces++;
+                view.Demolish();
+            }
+            while (_pieces < PiecesPerFrame && _landing.TryDequeue(out PlaceableBuilding building))
+            {
+                if (!building.IsRemoved)
+                {
+                    _pieces++;
+                    Show(building);
+                }
+            }
+            _pieces = 0;
+        }
+
         private void OnPlaced(PlaceableBuilding building)
+        {
+            if (!_started || _world.Sandbox.Restoring || (_landing.Count == 0 && _pieces++ < PiecesPerFrame))
+            {
+                Show(building);
+            }
+            else
+            {
+                _landing.Enqueue(building);
+            }
+        }
+
+        private void Show(PlaceableBuilding building)
         {
             if (_views.ContainsKey(building))
             {
@@ -131,9 +173,13 @@ namespace GolemFactory.Nodes
                 {
                     view.QueueFree();
                 }
-                else
+                else if (_leaving.Count == 0 && _pieces++ < PiecesPerFrame)
                 {
                     view.Demolish();
+                }
+                else
+                {
+                    _leaving.Enqueue(view);
                 }
             }
         }
@@ -268,6 +314,24 @@ namespace GolemFactory.Nodes
             _glow.Enabled = energy > 0f;
         }
 
+        /// <summary>Which of a belt's or a pipe's pictures a shape wears: a role of <c>placeables.json</c>'s.</summary>
+        public static string RoleOf(BeltShape shape) => shape switch
+        {
+            BeltShape.CornerLeft => "cornerLeft",
+            BeltShape.CornerRight => "cornerRight",
+            _ => "straight",
+        };
+
+        public static string RoleOf(PipeShape shape) => shape switch
+        {
+            PipeShape.Straight => "straight",
+            PipeShape.Corner => "corner",
+            PipeShape.Tee => "tee",
+            PipeShape.Cross => "cross",
+            PipeShape.Crossing => "crossing",
+            _ => "end",
+        };
+
         public void RefreshShape()
         {
             if (_sprite == null)
@@ -287,30 +351,17 @@ namespace GolemFactory.Nodes
             {
                 // The lane is authored pointing East and rotated to the belt's facing; corners
                 // are separate pictures, chosen by Core's BeltShapeRules.
-                string role = _belt.Shape switch
-                {
-                    BeltShape.CornerLeft => "cornerLeft",
-                    BeltShape.CornerRight => "cornerRight",
-                    _ => "straight",
-                };
-                SetSprite(Shape(role, "belt_tile"), centred: true);
+                SetSprite(Shape(RoleOf(_belt.Shape), "belt_tile"), centred: true);
                 _sprite.Rotation = GridConversions.FacingToRotation(_belt.Facing);
                 return;
             }
 
             if (_pipe != null)
             {
-                // Five pieces cover all sixteen neighbour masks, each authored East; each has a
+                // Five pieces cover all sixteen neighbour masks, and a sixth is the pipe under a belt, drawn
+                // over the belt's tile (-2) with its middle clear. Each is authored East; each has a
                 // hot picture, worn while a fuelled boiler feeds it (LightingRules.PipeHot).
-                string role = _pipe.Shape switch
-                {
-                    PipeShape.Straight => "straight",
-                    PipeShape.Corner => "corner",
-                    PipeShape.Tee => "tee",
-                    PipeShape.Cross => "cross",
-                    _ => "end",
-                };
-                string piece = Shape(role, "steam_pipe");
+                string piece = Shape(RoleOf(_pipe.Shape), "steam_pipe");
                 SetSprite(PipeIsHot() ? HotPipe(piece) : piece, centred: true);
                 _sprite.Rotation = GridConversions.FacingToRotation(_pipe.ShapeOrientation);
                 return;
@@ -338,6 +389,7 @@ namespace GolemFactory.Nodes
             Player.CameraDirector camera = _world.Sandbox?.Camera;
             bool hold = camera != null && !camera.TowerRevealed &&
                 (camera.TowerPhase == Player.TowerEventPhase.GlideIn || camera.TowerPhase == Player.TowerEventPhase.Reveal);
+            hold |= _world.Sandbox?.Finale?.HoldsTower == true;
             bool revealing = _heldBack && !hold;
             _heldBack = hold;
             if (revealing)
@@ -353,7 +405,21 @@ namespace GolemFactory.Nodes
             _sprite.Texture = GD.Load<Texture2D>("res://art/" + name + ".png");
             _sprite.Centered = false;
             _sprite.Offset = new Vector2(-ClockTowerArt.CanvasWidth / 2f, -ClockTowerArt.CanvasHeight);
+            // Only the finished tower has a clock, so its hands and its light come with that picture.
+            bool finished = name == FinishedTower;
+            if (finished && _clock == null)
+            {
+                _clock = new TowerClock(_world.Sandbox.Sky);
+                _sprite.AddChild(_clock);
+            }
+            if (_clock != null)
+            {
+                _clock.Visible = finished;
+            }
         }
+
+        private static readonly string FinishedTower = ClockTowerArt.Stage(ClockTowerArt.FinalPicture);
+        private TowerClock _clock;
 
         private bool _pipeHot;
 

@@ -109,6 +109,12 @@
     "volumeDb": -6.0,
     "maxCopies": 1
   },
+  "ui.shutter": {
+    "path": "res://audio/ui.shutter.wav",
+    "bus": 3,
+    "volumeDb": -6.0,
+    "maxCopies": 1
+  },
   "music.layer.1": {
     "path": "res://audio/music.layer.1.wav",
     "bus": 0,
@@ -137,10 +143,63 @@
     "maxCopies": 1,
     "loop": 1
   },
+  "amb.tower-bell": {
+    "path": "res://audio/amb.tower-bell.wav",
+    "bus": 1,
+    "volumeDb": -14.0,
+    "maxCopies": 1
+  },
+  "amb.tower-stroke": {
+    "path": "res://audio/amb.tower-stroke.wav",
+    "bus": 1,
+    "volumeDb": -9.0,
+    "maxCopies": 6
+  },
   "music.tower-fanfare": {
     "path": "res://audio/music.tower-fanfare.wav",
     "bus": 0,
     "volumeDb": -4.0,
     "maxCopies": 1
+  },
+  "music.finale": {
+    "path": "res://audio/music.finale.wav",
+    "bus": 0,
+    "volumeDb": -5.0,
+    "maxCopies": 1
+  },
+  "voice.scavenger": {
+    "path": "res://audio/voice.scavenger.wav",
+    "bus": 2,
+    "volumeDb": -18.0,
+    "maxCopies": 3,
+    "positional": 1
+  },
+  "voice.overclocker": {
+    "path": "res://audio/voice.overclocker.wav",
+    "bus": 2,
+    "volumeDb": -18.0,
+    "maxCopies": 3,
+    "positional": 1
+  },
+  "voice.presser": {
+    "path": "res://audio/voice.presser.wav",
+    "bus": 2,
+    "volumeDb": -18.0,
+    "maxCopies": 3,
+    "positional": 1
+  },
+  "voice.hauler": {
+    "path": "res://audio/voice.hauler.wav",
+    "bus": 2,
+    "volumeDb": -18.0,
+    "maxCopies": 3,
+    "positional": 1
+  },
+  "voice.zeppelin": {
+    "path": "res://audio/voice.zeppelin.wav",
+    "bus": 2,
+    "volumeDb": -18.0,
+    "maxCopies": 3,
+    "positional": 1
   }
 }

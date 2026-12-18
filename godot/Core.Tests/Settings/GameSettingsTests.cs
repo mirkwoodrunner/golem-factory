@@ -9,7 +9,7 @@ namespace GolemFactory.Tests.EditMode
         [Test]
         public void RoundTrip_KeepsEveryValue()
         {
-            var s = new GameSettings { Display = DisplayMode.Fullscreen, ReducedMotion = true, ColorBlindMarks = true };
+            var s = new GameSettings { Display = DisplayMode.Fullscreen, ReducedMotion = true, ColorBlindMarks = true, DayAndNight = false };
             s.SetUiScale(1.25f);
             s.Keys.Rebind("interact", "F");
 
@@ -19,6 +19,7 @@ namespace GolemFactory.Tests.EditMode
             Assert.AreEqual(1.25f, back.UiScale);
             Assert.IsTrue(back.ReducedMotion);
             Assert.IsTrue(back.ColorBlindMarks);
+            Assert.IsFalse(back.DayAndNight);
             Assert.AreEqual("F", back.Keys.Get("interact")[0]);
         }
 
@@ -31,6 +32,7 @@ namespace GolemFactory.Tests.EditMode
             });
             Assert.AreEqual(DisplayMode.Windowed, s.Display);
             Assert.AreEqual(1f, s.UiScale);
+            Assert.IsTrue(s.DayAndNight, "on in a file from before it");
             Assert.AreEqual("E", s.Keys.Get("interact")[0]);
         }
 
@@ -218,8 +220,28 @@ namespace GolemFactory.Tests.EditMode
         public void EveryActionIsRebindableIncludingTurn()
         {
             CollectionAssert.AreEquivalent(
-                new[] { "move_left", "move_right", "move_up", "move_down", "interact", "golem_carry", "inventory", "build_rotate" },
+                new[] { "move_left", "move_right", "move_up", "move_down", "interact", "golem_carry", "inventory", "build_rotate", "build_pick", "build_undo", "build_copy", "photo_mode" },
                 KeyBindings.Actions().ToArray());
+        }
+
+        [Test]
+        public void AFileFromBeforeAnAction_KeepsThePlayersKeys_AndGivesTheNewOneASpare()
+        {
+            // Saved before Pick (Q), Undo (Z) and Copy (C) existed, by a player who had put Use on Q and Carry on Z.
+            var pairs = new GameSettings().ToPairs();
+            pairs.Remove("key.build_pick");
+            pairs.Remove("key.build_undo");
+            pairs.Remove("key.build_copy");
+            pairs["key.interact"] = "Q";
+            pairs["key.golem_carry"] = "Z";
+
+            KeyBindings keys = GameSettings.FromPairs(pairs).Keys;
+
+            CollectionAssert.AreEqual(new[] { "Q" }, keys.Get("interact"));
+            CollectionAssert.AreEqual(new[] { "Z" }, keys.Get("golem_carry"));
+            CollectionAssert.AreEqual(new[] { "V" }, keys.Get("build_pick"));
+            CollectionAssert.AreEqual(new[] { "B" }, keys.Get("build_undo"));
+            CollectionAssert.AreEqual(new[] { "C" }, keys.Get("build_copy"), "its own key was free");
         }
 
         [Test]

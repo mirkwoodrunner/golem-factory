@@ -8,18 +8,24 @@ using GolemFactory.UI;
 namespace GolemFactory.Nodes
 {
     /// <summary>
-    /// The build menu: an iron bar along the bottom of the screen, one brass tile per placeable
-    /// and the wrecking bar's Demolish tile last. Horizontal since G10 (from playtest: "Can you
+    /// The build menu: a tool rack along the bottom of the screen (docs/hud-design.md §2.5), one
+    /// tile per placeable and the wrecking bar's Demolish tile last. Horizontal since G10 (from playtest: "Can you
     /// make the menu horizontal instead of vertical?"); the simulation bar that used to sit at the
-    /// bottom centre moved to the top, under the alerts strip.
+    /// bottom centre moved to the top, above the alerts strip.
     ///
     /// <para>
     /// <b>Compact since G10</b> (from playtest: "the side bar for building is big. Could you make
     /// it smaller? Maybe have cost appear when hovering over? Also, add numbers as quick select?").
-    /// A row is its hotkey and a readable name (<see cref="BuildMenuLabels"/>); the cost, with any
-    /// shortfall, and a line on what the building is for are in a hover card beside the menu. The
-    /// keys are 1-9, 0, - and = in row order, and X for Demolish. A key does exactly what clicking
-    /// its row does, so it TOGGLES too.
+    /// A tile is its hotkey and the building's picture; the name (<see cref="BuildMenuLabels"/>), the
+    /// cost, with any shortfall, and a line on what the building is for are in a hover card over the
+    /// rack. The keys are 1-9, 0, - and = in row order, and X for Demolish. A key does exactly what
+    /// clicking its row does, so it TOGGLES too.
+    /// </para>
+    ///
+    /// <para>
+    /// A building the player can't pay for yet is dimmed, and can still be picked up. The tool in
+    /// hand has its name and price on a plate over the rack (<see cref="HudHeldTool"/>), which gives
+    /// way to a hover card: the card says more, in the same place.
     /// </para>
     ///
     /// <para>
@@ -31,31 +37,37 @@ namespace GolemFactory.Nodes
     /// </summary>
     public partial class BuildMenuNode : CanvasLayer
     {
-        private const float TileWidth = 76f;
-        private const float TileHeight = 42f;
+        private const float TileSize = 60f;
         private const float TileSpacing = 4f;
         private const float BarPadding = 8f;
-        private const float BottomGap = 10f;
+        internal const float BottomGap = 8f;
+        internal const float PieceGap = 6f; // between the rack and what stands on it
         private const float CardWidth = 270f;
 
-        private static readonly Color SelectedRowColor = new Color(0.88f, 0.68f, 0.35f, 1f);
-        private static readonly Color UnselectedRowColor = new Color(0.36f, 0.32f, 0.27f, 1f);
-        private static readonly Color SelectedLabelColor = new Color(0.10f, 0.08f, 0.06f, 1f);
-        private static readonly Color UnselectedLabelColor = new Color(0.82f, 0.78f, 0.71f, 1f);
-        private static readonly Color KeyColor = new Color(0.98f, 0.80f, 0.42f, 1f);
-        private static readonly Color TitleColor = new Color(0.96f, 0.86f, 0.65f, 1f);
-        private static readonly Color DimColor = new Color(0.66f, 0.62f, 0.55f, 1f);
-        private static readonly Color AffordColor = new Color(0.98f, 0.80f, 0.42f, 1f);
-        private static readonly Color ShortColor = new Color(1f, 0.52f, 0.40f, 1f);
+        // A picture stands on the tile's foot, or hangs in its middle if it's a small one. A tall
+        // one keeps to the right of the key.
+        private const float PictureFoot = 3f;
+        private const float SmallPicture = 37f;
+        private const float KeyRight = 14f;
+        private const float KeyFoot = 14f;
+
+        // The readouts of the HUD refresh this often.
+        private const float RefreshSeconds = 0.25f;
+
+        private static readonly Color LitInk = Ugui.ToGodot(HudColours.ButtonActiveText);
+        private static readonly Color DimPicture = new Color(1f, 1f, 1f, HudColours.DimPicture);
+        private static readonly Color TextInk = Ugui.ToGodot(HudColours.Text);
+        private static readonly Color TitleInk = Ugui.ToGodot(HudColours.Title);
+        private static readonly Color ShortInk = Ugui.ToGodot(HudColours.Alarm);
 
         private readonly List<(PlaceableBuilding prefab, Button row)> _rows = new List<(PlaceableBuilding, Button)>();
         private readonly Dictionary<Button, string> _rowKeys = new Dictionary<Button, string>();
         private Button _demolishRow;
+        private Button _copyRow;
+        private object _shownLayout;
+        private int _shownSaved;
         private BuildModeController _build;
         private World.SandboxWorld _world;
-        private StyleBoxTexture _rowStyle;
-        private StyleBoxTexture _rowActiveStyle;
-        private FontVariation _bold;
 
         private Panel _card;
         private Label _cardName;
@@ -63,12 +75,27 @@ namespace GolemFactory.Nodes
         private Label _cardCost;
         private Button _hovered;
         private VBoxContainer _cardColumn;
+        private readonly HudHeldTool _held = new HudHeldTool();
+        private readonly HashSet<Button> _tooDear = new HashSet<Button>();
+        private PlaceableBuilding _shownTool;
+        private bool _shownDemolish;
+        private float _untilRefresh;
 
         /// <summary>The panel, for a scenario to find a row's screen position.</summary>
         public Control Panel { get; private set; }
 
         public IReadOnlyList<(PlaceableBuilding prefab, Button row)> Rows => _rows;
         public Button DemolishRow => _demolishRow;
+
+        /// <summary>The copy tool's tile, on a plate of its own at the rack's end: what it takes isn't one building (docs/layouts-design.md §6).</summary>
+        public Button CopyRow => _copyRow;
+        public Control CopyPlate { get; private set; }
+
+        /// <summary>The plate that names the tool in hand.</summary>
+        public HudHeldTool Held => _held;
+
+        /// <summary>The top of what stands at the foot of the screen: the rack, or the plate on it. A panel over them goes above.</summary>
+        public float Top => _held.Plate.Visible ? _held.Plate.Position.Y : Panel.Position.Y;
 
         /// <summary>The hover card, and what it says, for scenarios.</summary>
         public Control HoverCard => _card;
@@ -81,26 +108,20 @@ namespace GolemFactory.Nodes
             _world = world.Sandbox;
             _build = world.Sandbox.Build;
 
-            _rowStyle = NineSlice("res://art/UI/Hud/hud_button.png", 8, 8, 8, 8);
-            _rowActiveStyle = NineSlice("res://art/UI/Hud/hud_button_active.png", 8, 8, 8, 8);
-
             int tileCount = world.Sandbox.Placeables.Count + 1;
-            float width = tileCount * TileWidth + (tileCount - 1) * TileSpacing + 2 * BarPadding;
-            float height = TileHeight + 2 * BarPadding;
+            float width = tileCount * TileSize + (tileCount - 1) * TileSpacing + 2 * BarPadding;
+            float height = TileSize + 2 * BarPadding;
 
-            // Unity's spriteBorder is (left, bottom, right, top).
-            var panel = new Panel { Name = "BuildMenu", Size = new Vector2(width, height) };
-            panel.AddThemeStyleboxOverride("panel", NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10));
-            panel.SelfModulate = new Color(1f, 1f, 1f, 0.96f);
+            Panel panel = HudStyle.Plate("BuildMenu");
+            panel.Size = new Vector2(width, height);
+            panel.MouseFilter = Control.MouseFilterEnum.Stop; // a click between two tiles isn't one on the floor
             AddChild(panel);
             Panel = panel;
-            // The project font (gui/theme/custom_font), emboldened: Unity's FontStyles.Bold.
-            _bold = new FontVariation { BaseFont = panel.GetThemeFont("font", "Label"), VariationEmbolden = 0.8f };
 
             var list = new HBoxContainer
             {
                 Position = new Vector2(BarPadding, BarPadding),
-                Size = new Vector2(width - 2 * BarPadding, TileHeight),
+                Size = new Vector2(width - 2 * BarPadding, TileSize),
             };
             list.AddThemeConstantOverride("separation", (int)TileSpacing);
             panel.AddChild(list);
@@ -109,17 +130,31 @@ namespace GolemFactory.Nodes
             {
                 PlaceableEntry entry = world.Sandbox.Placeables[i];
                 PlaceableBuilding prefab = entry.Prefab;
-                Button row = MakeRow(BuildMenuLabels.KeyFor(i), BuildMenuLabels.NameFor(entry.Key));
+                Button row = MakeRow(BuildMenuLabels.KeyFor(i), BuildMenuLabels.NameFor(entry.Key), entry.ToolPicture);
                 row.Pressed += () => Toggle(prefab);
                 list.AddChild(row);
                 _rows.Add((prefab, row));
             }
 
             // Last, under the things it undoes: the one tool here that costs nothing.
-            _demolishRow = MakeRow(BuildMenuLabels.DemolishKey, BuildMenuLabels.DemolishName);
+            _demolishRow = MakeRow(BuildMenuLabels.DemolishKey, BuildMenuLabels.DemolishName, "hud_tool_wrecking_bar");
             _demolishRow.Pressed += ToggleDemolish;
             list.AddChild(_demolishRow);
 
+            Panel copy = HudStyle.Plate("CopyTool");
+            copy.Size = new Vector2(TileSize + 2f * BarPadding, height);
+            copy.MouseFilter = Control.MouseFilterEnum.Stop;
+            AddChild(copy);
+            CopyPlate = copy;
+            _copyRow = MakeRow("", BuildMenuLabels.CopyName, "hud_tool_copy");
+            _copyRow.Position = new Vector2(BarPadding, BarPadding);
+            _copyRow.Size = new Vector2(TileSize, TileSize);
+            _copyRow.Pressed += () => _world.ToggleCopyTool();
+            copy.AddChild(_copyRow);
+
+            _held.Plate.Visible = false;
+            _held.Button.Pressed += () => _world.KeepLayout();
+            AddChild(_held.Plate);
             BuildHoverCard();
             PlaceBottomCentre();
             GetViewport().SizeChanged += PlaceBottomCentre;
@@ -226,10 +261,15 @@ namespace GolemFactory.Nodes
 
         /// <summary>
         /// The next row's placeable: the first with nothing in hand (or the wrecking bar), the one
-        /// after the held one, and after the last row, empty hands again.
+        /// after the held one, after the last row the copy tool once it's open, and then empty hands again.
         /// </summary>
         public void StepTool()
         {
+            if (_build.Layouts.IsActive)
+            {
+                _build.CancelPlacement();
+                return;
+            }
             int held = -1;
             for (int i = 0; i < _rows.Count; i++)
             {
@@ -241,6 +281,10 @@ namespace GolemFactory.Nodes
             if (held + 1 < _rows.Count)
             {
                 _build.SetActivePrefab(_rows[held + 1].prefab);
+            }
+            else if (_build.Layouts.IsOpen)
+            {
+                _build.Layouts.Take();
             }
             else
             {
@@ -272,15 +316,18 @@ namespace GolemFactory.Nodes
             }
             // Unity's BuildMenuPanel asked HudScreenPolicy every frame: no world HUD over a
             // full screen. HudScreenExclusivityTests' last case is the `management` scenario's.
-            Panel.Visible = !ModalScreens.AnyOpen(GetTree());
+            Panel.Visible = CopyPlate.Visible = !ModalScreens.AnyOpen(GetTree());
+            ShowCopyKey();
             // The row under the mouse, asked of the viewport each frame rather than tracked
             // through enter/exit signals, which a row can miss (headless runs never send them).
             Control under = Panel.Visible ? GetViewport().GuiGetHoveredControl() : null;
+            _held.PointAt(under == _held.Button && !InputDevices.PadInUse);
             _hovered = under is Button button && _rowKeys.ContainsKey(button) ? button : null;
             if (InputDevices.PadInUse && Panel.Visible)
             {
                 // No pointer with a pad: the card is the held tool's, so LB shows each price in turn.
-                _hovered = _build.IsDemolishActive ? _demolishRow : null;
+                // A layout in hand has no card: its price is the plate's, and it changes as it moves.
+                _hovered = _build.IsDemolishActive ? _demolishRow : _build.Layouts.IsCopying ? _copyRow : null;
                 foreach ((PlaceableBuilding prefab, Button row) in _rows)
                 {
                     if (_build.ActivePrefab == prefab)
@@ -289,63 +336,113 @@ namespace GolemFactory.Nodes
                     }
                 }
             }
+            RefreshPrices((float)delta);
             foreach ((PlaceableBuilding prefab, Button row) in _rows)
             {
                 Highlight(row, _build.ActivePrefab == prefab);
             }
             Highlight(_demolishRow, _build.IsDemolishActive);
+            Highlight(_copyRow, _build.Layouts.IsActive);
             RefreshHoverCard();
+            ShowHeldTool();
+        }
+
+        /// <summary>
+        /// Which tiles the player can pay for, and what the plate says, as often as the HUD's other
+        /// readouts; and at once when the tool in hand changes.
+        /// </summary>
+        private void RefreshPrices(float delta)
+        {
+            _untilRefresh -= delta;
+            Layouts.LayoutTool layouts = _build.Layouts;
+            object layout = (object)layouts.Stamp ?? (object)layouts.InBox ?? (layouts.IsCopying ? layouts : null);
+            if (_untilRefresh > 0f && _shownTool == _build.ActivePrefab && _shownDemolish == _build.IsDemolishActive && _shownLayout == layout
+                && _shownSaved == _world.SavedLayouts.Version)
+            {
+                return;
+            }
+            _untilRefresh = RefreshSeconds;
+            _shownTool = _build.ActivePrefab;
+            _shownDemolish = _build.IsDemolishActive;
+            _shownLayout = layout;
+            _shownSaved = _world.SavedLayouts.Version;
+            SetDim(_copyRow, !layouts.IsOpen);
+            foreach ((PlaceableBuilding prefab, Button row) in _rows)
+            {
+                SetDim(row, !_world.Wallet.CanAfford(prefab.Cost));
+            }
+            _held.Show(HeldTool.For(_world));
+        }
+
+        private void SetDim(Button row, bool dim)
+        {
+            if (dim)
+            {
+                _tooDear.Add(row);
+            }
+            else
+            {
+                _tooDear.Remove(row);
+            }
+        }
+
+        // The player can put the copy tool on any key. One too wide for the tile's corner is on the card only.
+        private void ShowCopyKey()
+        {
+            string key = Settings.KeyNames.Copy;
+            if (_rowKeys[_copyRow] == key)
+            {
+                return;
+            }
+            _rowKeys[_copyRow] = key;
+            Label corner = _keyLabels[_copyRow].label;
+            _keyLabels[_copyRow] = (corner, HudStyle.WidthOf(corner, key) <= KeyRight - 2f ? key : "");
+            ShowKeysFor(_padKeys);
+        }
+
+        private void ShowHeldTool()
+        {
+            _held.Plate.Visible = _held.HasTool && Panel.Visible && !_card.Visible;
+            if (_held.Plate.Visible)
+            {
+                Vector2 size = _held.Plate.Size;
+                _held.Plate.Position = new Vector2(Mathf.Floor(Panel.Position.X + (Panel.Size.X - size.X) / 2f), Panel.Position.Y - PieceGap - size.Y);
+            }
         }
 
         private void PlaceBottomCentre()
         {
             Vector2 screen = GetViewport().GetVisibleRect().Size;
             Panel.Position = new Vector2((screen.X - Panel.Size.X) / 2f, screen.Y - BottomGap - Panel.Size.Y);
+            CopyPlate.Position = new Vector2(Panel.Position.X + Panel.Size.X + PieceGap, Panel.Position.Y);
         }
 
-        private Button MakeRow(string hotkey, string name)
+        private Button MakeRow(string hotkey, string name, string picture)
         {
             var row = new Button
             {
                 Name = name.Replace(" ", "").Replace("-", "") + "Row",
-                CustomMinimumSize = new Vector2(TileWidth, TileHeight),
+                CustomMinimumSize = new Vector2(TileSize, TileSize),
                 FocusMode = Control.FocusModeEnum.None,
             };
-            // The captions are CHILDREN, as in Unity (an Image row with a TMP child): the row's
-            // brightness tint is SelfModulate, which would darken the button's own text too and
-            // leave dark-brown words on a dark-brown plate.
-            var keyLabel = new Label
+            // The picture and the key are children: the row's brightness tint is SelfModulate,
+            // which would darken them with the tile.
+            var texture = GD.Load<Texture2D>("res://art/UI/Hud/" + picture + ".png");
+            Vector2 size = texture.GetSize();
+            float top = size.Y <= SmallPicture ? Mathf.Floor((TileSize - size.Y) / 2f) : TileSize - PictureFoot - size.Y;
+            float left = Mathf.Floor((TileSize - size.X) / 2f);
+            row.AddChild(new TextureRect
             {
-                Name = "Key",
-                Text = hotkey,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Top,
+                Name = "Picture",
+                Texture = texture,
+                Position = new Vector2(top < KeyFoot ? Mathf.Max(left, KeyRight) : left, top),
                 MouseFilter = Control.MouseFilterEnum.Ignore,
-                Position = new Vector2(6f, 2f),
-                Size = new Vector2(16f, 14f),
-            };
-            keyLabel.AddThemeFontOverride("font", _bold);
-            keyLabel.AddThemeFontSizeOverride("font_size", 11);
+            });
+            Label keyLabel = HudStyle.Title("Key", hotkey, TitleInk);
+            keyLabel.Position = new Vector2(6f, -1f);
+            keyLabel.Size = new Vector2(20f, 22f);
             row.AddChild(keyLabel);
             _keyLabels[row] = (keyLabel, hotkey);
-
-            var label = new Label
-            {
-                Name = "Label",
-                Text = name,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            label.OffsetLeft = 4f;
-            label.OffsetRight = -4f;
-            label.OffsetTop = 9f;
-            label.OffsetBottom = -2f;
-            label.AddThemeConstantOverride("line_spacing", -3);
-            label.AddThemeFontSizeOverride("font_size", 11);
-            row.AddChild(label);
 
             _rowKeys[row] = hotkey;
             Highlight(row, false);
@@ -356,44 +453,37 @@ namespace GolemFactory.Nodes
         // when the value is the same, and doing that for every row every frame cost ~3 ms (the
         // perf scenario's node.menu, docs/performance-report-phase3.md); a row is restyled only
         // when its state changes.
-        private readonly Dictionary<Button, (bool active, bool hovered)> _drawnAs = new Dictionary<Button, (bool, bool)>();
+        private readonly Dictionary<Button, (bool active, bool hovered, bool dim)> _drawnAs = new Dictionary<Button, (bool, bool, bool)>();
+
+        /// <summary>Whether a tile is drawn as the tool in hand, for a scenario.</summary>
+        public bool IsLit(Button row) => _drawnAs.TryGetValue(row, out (bool active, bool hovered, bool dim) drawn) && drawn.active;
+
+        /// <summary>Whether a tile is dimmed, its price being more than the player has; for a scenario.</summary>
+        public bool IsDim(Button row) => _drawnAs.TryGetValue(row, out (bool active, bool hovered, bool dim) drawn) && drawn.dim;
 
         private void Highlight(Button row, bool active)
         {
-            (bool, bool) look = (active, row == _hovered);
-            if (_drawnAs.TryGetValue(row, out (bool, bool) drawn) && drawn == look)
+            bool dim = _tooDear.Contains(row);
+            (bool, bool, bool) look = (active, row == _hovered, dim);
+            if (_drawnAs.TryGetValue(row, out (bool, bool, bool) drawn) && drawn == look)
             {
                 return;
             }
             _drawnAs[row] = look;
-            StyleBoxTexture style = active ? _rowActiveStyle : _rowStyle;
-            foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "focus" })
-            {
-                row.AddThemeStyleboxOverride(state, style);
-            }
             // The two plates are near-identical brass, so brightness carries "which tool".
             // A hovered row lifts a little, so the card beside it is visibly ITS card.
-            row.SelfModulate = active ? SelectedRowColor : row == _hovered ? UnselectedRowColor.Lightened(0.25f) : UnselectedRowColor;
-            Label label = row.GetNode<Label>("Label");
-            label.AddThemeColorOverride("font_color", active ? SelectedLabelColor : UnselectedLabelColor);
-            row.GetNode<Label>("Key").AddThemeColorOverride("font_color", active ? SelectedLabelColor : KeyColor);
-            if (active)
-            {
-                label.AddThemeFontOverride("font", _bold);
-            }
-            else
-            {
-                label.RemoveThemeFontOverride("font");
-            }
+            HudStyle.Face(row, lit: active, pointedAt: row == _hovered, dim);
+            row.GetNode<Label>("Key").AddThemeColorOverride("font_color", active ? LitInk : TitleInk);
+            // In hand, the plate says what is short, and a faded picture is lost on the lit tile.
+            row.GetNode<TextureRect>("Picture").Modulate = dim && !active ? DimPicture : Colors.White;
         }
 
         // --- The hover card ---------------------------------------------------------------------
 
         private void BuildHoverCard()
         {
-            _card = new Panel { Name = "HoverCard", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
-            _card.AddThemeStyleboxOverride("panel", NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10));
-            _card.SelfModulate = new Color(1f, 1f, 1f, 0.97f);
+            _card = HudStyle.Plate("HoverCard");
+            _card.Visible = false;
             // On a layer of its own above every other one: the guide's arrow and plate (40) and
             // the golem hover card (42) covered it (the user, 2026-11-01:
             // "the quick tip should take priority"). The bar stays on its own low layer.
@@ -404,27 +494,24 @@ namespace GolemFactory.Nodes
             var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
             _cardColumn = column;
             column.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            column.OffsetLeft = 12f;
-            column.OffsetRight = -12f;
+            column.OffsetLeft = HudStyle.Inset;
+            column.OffsetRight = -HudStyle.Inset;
             column.OffsetTop = 8f;
             column.OffsetBottom = -8f;
             column.AddThemeConstantOverride("separation", 2);
             _card.AddChild(column);
 
-            _cardName = new Label { Name = "Name", MouseFilter = Control.MouseFilterEnum.Ignore };
-            _cardName.AddThemeFontOverride("font", _bold);
-            _cardName.AddThemeFontSizeOverride("font_size", 14);
-            _cardName.AddThemeColorOverride("font_color", TitleColor);
+            _cardName = HudStyle.Title("Name", "", TitleInk);
             _cardText = new Label { Name = "Text", MouseFilter = Control.MouseFilterEnum.Ignore, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-            _cardText.AddThemeFontSizeOverride("font_size", 12);
-            _cardText.AddThemeColorOverride("font_color", UnselectedLabelColor);
+            _cardText.AddThemeFontSizeOverride("font_size", HudStyle.SentenceSize);
+            _cardText.AddThemeColorOverride("font_color", TextInk);
             _cardCost = new Label { Name = "Cost", MouseFilter = Control.MouseFilterEnum.Ignore, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-            _cardCost.AddThemeFontOverride("font", _bold);
-            _cardCost.AddThemeFontSizeOverride("font_size", 12);
+            _cardCost.AddThemeFontOverride("font", Ugui.Bold);
+            _cardCost.AddThemeFontSizeOverride("font_size", HudStyle.SentenceSize);
             // Wrapped labels measure against a width they do not yet have when the card is first
             // laid out; with none they wrap every word and report a card taller than the screen.
-            _cardText.CustomMinimumSize = new Vector2(CardWidth - 24f, 0f);
-            _cardCost.CustomMinimumSize = new Vector2(CardWidth - 24f, 0f);
+            _cardText.CustomMinimumSize = new Vector2(CardWidth - 2f * HudStyle.Inset, 0f);
+            _cardCost.CustomMinimumSize = new Vector2(CardWidth - 2f * HudStyle.Inset, 0f);
             column.AddChild(_cardName);
             column.AddChild(_cardText);
             column.AddChild(_cardCost);
@@ -432,7 +519,7 @@ namespace GolemFactory.Nodes
 
         /// <summary>
         /// Refreshed every frame while a row is hovered, so the cost turns from red to amber the
-        /// moment the stockpile covers it -- not only when the mouse moves.
+        /// moment the pack and the Post cover it -- not only when the mouse moves.
         /// </summary>
         private void RefreshHoverCard()
         {
@@ -447,8 +534,15 @@ namespace GolemFactory.Nodes
             {
                 _cardName.Text = $"{BuildMenuLabels.DemolishName}   [{key}]";
                 _cardText.Text = BuildMenuLabels.DemolishDescription;
-                _cardCost.Text = "Full refund";
-                _cardCost.AddThemeColorOverride("font_color", AffordColor);
+                _cardCost.Text = BuildMenuLabels.DemolishPrice;
+                _cardCost.AddThemeColorOverride("font_color", TitleInk);
+            }
+            else if (_hovered == _copyRow)
+            {
+                _cardName.Text = $"{BuildMenuLabels.CopyName}   [{key}]";
+                _cardText.Text = Settings.TextTokens.Fill(BuildMenuLabels.CopyDescription);
+                _cardCost.Text = _build.Layouts.IsOpen ? BuildMenuLabels.CopyPrice : Layouts.LayoutTool.Closed;
+                _cardCost.AddThemeColorOverride("font_color", TitleInk);
             }
             else
             {
@@ -468,9 +562,8 @@ namespace GolemFactory.Nodes
                 }
                 _cardName.Text = $"{BuildMenuLabels.NameFor(entry.Key)}   [{key}]";
                 _cardText.Text = BuildMenuLabels.DescriptionFor(entry.Key);
-                _cardCost.Text = BuildMenuLabels.CostLine(
-                    entry.Prefab.Cost, item => _world.Buffers.GetQuantity(_world.StockpileBufferId, item), out bool affordable);
-                _cardCost.AddThemeColorOverride("font_color", affordable ? AffordColor : ShortColor);
+                _cardCost.Text = BuildMenuLabels.CostLine(entry.Prefab.Cost, _world.Wallet, out bool affordable);
+                _cardCost.AddThemeColorOverride("font_color", affordable ? TitleInk : ShortInk);
             }
 
             // Above the hovered tile, centred on it, kept on screen.
@@ -480,18 +573,8 @@ namespace GolemFactory.Nodes
             Rect2 tile = _hovered.GetGlobalRect();
             float right = Mathf.Max(8f, GetViewport().GetVisibleRect().Size.X - 8f - _card.Size.X);
             float x = Mathf.Clamp(tile.Position.X + tile.Size.X / 2f - _card.Size.X / 2f, 8f, right);
-            _card.Position = new Vector2(x, Panel.Position.Y - 6f - _card.Size.Y);
+            _card.Position = new Vector2(x, Panel.Position.Y - PieceGap - _card.Size.Y);
             _card.Visible = true;
         }
-
-        private static StyleBoxTexture NineSlice(string path, int left, int bottom, int right, int top) =>
-            new StyleBoxTexture
-            {
-                Texture = GD.Load<Texture2D>(path),
-                TextureMarginLeft = left,
-                TextureMarginBottom = bottom,
-                TextureMarginRight = right,
-                TextureMarginTop = top,
-            };
     }
 }

@@ -209,6 +209,9 @@ namespace GolemFactory.Buildings
         // in the pack, which is what the player carries away from the bench.
         private PlayerWallet Wallet => new PlayerWallet(stockpile, stockpileBufferId, postBufferId);
 
+        /// <summary>What the crank could spend of a good, for the panel's "need 2 more": the pack and the Post.</summary>
+        public int StockOf(string itemType) => Wallet.Quantity(itemType);
+
         public bool CanAffordSelected()
         {
             RecipeDefinition recipe = SelectedRecipe;

@@ -604,8 +604,9 @@ namespace GolemFactory.Tutorial
             foreach (Vector2Int boiler in boilers)
             {
                 cells.Add(boiler);
-                SteamPipeRules.CollectConnectedPipes(boiler, pipes, connected);
-                cells.UnionWith(connected);
+                SteamPipeRules.CollectConnectedPipes(boiler, pipes, connected, _world.Steam.Crossings);
+                // Not the pipes under belts: no route can start from the side of one.
+                cells.UnionWith(connected.Where(c => !_world.Steam.Crossings.ContainsKey(c)));
             }
             return cells;
         }

@@ -4,9 +4,11 @@ using System.Linq;
 using Godot;
 using GolemFactory.AssemblyLine;
 using GolemFactory.Economy;
+using GolemFactory.Events;
 using GolemFactory.Progression;
 using GolemFactory.PunchCards;
 using GolemFactory.Simulation;
+using GolemFactory.Steam;
 using GolemFactory.UI;
 using GolemFactory.World;
 
@@ -17,8 +19,9 @@ namespace GolemFactory.Nodes.Scenarios
     /// clicks throughout.
     ///
     /// <list type="number">
-    ///   <item>The HUD: the alerts strip says all golems are running; PAUSE stops the clock and
-    ///   PLAY restarts it.</item>
+    ///   <item>The HUD: the alerts strip says all golems are running, and every sentence it can
+    ///   write for a stopped golem would show whole; the clock's plate holds all its buttons; PAUSE
+    ///   stops the clock and PLAY restarts it.</item>
     ///   <item>Tab opens Management; the world HUD and the build menu hide while it is up
     ///   (HudScreenExclusivityTests' build-menu case).</item>
     ///   <item>Inventory: a header and one row per good, each with an icon slot.</item>
@@ -106,6 +109,18 @@ namespace GolemFactory.Nodes.Scenarios
             Do("let the alerts strip reconcile", () => null);
             Do("the strip says all golems are running", () =>
                 _hud.AlertsText.Contains("running") ? null : $"strip reads '{_hud.AlertsText}'");
+            Do("every sentence the strip can write shows whole", () =>
+            {
+                string cut = LongestAlerts().FirstOrDefault(s => !_hud.Alerts.Fits(s));
+                return cut == null ? null : $"cut off on the strip: '{cut}'";
+            });
+            Do("the clock bar holds all its buttons", () =>
+            {
+                Rect2 bar = _hud.ControlBar.GetGlobalRect();
+                return Enumerable.Range(0, ClockReadout.SpeedPresets.Length).Select(_hud.SpeedButton)
+                    .Append(_hud.PlayPauseButton).All(b => bar.Encloses(b.GetGlobalRect()))
+                    ? null : $"a button hangs off the clock bar, {bar}";
+            });
             Do("capture the HUD", () => { ScenarioCapture.Shot(_tree.Root, "screen-hud"); return null; });
             Do("click PAUSE", () => { Click(_hud.PlayPauseButton); return null; });
             Do("the clock is paused", () => _world.Clock.State == ClockState.Paused ? null : "PAUSE did not pause the clock");
@@ -116,9 +131,35 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "PLAY did not restart the clock";
                 }
-                _log.Add($"HUD: strip '{_hud.AlertsText}', PAUSE/PLAY drive the clock, tape '{_hud.TickText}'");
+                _log.Add($"HUD: strip '{_hud.AlertsText}', PAUSE/PLAY drive the clock, time '{_hud.Clock.TimeText}'");
                 return null;
             });
+        }
+
+        /// <summary>
+        /// The strip's longest sentence for every reason a golem can stop: the longest golem name,
+        /// tile names and good, and a full factory's "more" behind it.
+        /// </summary>
+        private static IEnumerable<string> LongestAlerts()
+        {
+            string good = typeof(ItemType).GetFields().Where(f => f.IsLiteral)
+                .Select(f => ItemTiers.DisplayName((string)f.GetRawConstantValue())).OrderByDescending(n => n.Length).First();
+            foreach (StallReason reason in Enum.GetValues<StallReason>())
+            {
+                foreach (SteamShortage steam in Enum.GetValues<SteamShortage>())
+                {
+                    string resource = reason switch
+                    {
+                        StallReason.NodeEmpty or StallReason.NodeCrowded => "Copper Ore cart",
+                        StallReason.BeltFull or StallReason.BeltEmpty => "Belt(-38,-30)#112",
+                        StallReason.BufferEmpty => "Scrap Recycler (-38,-30)",
+                        StallReason.NoSourceAtTile or StallReason.NoTargetAtTile or StallReason.NoSteam => "(-38,-30)",
+                        _ => good,
+                    };
+                    yield return StallDiagnostics.ComposeStripText(112,
+                        new StallSnapshot("Overclocker #112", reason, resource, 10, steam));
+                }
+            }
         }
 
         private void PlanOpenAndInventory()
@@ -506,10 +547,11 @@ namespace GolemFactory.Nodes.Scenarios
         private void Click(Control control)
         {
             Vector2 at = control.GetGlobalRect().GetCenter();
-            _tree.Root.WarpMouse(at);
-            Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
-            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at });
-            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at });
+            _tree.Root.WarpMouse(at); // canvas pixels, where an event takes window pixels
+            Vector2 window = at * _tree.Root.ContentScaleFactor;
+            Input.ParseInputEvent(new InputEventMouseMotion { Position = window, GlobalPosition = window });
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = window, GlobalPosition = window });
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = window, GlobalPosition = window });
         }
 
         private void Tap(Key key)

@@ -68,6 +68,27 @@ namespace GolemFactory.Save
         public GolemOrdersEntry golemOrders;
 
         /// <summary>
+        /// The outlines still to build (docs/layouts-design.md §3), one entry for what each stamp left.
+        /// Null with none, and in an older save.
+        /// </summary>
+        public List<LayoutEntry> outlines;
+
+        /// <summary>The layouts the player kept (docs/layouts-design.md §5). Null with none, and in an older save.</summary>
+        public List<SavedLayoutEntry> savedLayouts;
+
+        /// <summary>
+        /// The city's time, in ticks since its first morning (docs/day-night-design.md §0.7): the clock's own count
+        /// starts again at a load. 0 in an older save, which opens in the morning.
+        /// </summary>
+        public long skyTicks;
+
+        /// <summary>The Clock Tower is finished and its finale hasn't played to the end (docs/finale-design.md). False in an older save.</summary>
+        public bool finaleDue;
+
+        /// <summary>The city's time, in ticks, at which the finale's long night is over. 0 with none, and in an older save.</summary>
+        public long longNightUntil;
+
+        /// <summary>
         /// What a save slot shows about this save (docs/menus-design.md §7): when it was written,
         /// where the guide was, how big the factory is. Null in a save from before slots; a slot
         /// then falls back to the file's own time. Nothing here is read back into the world.
@@ -79,6 +100,51 @@ namespace GolemFactory.Save
         /// Creative, which were all campaign games. A load refuses a save of the other kind.
         /// </summary>
         public bool creative;
+
+        /// <summary>The game's album (docs/photo-milestones-design.md §4). Null in an older save: its album begins at the load.</summary>
+        public AlbumEntry album;
+    }
+
+    /// <summary>The milestones a game has passed, and its id, which names its pictures' folder.</summary>
+    [Serializable]
+    public sealed class AlbumEntry
+    {
+        public string gameId;
+
+        /// <summary>The album has had its first check: what passed before it began is in <see cref="before"/>.</summary>
+        public bool started;
+        public List<string> before = new List<string>();
+        public List<MilestoneEntry> passed = new List<MilestoneEntry>();
+
+        /// <summary>The frames on the workshop's wall (§3). Null in a save from before the wall: its milestones hang in order.</summary>
+        public List<WallEntry> wall;
+
+        /// <summary>How many photos the player has hung, taken down or not: the next is one more.</summary>
+        public int photos;
+    }
+
+    /// <summary>
+    /// One frame on the wall: its place, from 0 at the west, and either the milestone it shows or the photo, with its
+    /// number, its caption's detail and its copy's file name in the game's album folder.
+    /// </summary>
+    [Serializable]
+    public sealed class WallEntry
+    {
+        public int place;
+        public string milestone;
+        public int number;
+        public string detail;
+        public string picture;
+    }
+
+    /// <summary>One milestone passed: its id, its caption's two lines, and its picture's file name, empty until it's taken.</summary>
+    [Serializable]
+    public sealed class MilestoneEntry
+    {
+        public string id;
+        public string title;
+        public string detail;
+        public string picture;
     }
 
     /// <summary>One dressed plot: its name and its piece's, as <c>data/city_dressing.json</c> names them.</summary>
@@ -428,5 +494,15 @@ namespace GolemFactory.Save
         public List<int> inputStockQuantities = new List<int>();
         public List<string> outputStockTypes = new List<string>();
         public List<int> outputStockQuantities = new List<int>();
+
+        // Its record (docs/golem-character-design.md §3): the city's day it was built on, what it has made, by good, and how
+        // many goods it has moved. 0 and empty in an older save: its record starts when that save is first loaded.
+        public long serviceSinceDay;
+        public List<string> madeTypes = new List<string>();
+        public List<long> madeQuantities = new List<long>();
+        public long goodsMoved;
+
+        /// <summary>What the player calls it (docs/golem-character-design.md §4); empty for its chassis's name, and in an older save.</summary>
+        public string name = "";
     }
 }

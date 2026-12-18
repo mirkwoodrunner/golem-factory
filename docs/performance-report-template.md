@@ -31,9 +31,11 @@ Siblings: `docs/tuning-data-spec.md` (§10.2, the Conduit rule), `testscript/ful
 | Core per frame (tick share + presentation reads), p95 | ≤ 6 ms | Leaves ~10 ms for nodes and the renderer |
 | One simulation tick, p95 | ≤ 4 ms | At 4× speed (40 ticks/s) a 60 fps frame runs at most one tick |
 | Renderer CPU, p95 | ≤ 8 ms | Y-sorted sprites, belt `_Draw`, badges |
+| Garbage a frame | ≤ 40 KB | Each collection stops the game, and more garbage brings the next one sooner (`performance-report-endless.md`, "Spikes") |
+| Engine objects a frame | ≤ 4 | What a collection has to finalize decides how long it stops the game |
 
-The p95 and worst rows decide pass or fail; the other rows say where to look when it fails. The
-sub-budgets are this spec's proposal, not measured; §8 records what the first run finds.
+The p95, worst and garbage rows decide pass or fail; the other rows say where to look when it
+fails. The sub-budgets are this spec's proposal, not measured; §8 records what the first run finds.
 
 ## 2. The load
 
@@ -143,13 +145,17 @@ powered (no `NoSteam`); belt items ≥ 500 after warm-up; in `starved`, stalled 
 **Output.** One line per phase:
 
 ```
-[perf] phase=flowing-1x frames=1200 p50=9.8 p95=12.1 max=19.4 tick_p95=2.1 core_p95=3.0 probe_calls=0 probe_ms=0.0 mood_ms=0.4 render_cpu_p95=6.2 render_gpu_p95=3.1 draws=410 nodes=2380 golems=96 belt_items=512
+[perf] phase=flowing-1x frames=1200 p50=10.7 p95=15.0 max=25.1 tick_p95=0.30 core_p95=0.23 probe_calls=0 probe_ms=0.00 mood_ms=0.01 render_cpu_p50=4.75 render_cpu_p95=7.2 render_gpu_p95=3.1 draws=961 nodes=4807 golems=96 belt_items=500 stalled=0 waiting=0 garbage_kb=8.4 engine_objects=14.5 other_cores=3.6
 ```
 
-then `[scenario perf] PASS` when every windowed phase but `no-draw` has p95 ≤ 16.6 and max ≤ 33.3,
-else `FAIL` naming the phase and the number. Headless runs report the same lines and judge only
-`core_p95 ≤ 6` (there is no renderer). It writes the lines and a filled copy of §6's tables to
-`user://perf-report.md`.
+`engine_objects` is the most that any collection in the phase found to finalize, per frame since the
+collection before it. `other_cores` is how many of the PC's cores other programs used (Windows
+only), and a failed frame budget repeats it.
+
+Then `[scenario perf] PASS` when every windowed phase but `no-draw` has p95 ≤ 16.6 and max ≤ 33.3,
+and every phase is inside the two garbage budgets, else `FAIL` naming the phase and the number.
+Headless runs report the same lines and judge `core_p95 ≤ 6` and the garbage (there is no
+renderer). It writes the lines and a filled copy of §6's tables to `user://perf-report.md`.
 
 ## 5. In the playtest
 

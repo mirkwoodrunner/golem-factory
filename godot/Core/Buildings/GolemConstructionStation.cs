@@ -30,7 +30,7 @@ namespace GolemFactory.Buildings
     //   * Destroy(golem.gameObject) -> golem.Remove(), then GolemDismantled for the host.
     //   * SimulationClockRunner / WorkbenchController / the Holders -> the plain objects they
     //     owned, and IWorkbenchTarget.
-    public sealed class GolemConstructionStation : IGolemDismantler, IBuildingPart
+    public sealed class GolemConstructionStation : IGolemDismantler, IGolemRebuilder, IBuildingPart
     {
         private ChassisDefinition[] chassisRoster = new ChassisDefinition[0];
         private Func<GolemEntity> golemSource;
@@ -66,7 +66,15 @@ namespace GolemFactory.Buildings
         // §6's Freight Link. Optional like every registry above it.
         private FreightMastRegistry mastRegistry;
 
-        private int _nextGolemNumber = 1;
+        // The last number given to a golem. Every station in a world shares one (ConfigureNumbering):
+        // an id is what a save, the steam grid and the guide know a golem by, and a second station
+        // counting from 1 gave two golems one name.
+        private sealed class Numbers
+        {
+            public int Next = 1;
+        }
+
+        private Numbers _numbers = new Numbers();
 
         /// <summary>
         /// Raised once a golem is fully wired -- configured, registered with the clock, and (on
@@ -97,6 +105,9 @@ namespace GolemFactory.Buildings
         /// </summary>
         public void ConfigureAssemblyBay(AssemblyBayStructure bay) => assemblyBay = bay;
 
+        /// <summary>Numbers this station's golems on from <paramref name="other"/>'s, and the other way about.</summary>
+        public void ConfigureNumbering(GolemConstructionStation other) => _numbers = other._numbers;
+
         public void ConfigureFreight(FreightMastRegistry masts) => mastRegistry = masts;
 
         public ChassisDefinition[] ChassisRoster => chassisRoster;
@@ -125,7 +136,7 @@ namespace GolemFactory.Buildings
             var clone = (GolemConstructionStation)MemberwiseClone();
             clone.GolemSpawned = null;
             clone.GolemDismantled = null;
-            clone._nextGolemNumber = 1;
+            clone._numbers = new Numbers();
             clone.LastRefusalReason = "";
             clone.Cell = Vector2Int.zero;
             clone.StationFacing = Facing.North;
@@ -402,6 +413,54 @@ namespace GolemFactory.Buildings
 
             workbench?.RetargetGolem(golem);
             GolemSpawned?.Invoke(golem);
+            GolemBuilt?.Invoke(golem);
+            return true;
+        }
+
+        /// <summary>Raised once the player has built a golem here, after <see cref="GolemSpawned"/>; never for a load.</summary>
+        public event Action<GolemEntity> GolemBuilt;
+
+        /// <inheritdoc/>
+        public bool TryRebuildGolem(Layouts.GolemCopy copy, out GolemEntity golem, out string refusalReason) =>
+            TryBuildCopy(copy, copy?.GolemId, out golem, out refusalReason);
+
+        /// <inheritdoc/>
+        public bool TryStampGolem(Layouts.GolemCopy copy, out GolemEntity golem, out string refusalReason) =>
+            TryBuildCopy(copy, null, out golem, out refusalReason);
+
+        /// <inheritdoc/>
+        public int GolemRoom => assemblyBay == null ? int.MaxValue : Math.Max(0, assemblyBay.MaxGolemSlots - assemblyBay.OccupiedSlots);
+
+        // Under `golemId`, or the next number for null.
+        private bool TryBuildCopy(Layouts.GolemCopy copy, string golemId, out GolemEntity golem, out string refusalReason)
+        {
+            golem = null;
+            refusalReason = "";
+            if (copy?.Chassis == null || golemSource == null || bufferRegistry == null)
+            {
+                refusalReason = "Nothing to build that golem from";
+                return false;
+            }
+            // The build's own order: what can refuse is asked before the charge.
+            if (assemblyBay != null && !assemblyBay.HasFreeSlot)
+            {
+                refusalReason = $"The workshop holds {assemblyBay.MaxGolemSlots} golems, the most it can";
+                return false;
+            }
+            if (!Wallet.TryCharge(copy.Chassis.cost))
+            {
+                refusalReason = "Can't put the golem back. " + ConstructionCostPolicy.FormatShortfall(Wallet, copy.Chassis.cost);
+                return false;
+            }
+
+            golem = SpawnGolem(copy.Chassis, golemId ?? NextGolemId(), copy.Cell, copy.Facing);
+            assemblyBay?.TryAssignGolem(golem);
+            GolemProgramWriter.TryWrite(golem.Program, copy.Chassis, copy.LogicCore, copy.Cards, copy.ItemTypes, copy.Quantities);
+            if (golemId != null)
+            {
+                golem.Record.TakeOver(copy.Record); // the same golem, back again
+            }
+            GolemSpawned?.Invoke(golem);
             return true;
         }
 
@@ -561,20 +620,7 @@ namespace GolemFactory.Buildings
                 return false;
             }
 
-            // Only what the player paid for. A scene-authored golem still gives its cargo back
-            // (real goods, wherever the golem came from) but not a chassis nobody bought --
-            // refunding that would mint goods out of the scenery, exactly as refunding authored
-            // furniture would. See GolemDismantleRules.
-            IReadOnlyList<RecipeIngredient> chassisCost =
-                golem.IsRuntimeSpawned && golem.Program != null && golem.Program.chassis != null
-                    ? golem.Program.chassis.cost
-                    : null;
-
-            List<RecipeIngredient> payout = GolemDismantleRules.ComposeRefund(
-                chassisCost,
-                StockAsBundle(golem.Inventory != null ? golem.Inventory.Input : null),
-                StockAsBundle(golem.Inventory != null ? golem.Inventory.Output : null));
-
+            List<RecipeIngredient> payout = PayoutFor(golem);
             string misfit = Wallet?.FirstMisfit(payout);
             if (misfit != null)
             {
@@ -585,6 +631,25 @@ namespace GolemFactory.Buildings
             TearDown(golem, payout, "golem dismantled");
             refunded = payout;
             return true;
+        }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<RecipeIngredient> RefundFor(GolemEntity golem) => PayoutFor(golem);
+
+        // Only what the player paid for. A scene-authored golem still gives its cargo back
+        // (real goods, wherever the golem came from) but not a chassis nobody bought --
+        // refunding that would mint goods out of the scenery, exactly as refunding authored
+        // furniture would. See GolemDismantleRules.
+        private static List<RecipeIngredient> PayoutFor(GolemEntity golem)
+        {
+            IReadOnlyList<RecipeIngredient> chassisCost =
+                golem.IsRuntimeSpawned && golem.Program != null && golem.Program.chassis != null
+                    ? golem.Program.chassis.cost
+                    : null;
+            return GolemDismantleRules.ComposeRefund(
+                chassisCost,
+                StockAsBundle(golem.Inventory != null ? golem.Inventory.Input : null),
+                StockAsBundle(golem.Inventory != null ? golem.Inventory.Output : null));
         }
 
         /// <summary>
@@ -693,16 +758,16 @@ namespace GolemFactory.Buildings
             }
 
             if (int.TryParse(golemId.Substring(prefix.Length), out int number) &&
-                number >= _nextGolemNumber)
+                number >= _numbers.Next)
             {
-                _nextGolemNumber = number + 1;
+                _numbers.Next = number + 1;
             }
         }
 
         private string NextGolemId()
         {
-            string id = $"PlayerGolem-{_nextGolemNumber:D3}";
-            _nextGolemNumber++;
+            string id = $"PlayerGolem-{_numbers.Next:D3}";
+            _numbers.Next++;
             return id;
         }
 

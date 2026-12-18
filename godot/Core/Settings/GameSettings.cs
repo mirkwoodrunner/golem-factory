@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace GolemFactory.Settings
 {
@@ -67,8 +68,12 @@ namespace GolemFactory.Settings
         public DisplayMode Display = DisplayMode.Windowed;
         public float UiScale = 1f;
         public bool ReducedMotion;
+        /// <summary>Off, it's always day (docs/day-night-design.md §5). Looks only: the hour still goes by.</summary>
+        public bool DayAndNight = true;
         /// <summary>Stripes on a golem's source tile, and the guide naming them (<see cref="ColourMarks"/>).</summary>
         public bool ColorBlindMarks;
+        /// <summary>Off, the title doesn't look for a newer version; Settings' button still does (docs/updates-design.md §3).</summary>
+        public bool CheckForUpdates = true;
         public KeyBindings Keys = KeyBindings.Defaults();
 
         /// <summary>The canvas every screen is laid out for (the Unity prefabs' reference, Ugui).</summary>
@@ -105,7 +110,9 @@ namespace GolemFactory.Settings
                 ["display"] = Display.ToString(),
                 ["ui_scale"] = UiScale.ToString("0.##", CultureInfo.InvariantCulture),
                 ["reduced_motion"] = ReducedMotion ? "1" : "0",
+                ["day_and_night"] = DayAndNight ? "1" : "0",
                 ["colorblind_marks"] = ColorBlindMarks ? "1" : "0",
+                ["check_updates"] = CheckForUpdates ? "1" : "0",
             };
             foreach (KeyValuePair<string, string> pair in Keys.ToPairs())
             {
@@ -131,7 +138,9 @@ namespace GolemFactory.Settings
                 s.SetUiScale(scale);
             }
             s.ReducedMotion = pairs.TryGetValue("reduced_motion", out string r) && r == "1";
+            s.DayAndNight = !pairs.TryGetValue("day_and_night", out string n) || n != "0";
             s.ColorBlindMarks = pairs.TryGetValue("colorblind_marks", out string c) && c == "1";
+            s.CheckForUpdates = !pairs.TryGetValue("check_updates", out string k) || k != "0";
             foreach (KeyValuePair<string, string> pair in pairs)
             {
                 if (pair.Key.StartsWith("key.", StringComparison.Ordinal))
@@ -140,6 +149,7 @@ namespace GolemFactory.Settings
                         new List<string>(pair.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)));
                 }
             }
+            s.Keys.FreeKeysFor(KeyBindings.Actions().Where(a => !pairs.ContainsKey("key." + a)));
             s.Keys.Sanitize(_ => true); // reserved and doubled keys; the Godot layer also checks names
             return s;
         }
@@ -162,14 +172,22 @@ namespace GolemFactory.Settings
             ("golem_carry", new[] { "G" }),
             ("inventory", new[] { "I" }),
             ("build_rotate", new[] { "R" }),
+            ("build_pick", new[] { "Q" }),
+            ("build_undo", new[] { "Z" }),
+            ("build_copy", new[] { "C" }),
+            ("photo_mode", new[] { "P" }),
         };
+
+        // What an action added after a player set their keys falls back to, if its own key is taken.
+        private static readonly string[] Spares = { "Q", "Z", "C", "V", "B", "F", "H", "T", "Y", "U", "N", "M" };
 
         /// <summary>
         /// Keys the game uses outside these actions (Godot <c>Key</c> names): Tab opens Management,
         /// Escape cancels, F1 and F9 are the guide's, the build menu's rows are the digits, Minus,
         /// Equal and X (<c>BuildMenuNode.KeyText</c>), Space pauses and plays the clock
         /// (<c>PadBindings.Pause</c>), and the modifiers change a click (Shift-click moves all that
-        /// fits). A rebind to one is refused, and a loaded file holding one is fixed.
+        /// fits). A rebind to one is refused, and a loaded file holding one is fixed. Photo mode's
+        /// [, ] and B aren't here: they give way to a key the player bound (<c>Album.PhotoText</c>).
         /// </summary>
         public static readonly IReadOnlySet<string> Reserved = new HashSet<string>
         {
@@ -207,6 +225,24 @@ namespace GolemFactory.Settings
             if (keys.Count > 0 && _keys.ContainsKey(action))
             {
                 _keys[action] = keys;
+            }
+        }
+
+        /// <summary>
+        /// A settings file from before <paramref name="actions"/> existed may have given one of their
+        /// keys to another action. Each such action gets the first spare letter instead: left without
+        /// a key, it would send every binding the player chose back to the defaults
+        /// (<see cref="Sanitize"/>).
+        /// </summary>
+        public void FreeKeysFor(IEnumerable<string> actions)
+        {
+            foreach (string action in actions)
+            {
+                bool Taken(string key) => _keys.Any(other => other.Key != action && other.Value.Contains(key));
+                if (_keys[action].All(Taken) && Spares.FirstOrDefault(k => !Taken(k)) is string spare)
+                {
+                    _keys[action] = new List<string> { spare };
+                }
             }
         }
 

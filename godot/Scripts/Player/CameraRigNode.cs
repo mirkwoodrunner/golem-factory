@@ -23,8 +23,8 @@ namespace GolemFactory.Nodes
     /// </summary>
     public partial class CameraRigNode : Camera2D
     {
-        public const string ZoomIn = "zoom_in";
-        public const string ZoomOut = "zoom_out";
+        public static readonly StringName ZoomIn = "zoom_in";
+        public static readonly StringName ZoomOut = "zoom_out";
 
         [Export] public NodePath TargetPath { get; set; }
         [Export] public float OrthographicSize { get; set; } = CameraRigRules.DefaultOrthographicSize;
@@ -161,6 +161,8 @@ namespace GolemFactory.Nodes
                     return GridConversions.PointToWorld(_director.ShowcasePoint) - new Vector2(ShowcaseScreenOffset / Zoom.X, 0f);
                 case CameraFocus.Place:
                     return GridConversions.PointToWorld(_director.Place) - new Vector2(PlaceScreenOffset / Zoom.X, 0f);
+                case CameraFocus.Photo:
+                    return GridConversions.PointToWorld(_sandbox.Photo.Point);
                 case CameraFocus.TowerEvent:
                     // The tower's middle: its feet are the footprint's south edge, the picture
                     // stands ten cells tall.

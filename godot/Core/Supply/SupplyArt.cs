@@ -24,6 +24,12 @@ namespace GolemFactory.Supply
         public static string CartSprite(string itemType) =>
             itemType != null && Carts.TryGetValue(itemType, out string name) ? name : "stall_scrap";
 
+        /// <summary>A lantern for a cart's awning, on the carts' own canvas. The Aether booth has its own.</summary>
+        public const string LanternSprite = "cart_lantern";
+        public const string UnlitLanternSprite = "cart_lantern_out";
+
+        public static bool HangsLantern(CartSpot spot) => spot?.Cart != null && SpriteFor(spot) != "stall_aether";
+
         public static string SpriteFor(CartSpot spot) =>
             spot?.Cart == null ? SpotSprite : CartSprite(spot.Cart.ItemType);
     }

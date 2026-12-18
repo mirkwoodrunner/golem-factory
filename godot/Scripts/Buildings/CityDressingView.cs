@@ -41,6 +41,9 @@ namespace GolemFactory.Nodes
         public Node2D Piece(DressingSite site) => _pieces.TryGetValue(site, out PieceView view) ? view : null;
         public string PieceArt(DressingSite site) => _pieces.TryGetValue(site, out PieceView view) ? view.Art : null;
 
+        /// <summary>Whether the plot's lamp throws its light.</summary>
+        public bool IsLampLit(DressingSite site) => _pieces.TryGetValue(site, out PieceView view) && view.Throws;
+
         public static CityDressingView Find(Node from) =>
             (from.GetTree().GetFirstNodeInGroup(BuildingsLayer.GroupName) as BuildingsLayer)?.Dressing;
 
@@ -55,6 +58,7 @@ namespace GolemFactory.Nodes
             {
                 // Stepped aside for whatever is built, or standing, on its cells.
                 piece.Value.Visible = !_world.Dressing.IsCovered(piece.Key);
+                piece.Value.Light(_world.Sky.LampsLit);
             }
         }
 
@@ -146,11 +150,15 @@ namespace GolemFactory.Nodes
         {
             private readonly SandboxWorld _world;
             private readonly Sprite2D _sprite = new Sprite2D { TextureFilter = TextureFilterEnum.Nearest };
+            private readonly PointLight2D _light;
+            private DressingPiece _piece;
+            private bool _lit;
             private float _age = -1f;
 
             public PieceView(DressingSite site, SandboxWorld world)
             {
                 _world = world;
+                _lit = world.Sky.LampsLit;
                 Name = "Piece";
                 int size = site.Kind.size;
                 Position = size > 1 ? GridConversions.FootprintFeet(site.Cell, size) : GridConversions.CellToWorld(site.Cell);
@@ -161,7 +169,7 @@ namespace GolemFactory.Nodes
                 AddChild(_sprite);
                 if (site.Kind.givesLight)
                 {
-                    AddChild(new PointLight2D
+                    _light = new PointLight2D
                     {
                         Name = "LampLight",
                         Texture = LightTexture.Banded(),
@@ -169,21 +177,39 @@ namespace GolemFactory.Nodes
                         Color = Ugui.ToGodot(LightingRules.SconceColor),
                         Energy = LightingRules.StreetLampEnergy,
                         Position = new Vector2(0f, -LightingRules.StreetLampHeightCells * GridConversions.CellPixels),
-                    });
+                        Enabled = _lit,
+                    };
+                    AddChild(_light);
                 }
             }
 
             public string Art { get; private set; }
             public float Height => _sprite.Texture.GetSize().Y;
 
-            public void Show(DressingPiece piece)
+            public bool Throws => _light != null && _light.Enabled;
+
+            /// <summary>The street's lamps go on at dusk and out at dawn, flame and light together.</summary>
+            public void Light(bool lit)
             {
-                if (Art == piece.sprite)
+                if (_light == null || _lit == lit)
                 {
                     return;
                 }
-                Art = piece.sprite;
-                _sprite.Texture = GD.Load<Texture2D>("res://art/" + piece.sprite + ".png");
+                _lit = lit;
+                _light.Enabled = lit;
+                Show(_piece);
+            }
+
+            public void Show(DressingPiece piece)
+            {
+                _piece = piece;
+                string art = _lit ? piece.sprite : piece.unlitSprite ?? piece.sprite;
+                if (Art == art)
+                {
+                    return;
+                }
+                Art = art;
+                _sprite.Texture = GD.Load<Texture2D>("res://art/" + art + ".png");
                 GridConversions.StandOnCell(_sprite);
             }
 

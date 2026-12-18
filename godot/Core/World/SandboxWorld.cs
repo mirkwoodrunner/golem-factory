@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GolemFactory.Album;
 using GolemFactory.Audio;
 using GolemFactory.Belts;
 using GolemFactory.Blueprints;
@@ -93,6 +94,89 @@ namespace GolemFactory.World
         /// <summary>The cart panel's rules (docs/supply-design.md §2).</summary>
         public SupplyPanel SupplyPanel => _supplyPanel ??= new SupplyPanel(Supply, () => Wallet, item => TechTree.Ledger.HasItem(item)) { Vouchers = Vouchers };
         private SupplyPanel _supplyPanel;
+
+        /// <summary>The city's lit windows (docs/city-backdrop-design.md §3). Looks only. Null on the bare (slice) world.</summary>
+        public CityLights CityLights { get; private set; }
+
+        /// <summary>What the civic works have put in the city: rails and trams, the dome, the belfry (looks only).</summary>
+        public CityExtras CityExtras { get; private set; }
+
+        /// <summary>Whether the workshop has its roof on and the city is dimmed (docs/city-backdrop-design.md §2a).</summary>
+        public WorkshopView WorkshopView { get; private set; }
+
+        /// <summary>The golems' hellos to the player (docs/golem-character-design.md §2). Looks and sound only.</summary>
+        public GolemGreetings Greetings { get; } = new GolemGreetings();
+
+        /// <summary>The light of the hour (docs/day-night-design.md): looks only.</summary>
+        public WorldSky Sky { get; } = new WorldSky();
+
+        /// <summary>
+        /// The City Office is drawn see-through: what the view is on is behind it, or a build tool is out, which
+        /// also takes the workshop's roof off, so every cell can be seen.
+        /// </summary>
+        public bool OfficeSeeThrough => (Build.IsBuildToolActive && Finale?.Playing != true && !Photo.IsOpen) || TownSquare.IsBehindOffice(ViewPoint());
+
+        /// <summary>What the view is on, in cells: the player, or what the camera was sent to.</summary>
+        private Vector2 ViewPoint()
+        {
+            switch (Camera.Focus)
+            {
+                case CameraFocus.Showcase:
+                    return Camera.ShowcaseCentre;
+                case CameraFocus.Place:
+                    return Camera.Place;
+                case CameraFocus.Photo:
+                    return Photo.Point;
+                case CameraFocus.TowerEvent:
+                    return new Vector2(TownSquare.TowerCentre.x, TownSquare.TowerCentre.y);
+                case CameraFocus.Alert:
+                    foreach (GolemEntity golem in _golems)
+                    {
+                        if (golem != null && !golem.IsRemoved && golem.GolemId == Camera.AlertGolemId)
+                        {
+                            return new Vector2(golem.Cell.x, golem.Cell.y);
+                        }
+                    }
+                    break;
+            }
+            return new Vector2(Interactor.Position.x, Interactor.Position.y);
+        }
+
+        private int StagesBuilt() => ClockTower.Site.IsComplete ? ClockTower.Site.StageCount : ClockTower.Site.StageIndex;
+
+        // The tower's new lights wait for its bell, and any wait for a full screen to close: the player sees them.
+        private bool CityHidden => Finale?.HoldsCity == true || (Screens.AnyOpen && Finale?.Playing != true) || Camera.TowerPhase == TowerEventPhase.GlideIn
+            || (Camera.TowerPhase == TowerEventPhase.Reveal && !Camera.TowerRevealed);
+
+        /// <summary>What finishing the Clock Tower plays (docs/finale-design.md). Null on the bare (slice) world.</summary>
+        public Finale Finale { get; private set; }
+
+        /// <summary>The finale can be watched again: the tower is finished, and it has played, or was finished before there was one.</summary>
+        public bool CanWatchFinale => Finale != null && !Finale.Due && ClockTower?.Site?.IsComplete == true;
+
+        /// <summary>Plays the finale again, closing whatever screen asked.</summary>
+        public void WatchFinale()
+        {
+            if (CanWatchFinale)
+            {
+                Screens.Opening(Finale);
+                Finale.WatchAgain();
+            }
+        }
+
+        /// <summary>What the factory has done, for the finale's card.</summary>
+        public FinaleFacts FinaleFacts => new FinaleFacts(DayCycle.DayOf(Sky.Ticks), GolemsOnTheFloor(), GoodsMadeEver,
+            Patents.Blueprints.Count, Contracts?.Done.Count ?? 0, CityLights?.LitByThePlayer() ?? 0);
+
+        private int GolemsOnTheFloor()
+        {
+            int count = 0;
+            for (int i = 0; i < _golems.Count; i++)
+            {
+                count += _golems[i] != null && !_golems[i].IsRemoved ? 1 : 0;
+            }
+            return count;
+        }
 
         /// <summary>The City Office's notice: its lines and rows, and what a click does.</summary>
         public ContractPanel ContractPanel => _contractPanel ??= new ContractPanel(Contracts, GolemOrders, Dressing);
@@ -189,6 +273,9 @@ namespace GolemFactory.World
         /// <summary>The named-program library the Workbench's Patent button stamps into.</summary>
         public PatentRegistry Patents { get; } = new PatentRegistry();
 
+        /// <summary>The layouts the player kept, listed beside the patents.</summary>
+        public Layouts.SavedLayouts SavedLayouts { get; } = new Layouts.SavedLayouts();
+
         /// <summary>The player's hands: [E], hold-to-crank, [R], [G], the prompt. Wired to this world.</summary>
         public PlayerInteractor Interactor { get; } = new PlayerInteractor();
 
@@ -237,6 +324,11 @@ namespace GolemFactory.World
             Belts.Configure(Conveyor, Endpoints, beltSegmentLengthTicks);
             Clock.TicksPerSecond = ticksPerSecond;
             Clock.Register(Conveyor);
+            Photo = new PhotoMode(ClampToStanding, PhotoClosed);
+            Screens.Register(Photo);
+            Album.Reached += m => Alerts?.Log.Note(Alerts.Seconds, Milestones.Note(m.Title));
+            WallView = new WallView(Album);
+            Screens.Register(WallView);
         }
 
         /// <summary>The full Sandbox: <paramref name="setup"/> applied, the build menu stocked.</summary>
@@ -331,6 +423,13 @@ namespace GolemFactory.World
             Dressing = new CityDressing(
                 Definitions?.Dressing.Values, Vouchers, () => EndlessOpen,
                 cell => Grid.IsOccupied(cell) || GolemOn(cell), free: Creative);
+            CityLights = new CityLights(Contracts, StagesBuilt, Creative);
+            CityExtras = new CityExtras(Civic, Creative);
+            WorkshopView = new WorkshopView(Bounds);
+            _underTheRoof = WorkshopView.Hides;
+            Finale = new Finale(ClockTower?.Site?.LastStage, Camera, Sky, CityLights, Motion,
+                slot => Audio.Play(slot), slot => Audio.FadeOut(slot), GolemsOnTheFloor);
+            Screens.Register(Finale);
 
             if (setup.starterStation != null)
             {
@@ -453,6 +552,140 @@ namespace GolemFactory.World
         /// </summary>
         public MotionPreference Motion => Camera.Motion;
 
+        /// <summary>Photo mode (docs/photo-milestones-design.md §1): a full screen to the rest of the game.</summary>
+        public PhotoMode Photo { get; }
+
+        // Photo mode set the sky's hour, so its closing gives it back.
+        private bool _photoLit;
+
+        /// <summary>The milestones passed and their pictures (docs/photo-milestones-design.md §2). Looks only.</summary>
+        public MilestoneAlbum Album { get; } = new MilestoneAlbum();
+
+        /// <summary>A picture from the workshop's wall, large (§3): a full screen.</summary>
+        public WallView WallView { get; }
+
+        /// <summary>Where a frame on the wall is, in cells: on the north wall's line, which moves with a Floor Expansion.</summary>
+        public Vector3 FramePosition(WallFrame frame) => AlbumWall.Position(frame.Place, Bounds.NorthExtent);
+
+        /// <summary>E at a frame: its picture, large. Refused over another screen and while the finale plays.</summary>
+        public bool OpenWall(WallFrame frame)
+        {
+            if (Screens.AnyOpen || Finale?.Playing == true || frame == null)
+            {
+                return false;
+            }
+            Screens.Opening(WallView);
+            return WallView.Open(frame);
+        }
+
+        /// <summary>What hanging the last photo does: hang it now, ask which photo of the player's it replaces, or nothing, with no room.</summary>
+        public PhotoHang HangChoice => Album.PhotoRoom > 0 ? PhotoHang.Hang : Album.HasPhotos ? PhotoHang.Choose : PhotoHang.NoRoom;
+
+        /// <summary>
+        /// The wall has no room for <paramref name="photo"/>: photo mode closes and the wall's view opens on the player's
+        /// photos, to choose the one it takes the place of (§3). False with none of theirs hung.
+        /// </summary>
+        public bool ChoosePhotoDown(PendingPhoto photo)
+        {
+            if (!Album.HasPhotos || photo == null)
+            {
+                return false;
+            }
+            Screens.Opening(WallView);
+            Photo.Close();
+            return WallView.OpenToChoose(photo);
+        }
+
+        /// <summary>A photo's caption detail, as it's taken: "Day 41 · 8:12 PM · 112 golems at work".</summary>
+        public string PhotoDetail() => Milestones.Detail(Sky.Ticks, ReadMilestoneFacts().Golems);
+
+        /// <summary>The facts the milestones ask: read by the album twice a second, never by a rule.</summary>
+        public MilestoneFacts ReadMilestoneFacts()
+        {
+            GolemEntity first = null, recorded = null;
+            int golems = 0;
+            for (int i = 0; i < _golems.Count; i++)
+            {
+                GolemEntity golem = _golems[i];
+                if (golem == null || golem.IsRemoved)
+                {
+                    continue;
+                }
+                golems++;
+                first ??= golem;
+                if (recorded == null && golem.Record.Total >= Milestones.RecordGoods)
+                {
+                    recorded = golem;
+                }
+            }
+            ClockTowerSite site = ClockTower.Site;
+            return new MilestoneFacts(golems, GoodsMadeEver, site.IsComplete ? site.StageCount : site.StageIndex, site.StageCount, site.IsComplete,
+                Contracts?.Done.Count ?? 0, Bounds.DocksNorth != Docks.Closed,
+                first == null ? null : GolemNames.Short(first), recorded == null ? null : GolemNames.Short(recorded), site.StageName);
+        }
+
+        /// <summary>
+        /// The next milestone picture to take now, or null: one waits until its place is drawn as it
+        /// is from there (§2), so the floor's waits for the roof to come off and the square's for the
+        /// city not to be dimmed. None while photo mode turns the hour, or a tower's event is on.
+        /// </summary>
+        public Milestone NextPicture => Album.NextPicture(CanPicture);
+
+        /// <summary>Whether <paramref name="m"/>'s place looks now as it does from there, so its picture can be taken.</summary>
+        public bool CanPicture(Milestone m)
+        {
+            if (Photo.IsOpen || Camera.Focus == CameraFocus.Showcase || Camera.TowerPhase != TowerEventPhase.None || WorkshopView == null)
+            {
+                return false;
+            }
+            if (m.Id == Milestones.TowerFinished)
+            {
+                // The finished tower is taken as its lanterns burn, or, with no finale to wait for, after it.
+                return Finale == null || (Finale.Playing ? Finale.LanternLight >= 1f && Finale.LanternSeconds >= 2f : !Finale.Due);
+            }
+            if (Finale?.Playing == true || Finale?.HoldsTower == true)
+            {
+                return false;
+            }
+            return m.Place == MilestonePlace.Floor ? WorkshopView.Roof <= 0f : WorkshopView.CityDim <= 0f;
+        }
+
+        /// <summary>
+        /// Opens photo mode on <paramref name="at"/>, in cells: where the camera is. Refused, false,
+        /// over another screen, while the finale plays, during the tower's event and on the title.
+        /// </summary>
+        public bool OpenPhoto(Vector2 at)
+        {
+            if (Photo.IsOpen || Screens.AnyOpen || Finale?.Playing == true || !Camera.BeginPhoto())
+            {
+                return false;
+            }
+            Screens.Opening(Photo);
+            Photo.Open(at);
+            return true;
+        }
+
+        /// <summary>Whether the golems' badges are put away: over a full screen, unless photo mode's player brought them back.</summary>
+        public bool BadgesHidden => Screens.AnyOpen && !(Photo.IsOpen && Photo.Badges);
+
+        /// <summary>Where photo mode's view may go: anywhere the player could stand, so the city is drawn out to every edge of it.</summary>
+        private Vector2 ClampToStanding(Vector2 point)
+        {
+            Vector3 at = FloorLayout.ClampToFloor(new Vector3(point.x, point.y, 0f), UnitCells, FloorLayout.HalfExtent,
+                FloorLayout.StreetDepth, Bounds.NorthExtent, Bounds.DocksNorth);
+            return new Vector2(at.x, at.y);
+        }
+
+        private void PhotoClosed()
+        {
+            Camera.EndPhoto();
+            if (_photoLit)
+            {
+                Sky.LookHour = null;
+                _photoLit = false;
+            }
+        }
+
         /// <summary>
         /// The overview's map or alerts picked a golem: the camera goes to it, as the alerts
         /// strip's click does. False for a golem that is gone.
@@ -511,7 +744,7 @@ namespace GolemFactory.World
         /// </summary>
         public bool Creative { get; private set; }
 
-        /// <summary>What the HUD's tower panel says in Creative.</summary>
+        /// <summary>Why the tower's site is shut in Creative. The HUD's card says what kind of world it is instead (<c>UI/TowerCard</c>).</summary>
         public const string CreativeTowerReason = "is closed in Creative";
 
         /// <summary>How often Creative tops the pack up, in the player's seconds.</summary>
@@ -586,7 +819,14 @@ namespace GolemFactory.World
         {
             if (!Restoring)
             {
-                Camera.BeginTowerEvent(e.StageNumber, e.StageName);
+                if (e.IsFinalStage && Finale != null)
+                {
+                    Finale.TowerFinished();
+                }
+                else
+                {
+                    Camera.BeginTowerEvent(e.StageNumber, e.StageName);
+                }
                 // A stage is tens of minutes of the factory's output: worth an autosave
                 // (docs/menus-design.md §7). Taken by the scene between frames, not mid-tick.
                 if (SaveFolder != null)
@@ -601,6 +841,9 @@ namespace GolemFactory.World
             Workbench.CardSeated += () => Audio.Play(AudioRules.CardSnap);
             Workbench.LeverPulled += () => Audio.Play(AudioRules.Engage);
             Workbench.Patented += _ => Audio.Play(AudioRules.Patent);
+            Workbench.CameAlive += Greetings.ComeAlive;
+            Greetings.Chirped += (golem, voice) =>
+                Audio.Play(voice, new Vector2(golem.Cell.x, golem.Cell.y), GolemGreetings.PitchOf(golem.GolemId));
             if (AssemblyLineBoard != null)
             {
                 AssemblyLineBoard.Claimed += () => Audio.Play(AudioRules.Claim);
@@ -643,6 +886,7 @@ namespace GolemFactory.World
             Interactor.ConfigureBuildMode(Build);
             Interactor.ConfigureGolemPlacement(Grid, new Vector2(1f, 1f));
             Interactor.ConfigureScreenCoordinator(Screens);
+            Interactor.ConfigureWall(() => Album.Wall, FramePosition, OpenWall);
             Interactor.Attach();
         }
 
@@ -660,6 +904,7 @@ namespace GolemFactory.World
                 {
                     _ledgerReadout = new TechTreeReadout(Definitions.Recipes.Values.ToList(), Throughput, ProductionTally.SeriesId, Clock.TicksPerSecond);
                     _ledgerReadout.ConfigureUnlocks(AssemblyLine, AssemblyLineBoard);
+                    _ledgerReadout.ConfigureFinale(() => CanWatchFinale, WatchFinale);
                 }
                 return _ledgerReadout;
             }
@@ -731,8 +976,14 @@ namespace GolemFactory.World
             data.civic = Civic?.Capture();
             data.golemOrders = GolemOrders?.Capture();
             data.dressing = Dressing?.Capture();
+            data.outlines = Build.Outlines.Capture();
+            data.savedLayouts = SavedLayouts.Capture();
+            data.skyTicks = Sky.Ticks;
+            data.finaleDue = Finale?.Due == true;
+            data.longNightUntil = Finale?.LongNightUntil ?? 0;
             data.meta = CaptureMeta(live.Count, data.buildings.Count, autosaveReason);
             data.creative = Creative;
+            data.album = Album.Capture();
             SaveFileIO.WriteToFile(data, path);
             _writtenHere.Add(System.IO.Path.GetFullPath(path));
             return $"Saved {Count(live.Count, "golem")} and {Count(data.buildings.Count, "building")}.";
@@ -825,6 +1076,7 @@ namespace GolemFactory.World
 
         private string Restore(SaveData data)
         {
+            Glance.Forget();
             Inventory.ForgetDiscards(); // the pack is the save's now: nothing thrown away before it comes back
 
             RestoreProgress(data.progress);
@@ -834,12 +1086,26 @@ namespace GolemFactory.World
             Civic?.Restore(data.civic);
             GolemOrders?.Restore(data.golemOrders);
             Dressing?.Restore(data.dressing);
+            CityLights?.Settle();
+            WorkshopView?.Settle();
+            Sky.Restore(data.skyTicks, Clock.CurrentTick);
+            _strikes = DayCycle.StrikesBy(Sky.Ticks);
+            Finale?.Restore(data.finaleDue, data.longNightUntil);
+            Album.Restore(data.album);
+            WallView.Close();
 
             IGolemRespawner respawner = _stationTemplate != null ? new StationGolemRespawner(_stationTemplate) : null;
             SaveLoadService.RestoreReport report = SaveLoadService.RestoreState(
                 data, Buffers, Patents, LiveGolems(), Definitions.ToCatalog(), respawner,
                 new BuildModeBuildingRebuilder(Build), Wallet.PackId);
+            Build.Outlines.Restore(data.outlines, Definitions.ToCatalog());
+            SavedLayouts.Restore(data.savedLayouts, Definitions.ToCatalog(), Build.FindPrefab);
             Interactor.RefreshInteractables();
+            Greetings.Reset(_golems);
+            foreach (GolemEntity golem in _golems)
+            {
+                golem.Record.EnterService(Today); // a save from before records
+            }
 
             // The guide last, once its golems are back: entering a step notes which golems were
             // already standing, and a role names a golem by id, so both want the loaded world.
@@ -1146,7 +1412,7 @@ namespace GolemFactory.World
             }
 
             ClockTower.Site.OpenWhen = () => TechTree.Ledger.HasChassis(ZeppelinChassis);
-            ClockTower.Site.ClosedReason = "roped off until you build a Zeppelin";
+            ClockTower.Site.ClosedReason = "opens with your first " + GolemNames.ChassisShortName(ZeppelinChassis);
             ClockTowerBuilding = tower;
             _authoredBuildings.Add(tower);
         }
@@ -1241,6 +1507,10 @@ namespace GolemFactory.World
             Build.ConfigureClockTower(ClockTower.Site);
             Build.ConfigureStationWiring(this);
             Build.ConfigureGolemRoster(() => _golems);
+            Build.History.Suspended = () => Restoring || Tutorial?.KitRunning == true;
+            Build.Authored = () => _authoredBuildings;
+            Interactor.HoldRefresh = () => Build.IsBatching;
+            Build.Layouts.OpenWhen = () => Creative || Patents.Blueprints.Count > 0;
             Build.BuildingPlaced += OnBuildingPlaced;
             Build.BuildingRemoved += OnBuildingRemoved;
         }
@@ -1264,6 +1534,7 @@ namespace GolemFactory.World
             _stations.Add(station);
             station.GolemSpawned += OnGolemSpawned;
             station.GolemDismantled += OnGolemDismantled;
+            station.GolemBuilt += Build.History.GolemBuilt;
             ConfigureStation(station);
 
             // The first station that can build anything is the template a placed one copies,
@@ -1272,6 +1543,7 @@ namespace GolemFactory.World
             {
                 _stationTemplate = station;
                 Build.ConfigureGolemDismantling(station);
+                Build.ConfigureGolemRebuilding(station);
             }
         }
 
@@ -1290,6 +1562,10 @@ namespace GolemFactory.World
             if (!station.HasBuildRoster && _stationTemplate != null && _stationTemplate != station)
             {
                 station.ConfigureBuildRoster(_stationTemplate.ChassisRoster, _stationTemplate.GolemSource);
+            }
+            if (_stationTemplate != null)
+            {
+                station.ConfigureNumbering(_stationTemplate);
             }
 
             // The Workbench session is the target a new golem is handed to, as Unity's station
@@ -1356,6 +1632,62 @@ namespace GolemFactory.World
             if (foundry != null)
             {
                 Clock.Unregister(foundry);
+            }
+        }
+
+        /// <summary>
+        /// The undo key (docs/layouts-design.md §4): takes back the last thing built, or puts back
+        /// the last thing demolished, and tells the player which. It may be off the screen, so it's
+        /// said where they stand.
+        /// </summary>
+        public BuildHistory.Result Undo()
+        {
+            BuildHistory.Result result = Build.History.Undo();
+            Interactor.Announce(result.Text, refused: !result.Done);
+            return result;
+        }
+
+        /// <summary>
+        /// The copy key and its tile (docs/layouts-design.md §2): the copy tool out, or put down. Before
+        /// the player's first patent it says what opens it.
+        /// </summary>
+        public void ToggleCopyTool()
+        {
+            if (!Build.Layouts.Take())
+            {
+                Interactor.Announce(Layouts.LayoutTool.Closed, refused: true);
+            }
+        }
+
+        /// <summary>The player wants to name a kept layout: the Management screen shows it, ready to type.</summary>
+        public event Action<Layouts.SavedLayout> NamingLayout;
+
+        /// <summary>
+        /// The plate's button, and the carry key while a layout is in hand (docs/layouts-design.md §5):
+        /// keeps it, or for one that's kept, asks for its name. Returns whether there was anything to keep.
+        /// </summary>
+        public bool KeepLayout()
+        {
+            Layouts.FactoryLayout held = Build.Layouts.Held;
+            if (held == null)
+            {
+                return false;
+            }
+            if (SavedLayouts.Find(held) is Layouts.SavedLayout kept)
+            {
+                NamingLayout?.Invoke(kept);
+                return true;
+            }
+            Interactor.Announce("Saved as " + SavedLayouts.Save(held).Name);
+            return true;
+        }
+
+        /// <summary>The pick key: what's on <paramref name="cell"/>, unless the workshop's roof hides it (city-backdrop-design §2a).</summary>
+        public void Pick(Vector2Int cell)
+        {
+            if (WorkshopView == null || !WorkshopView.Hides(cell))
+            {
+                Build.Pick(cell);
             }
         }
 
@@ -1437,7 +1769,7 @@ namespace GolemFactory.World
             {
                 GolemFactory.Golems.StallFacts facts = golem?.StallFacts ?? default;
                 IReadOnlyList<GolemEntity> feeders = GolemHoverText.NamesFeeders(mood, facts) ? StallFacts.FeedersOf(golem) : null;
-                return GolemHoverText.Compose(golem, mood, facts, TileNames, strainingHeld, feeders);
+                return GolemHoverText.Compose(golem, mood, facts, TileNames, strainingHeld, feeders, Today);
             }
         }
 
@@ -1454,6 +1786,8 @@ namespace GolemFactory.World
             if (!_golems.Contains(golem))
             {
                 _golems.Add(golem);
+                Greetings.Meet(golem);
+                golem.Record.EnterService(Today);
             }
 
             // Spawned and respawned alike (the respawner builds through the station), so a
@@ -1524,8 +1858,48 @@ namespace GolemFactory.World
             // every frame, so goods put in by hand count while the clock is paused.
             Contracts?.Settle();
             GolemOrders?.Settle();
+            Finale?.Advance(seconds, Clock.CurrentTick, free: !Screens.AnyOpen && Camera.Focus != CameraFocus.Showcase);
+            CityLights?.Advance(seconds, held: CityHidden, atOnce: Motion.Reduced);
+            Build.Layouts.Advance(seconds);
+            Build.Outlines.Advance(seconds);
+            if (Photo.IsOpen && Camera.Focus != CameraFocus.Photo)
+            {
+                Photo.Close(); // the tower's event took the camera: the moment is the player's to see
+            }
+            Photo.Advance(seconds);
+            if (Camera.Focus != CameraFocus.Showcase)
+            {
+                Album.Advance(seconds, ReadMilestoneFacts, Sky.Ticks);
+            }
+            if (Photo.IsOpen && Photo.Hour is float photoHour)
+            {
+                Sky.LookHour = photoHour;
+                _photoLit = true;
+            }
+            WorkshopView?.Advance(seconds, ViewPoint(), building: Build.IsBuildToolActive && Finale?.Playing != true && !Photo.IsOpen,
+                atOnce: Motion.Reduced);
+            Sky.Advance(Clock.CurrentTick, WorkshopView?.CityDim ?? 0f);
+            StrikeTheHour();
             Tutorial?.Update();
+            Greetings.Advance(seconds, new Vector2(Interactor.Position.x, Interactor.Position.y), _golems, Interactor.CarriedGolem,
+                Clock.State == ClockState.Running ? Clock.TickFraction : 0f, free: !Screens.AnyOpen && Finale?.Playing != true, _underTheRoof);
+            Audio.LayersRest = Finale?.HasTheMusic == true;
             Audio.Update(seconds, Clock, _golems, Steam.LastEvaluatedWorkingCount);
+        }
+
+        private Func<Vector2Int, bool> _underTheRoof;
+
+        private long _strikes = DayCycle.StrikesBy(0);
+
+        /// <summary>The finished tower's bell, at 8 in the morning and the evening. It only sounds: nothing waits for it.</summary>
+        private void StrikeTheHour()
+        {
+            long strikes = DayCycle.StrikesBy(Sky.Ticks);
+            if (strikes > _strikes && ClockTower?.Site?.IsComplete == true && Finale?.Due != true) // the finale strikes its own
+            {
+                Audio.Play(AudioRules.TowerBell);
+            }
+            _strikes = strikes;
         }
 
         private float _realSeconds;
@@ -1553,6 +1927,12 @@ namespace GolemFactory.World
         private long SessionGoodsMade => Production.Totals.Values.Sum(n => (long)n);
 
         private long _goodsMadeBefore;
+
+        /// <summary>The city's day, from 1. Only words may read it.</summary>
+        public long Today => DayCycle.DayOf(Sky.Ticks);
+
+        /// <summary>The overview's hardest worker, or null (docs/golem-character-design.md §3).</summary>
+        public GolemEntity HardestWorker => UI.GolemRecordText.HardestWorker(_golems);
 
         /// <summary>The overview's running totals line.</summary>
         public string RunTotalsLine => Overview.RunTotals.Text(GoodsMadeEver, Contracts?.Done.Count ?? 0,
@@ -1591,6 +1971,16 @@ namespace GolemFactory.World
 
         /// <summary>The HUD's alerts strip. Null on the bare (slice) world.</summary>
         public AlertsStrip Alerts { get; private set; }
+
+        /// <summary>The goods of the pack the HUD shows (docs/hud-design.md §2.6). <see cref="LookInPack"/> refreshes it.</summary>
+        public PackGlance Glance { get; } = new PackGlance();
+
+        /// <summary>
+        /// Looks at the pack for the HUD, the tool in hand's price first; with empty hands, the price of
+        /// the outlines beside the player. Creative charges none.
+        /// </summary>
+        public void LookInPack() => Glance.Look(Wallet.Pack, Wallet.CostsWaived ? null
+            : Build.Layouts.Stamp?.Price ?? Build.ActivePrefab?.Cost ?? Interactor.OutlinesInReach?.Price);
 
         /// <summary>The full screens, one up at a time.</summary>
         public ScreenCoordinator Screens { get; } = new ScreenCoordinator();

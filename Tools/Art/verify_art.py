@@ -32,6 +32,8 @@ GENERATORS = [
     "generate_workbench_ui_art.py",
     "generate_tech_tree_art.py",
     "generate_clock_tower_art.py",
+    "generate_tower_glow_art.py",
+    "generate_finale_art.py",
     "generate_hud_art.py",
     "generate_supply_art.py",
     "generate_office_art.py",
@@ -39,6 +41,8 @@ GENERATORS = [
     "generate_docks_art.py",
     "generate_foundry_art.py",
     "generate_dressing_art.py",
+    "generate_city_art.py",
+    "generate_city_places.py",
 ]
 
 # Sprites whose committed version was drawn by hand over the generated placeholder, so the

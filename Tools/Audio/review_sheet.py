@@ -13,10 +13,11 @@ RATE = 44100
 GAP = 0.8
 ORDER = [
     "ui.card-snap", "ui.engage", "ui.patent", "ui.claim", "ui.place", "ui.demolish", "ui.collect",
-    "ui.stall-chime",
+    "ui.stall-chime", "ui.shutter",
     "work.stamp", "work.fast-stamp", "work.tug", "work.heave", "work.lunge", "work.launch",
+    "voice.scavenger", "voice.overclocker", "voice.presser", "voice.hauler", "voice.zeppelin",
     "amb.clock", "amb.workshop", "amb.steam",
-    "music.tower-fanfare",
+    "music.tower-fanfare", "amb.tower-bell", "amb.tower-stroke", "music.finale",
 ]
 LOOP_SECONDS = {"amb.workshop": 8.0, "amb.steam": 8.0}
 

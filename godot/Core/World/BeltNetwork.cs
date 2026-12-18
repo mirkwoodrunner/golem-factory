@@ -68,6 +68,23 @@ namespace GolemFactory.World
 
         public bool HasBelt(Vector2Int cell) => _belts.ContainsKey(cell);
 
+        /// <summary>The shape a belt laid on <paramref name="cell"/> would take from what already points into it.</summary>
+        public BeltShape ShapeIfLaid(Vector2Int cell, Facing facing)
+        {
+            var entries = new List<Facing>(4);
+            foreach (Facing side in new[] { Facing.North, Facing.East, Facing.South, Facing.West })
+            {
+                if (_belts.TryGetValue(FacingUtility.TargetCell(cell, side), out PlacedBelt from)
+                    && (_splitters.Contains(from.Cell)
+                        ? BeltPlacementRules.ShouldSplitTo(from.Cell, cell, facing)
+                        : BeltPlacementRules.ShouldLink(from.Cell, from.Facing, cell, facing)))
+                {
+                    entries.Add(BeltShapeRules.EntryDirectionFromSide(side));
+                }
+            }
+            return BeltShapeRules.Resolve(facing, entries);
+        }
+
         /// <summary>
         /// Lays one belt. Fails on a cell that already carries a belt rather than silently
         /// replacing it, which would strand the old segment's items.
@@ -204,12 +221,32 @@ namespace GolemFactory.World
             }
         }
 
+        private int _batches;
+        private bool _relinkDue;
+
+        /// <summary>Many belts are laid or lifted as one act: they're linked once, at its end. No tick runs in between.</summary>
+        internal void BeginBatch() => _batches++;
+
+        internal void EndBatch()
+        {
+            _batches--;
+            if (_batches == 0 && _relinkDue)
+            {
+                Relink();
+            }
+        }
+
         // Recomputed wholesale rather than patched incrementally, matching the "always
         // re-render from data" idiom WorkbenchController.RebuildUI and BeltSegmentVisual use.
         // A belt run is tiny and this runs only on place/remove, so the simplicity is free --
         // and it makes a stale link structurally impossible rather than a case to remember.
         private void Relink()
         {
+            _relinkDue = _batches > 0;
+            if (_relinkDue)
+            {
+                return;
+            }
             foreach (PlacedBelt belt in _belts.Values)
             {
                 belt.Segment.ClearOutputs();

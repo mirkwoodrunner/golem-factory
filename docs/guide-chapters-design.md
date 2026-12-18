@@ -54,6 +54,7 @@ the lever is the Presser's price (Phase 3's tuning), not its text.** Phase 3 pul
 
 **Text budget:** a chapter 1–4 step's body is at most **240 characters**, so it fits the guide
 plate (340 × 178) beside the counter and progress lines without the plate growing over the HUD.
+(Since 2026-12-15 the plate is 320 px wide and as tall as its step, `hud-design.md` §2.4.)
 `TutorialGuideTests` pins it. Chapters 5–10 keep their texts and are not held to it in this pass.
 
 ### 1.1 Which steps waste time, and what cuts them

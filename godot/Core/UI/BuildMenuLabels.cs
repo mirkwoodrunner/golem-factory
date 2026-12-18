@@ -7,8 +7,8 @@ namespace GolemFactory.UI
     /// <summary>
     /// What the compact build menu says (G10, from playtest: "the side bar for building is big.
     /// Could you make it smaller? Maybe have cost appear when hovering over? Also, add numbers as
-    /// quick select?"). A row is now just its hotkey and a readable name; the cost and a line on
-    /// what the building is for moved into a hover card.
+    /// quick select?"). A tile is its hotkey and a picture (docs/hud-design.md §2.5); the name, the
+    /// cost and a line on what the building is for are in a hover card.
     /// </summary>
     public static class BuildMenuLabels
     {
@@ -25,16 +25,18 @@ namespace GolemFactory.UI
         {
             ["GolemConstructionStationPrefab"] = "Golem Station",
             ["HandCrankBenchPrefab"] = "Hand-Crank Bench",
+            ["StarterConstructionStation"] = "Golem Station", // the workshop's own
+            ["StarterHandCrankBench"] = "Hand-Crank Bench",
         };
 
         private static readonly Dictionary<string, string> Descriptions = new Dictionary<string, string>
         {
             ["DepotPrefab"] = "A crate of 50 of each good: golems beside it push into it and haul out of it, and [[interact]] collects.",
             ["GolemConstructionStationPrefab"] = "Builds golems. Another one lets you build in a second place.",
-            ["BeltPrefab"] = "Carries goods a cell at a time. Drag to lay a run.",
+            ["BeltPrefab"] = "Carries goods a cell at a time. Drag to lay a run. It can go straight over a steam pipe.",
             ["BeltSplitterPrefab"] = "Hands goods out to every belt leading away from it, in turn.",
             ["BoilerPrefab"] = "Burns Coke to power the golems beside it and along its pipes.",
-            ["SteamPipePrefab"] = "Carries a boiler's steam to the golems beside it. Drag to lay a run.",
+            ["SteamPipePrefab"] = "Carries a boiler's steam to the golems beside it. Drag to lay a run. It can go straight under a belt.",
             ["ClockTowerPrefab"] = "The great work: four stages fed by your whole factory.",
             ["HandCrankBenchPrefab"] = "Crank simple recipes by hand. Hold [[interact]] to crank, [[rotate]] to change recipe.",
             ["FreightMastPrefab"] = "A landing mast for Zeppelin freight between distant sites.",
@@ -68,32 +70,55 @@ namespace GolemFactory.UI
         /// <summary>
         /// The hover card's cost line: "30 Scrap + 10 Iron Plate", "Free", or, short of it,
         /// "30 Scrap + 10 Iron Plate  ·  short 4 Iron Plate" -- the number the player acts on.
+        /// It asks the wallet that building charges, so the Post's goods count and nothing is
+        /// short in Creative; the pack alone said "short" for a building that would go up.
         /// </summary>
-        public static string CostLine(IReadOnlyList<PunchCards.RecipeIngredient> cost, System.Func<string, int> stockOf, out bool affordable)
+        public static string CostLine(IReadOnlyList<PunchCards.RecipeIngredient> cost, PlayerWallet wallet, out bool affordable)
         {
             affordable = true;
             if (cost == null || cost.Count == 0)
             {
-                return "Free";
+                return Free;
+            }
+
+            string line = ConstructionCostPolicy.FormatCost(cost);
+            affordable = wallet != null && wallet.CanAfford(cost);
+            if (affordable)
+            {
+                return line;
             }
 
             var shortParts = new List<string>();
             foreach (PunchCards.RecipeIngredient c in cost)
             {
-                int have = stockOf?.Invoke(c.itemType) ?? 0;
+                int have = wallet?.Quantity(c.itemType) ?? 0;
                 if (have < c.quantity)
                 {
                     shortParts.Add((c.quantity - have) + " " + ItemTiers.DisplayName(c.itemType));
                 }
             }
-            affordable = shortParts.Count == 0;
-            string line = ConstructionCostPolicy.FormatCost(cost);
-            return affordable ? line : line + "  ·  short " + string.Join(", ", shortParts);
+            return line + "  ·  short " + string.Join(", ", shortParts);
         }
 
-        public const string DemolishName = "Demolish";
+        /// <summary>The price of what costs nothing to build.</summary>
+        public const string Free = "Free";
 
-        public const string DemolishDescription =
-            "Removes a building or golem. You get back everything it cost and everything it held.";
+        public const string CopyName = "Copy a layout";
+        public const string CopyDescription =
+            "Copies a piece of your factory: buildings, crate labels, and golems with their programs. Drag a box over it, then "
+            + "click where you want another. What you can't pay for yet stays as outlines. [[rotate]] turns it, and [[cancel]] puts it away.";
+        public const string CopyPrice = "Each piece at its own price";
+        public const string CopyHint = "Drag a box over what you want to copy";
+        public const string LayoutName = "Layout";
+        public const string LayoutHint = "[[rotate]] turns it, [[cancel]] puts it away";
+        public const string SaveLayout = "Save layout";
+        public const string RenameLayout = "Rename";
+        public const string LayoutBuilt = "Already built here";
+
+        public const string DemolishName = "Demolish";
+        public const string DemolishPrice = "Full refund";
+
+        public static string DemolishDescription =>
+            "Removes a building or golem. You get back everything it cost and everything it held. " + Settings.KeyNames.Undo + " undoes it.";
     }
 }

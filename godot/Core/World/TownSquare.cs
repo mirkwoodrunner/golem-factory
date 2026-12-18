@@ -126,6 +126,15 @@ namespace GolemFactory.World
             cell.x >= OfficeOrigin.x && cell.x < OfficeOrigin.x + OfficeWidth
             && cell.y >= OfficeOrigin.y && cell.y < OfficeOrigin.y + OfficeDepth;
 
+        /// <summary>How tall the office stands, in cells from its front edge: it covers the ground behind its footprint.</summary>
+        public const float OfficeHeight = 4.45f;
+
+        /// <summary>Whether something standing at a point, in cells, is behind the office, where its walls cover it.</summary>
+        public static bool IsBehindOffice(Vector2 at) =>
+            Mathf.Abs(at.x - OfficeCell.x) < OfficeWidth / 2f + 0.25f
+            && at.y > OfficeOrigin.y + OfficeDepth - 0.5f
+            && at.y < OfficeOrigin.y - 0.5f + OfficeHeight;
+
         /// <summary>The ring around the office: its rope while contracts haven't opened, and where a golem stands to deliver.</summary>
         public static IEnumerable<Vector2Int> OfficeRing()
         {

@@ -90,6 +90,23 @@ namespace GolemFactory.Tests.UI
         }
 
         [Test]
+        public void AGolemComesAlive_WithItsFirstProgram_AndNotWithItsNext()
+        {
+            AppendageActionDefinition appendage = MakeAppendage();
+            Rig rig = Build(new[] { MakeChassis(3) }, new[] { MakeLogicCore() }, new[] { appendage });
+            var alive = new System.Collections.Generic.List<GolemEntity>();
+            rig.Session.CameAlive += alive.Add;
+
+            rig.SelectChassis(0);
+            rig.Session.Engage();
+            Assert.AreEqual(0, alive.Count, "an empty program");
+            rig.Session.HandleDrop(VaultCard(appendage), WorkbenchZone.Socket(0));
+            rig.Session.Engage();
+            rig.Session.Engage();
+            CollectionAssert.AreEqual(new[] { rig.Golem }, alive);
+        }
+
+        [Test]
         public void HandleDrop_DraggedFromOneAppendageSlotToAnother_MovesIt()
         {
             ChassisDefinition chassis = MakeChassis(3);

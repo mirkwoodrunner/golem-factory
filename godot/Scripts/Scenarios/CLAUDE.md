@@ -16,6 +16,8 @@ broadly inside a step to get past one: return a failure string instead.
 | `build` | every placeable through the real build menu, drag runs, demolition refunds |  |
 | `interact` | [E], hold-[E] and [G] at the cart, the bench and the station |  |
 | `golems` | every chassis and every `AppendageActionType` on real steam |  |
+| `golem-character` | each chassis's habit while it waits, the stuck and the dark dead still and silent, the greetings on a real walk and after a first program, the record on the card, the Workbench and the Overview, naming one by typing and by the die, no two golems in step after a load, Reduced motion | `golem-character-design.md` |
+| `photo` | photo mode: what it hides, the view, the zoom, the picture's hour, the badges, a picture without its marks, by key, mouse and pad; milestones: passing, their notes, their pictures waiting for their places, a save and load; the wall: its frames, the prompt, a picture large by key and pad, hanging a photo, taking one down for another | `photo-milestones-design.md` §1 to §3 |
 | `golem-motion` | each chassis' work motion and frames, side by side |  |
 | `workbench` | programming end to end by real drags, the next-drag hint, the read head |  |
 | `management` | the HUD and the Management tabs, claims, pack upgrade, Extend, the Ledger |  |
@@ -25,14 +27,16 @@ broadly inside a step to get past one: return a failure string instead.
 | `inventory` | the Pack and Crate screens with real keys and clicks |  |
 | `moods` | grey, red and blue on `StreetFixture`'s street, badges, collecting progress, the alerts strip |  |
 | `hover` | the pointer's hover card, tiles and arrows, the feeder line |  |
-| `font-glyphs` | the font covers printable Latin-1 plus → ≥ █ ░ |  |
-| `perf` | the endgame profile and its frame budget | `performance-report-template.md` §4 |
+| `hud` | the HUD in every state: nothing over another, nothing cut off, its fonts at their sizes | `hud-design.md` §6 |
+| `font-glyphs` | the fonts cover printable Latin-1 plus → ≥ █ ░ |  |
+| `perf` | the endgame profile: its frame budget, and the garbage a frame makes | `performance-report-template.md` §4 |
 | `art` | the art against `Tools/Art/art_manifest.json` | `art-pipeline-design.md` §7.1 |
 | `audio` | every sound slot loads and is requested at its trigger, counted, never heard | `audio-design.md` §7 |
 | `feel` | zoom steps, dust and pops, the card's landing, the alert strip's camera glide | `game-feel-design.md` §6 |
 | `settings` | the Settings tab with real keys, clicks and the wheel | `menus-design.md` §4 |
 | `accessibility` | Reduced motion and colour-blind marks on the `moods` street | `menus-design.md` §5 |
 | `title` | the title screen, across a reload | `menus-design.md` §6 |
+| `updates` | the title's update plate and Settings' Updates section against releases in a folder: offered, stopped, installed, going back, by key, mouse and pad, refusals; in an export, updating itself | `updates-design.md` §3 |
 | `slots` | save slots and the autosave, across reloads | `menus-design.md` §7 |
 | `overview` | the factory overview: map, production graph, alerts history | `menus-design.md` §8 |
 | `creative` | Creative Mode, across reloads | `menus-design.md` §9 |
@@ -41,15 +45,23 @@ broadly inside a step to get past one: return a failure string instead.
 | `endless` | endless play after the tower | `endless-design.md` |
 | `dressing` | dressing the city with vouchers, and for free in Creative by pad | `city-dressing-design.md` |
 | `docks` | the Docks region | `region-design.md` |
+| `city` | the city past the walls: no unpainted pixel, darker than the street, out of the game's way; windows lit by contracts and the tower | `city-backdrop-design.md` §6 |
+| `city-extras` | the civic works' lots in each look, the tram's rails and round, the barge, by the factory's clock, paused and with Reduced motion, across a save | `city-backdrop-design.md` §4 |
+| `roof` | the workshop's roof from the street and the dimmed city from inside: walked out and in, what shows under the roof, what takes it off | `city-backdrop-design.md` §2a |
+| `day-night` | the hour's light indoors and out, the clock's hands, the street's lamps and the carts' lanterns at dusk and dawn, the tower's clock and its strike, the setting that keeps it day, a save at its own hour | `day-night-design.md` |
+| `finale` | what finishing the Clock Tower plays: waiting for a screen, the sweep to 8 PM, eight strokes and the city's windows, a lantern for each golem and its own music, the held skip, a save in the middle, the card, watching it again | `finale-design.md` |
 | `golem-sales` | golem orders at the City Office, sold by hand | `golem-sales-design.md` |
 | `gamepad` | every verb by pad, joypad events only | `steam-deck-design.md` D4 |
 | `guide-ahead` | the guide's program step over the Workbench ahead of the guide | `guide-chapters-design.md` §9 |
 | `gamepad-ui` | the screens by pad, joypad events only | `steam-deck-design.md` D6 |
+| `layouts` | picking, undo, copying and stamping a line, its outlines, and keeping layouts, by key, mouse and pad | `layouts-design.md` |
+| `crossings` | a steam pipe under a belt, by key, mouse and pad | `crossings-design.md` |
 | `tick-visuals` | the shaders on the factory's clock and the tile batches |  |
 
 - `perf` also takes `--perf-golems=N` (a load of N golems in the endgame's proportions) and
   `--perf-load=endless` (160), for measuring the golem cap (`docs/performance-report-endless.md`),
-  and `--perf-dressed` (every plot in the city dressed, and the city's view dressed and bare).
+  `--perf-gc` (a line for each garbage collection, its pause and the engine objects it finalized),
+  `--perf-phase=layout` (one phase alone), and `--perf-dressed` (every plot in the city dressed, the city's view dressed and bare, and the finale's far view).
 
 **A scenario that reloads the scene** implements `IReloadingScenario` (or derives from
 `StepScenario`, which does): the runner of the new scene hands it back (`Resumed`), and it finds
@@ -67,6 +79,14 @@ so an art change that shouldn't move a screen is checked by comparing them pixel
 and a tap must hold the key down across at least one frame. A press and release in the same
 frame, or a flush from inside `_Process`, never reads as "just pressed" to a node that has
 already run that frame.
+
+**The pointer at another HUD scale:** an input event's position is in window pixels, and `WarpMouse` takes canvas
+pixels and scales them itself. Give it the same scaled point and the real mouse lands short, off 1280 x 720.
+`StepScenario.PointAt` and `Click` handle both: give them a control for a button and a point for a tile. A control gets the
+event alone, because moving the real mouse takes the hover away when another window lies over the game's. A tile gets both,
+because the building cursor reads the real mouse. Try a new windowed check at `--resolution 1152x720` too. A windowed run
+starts with the real cursor warped off the game's window (`ScenarioRunner._Ready`): a cursor that a previous run left over
+the window kept a control's pointer event from lighting it.
 
 A scenario that clicks a screen's control: see `godot/Scripts/UI/CLAUDE.md` (a control has no
 size until the frame after it's built). Scenario runs never write the player's save or

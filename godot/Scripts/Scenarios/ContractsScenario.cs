@@ -23,7 +23,8 @@ namespace GolemFactory.Nodes.Scenarios
     ///   <item>W walks up to the City Office in the town square: roped off, its prompt greyed, E
     ///   refused with when it opens.</item>
     ///   <item>The factory smelts (Slag seen): the first contract posts, the rope comes down, and E
-    ///   opens the notice; a click takes it, its bonus timer running in plain ink.</item>
+    ///   opens the notice; a click takes it, its bonus timer running in plain ink. F1's guide
+    ///   hangs clear of the HUD's line for it.</item>
     ///   <item>I opens the office's crate: a click puts one Iron Plate in, a Shift-click all the
     ///   pack holds; the rest comes from a golem hauling from a depot and pushing into the office.</item>
     ///   <item>Done within par: the reward and the bonus are two vouchers (2026-11-19); Tab, the
@@ -175,8 +176,10 @@ namespace GolemFactory.Nodes.Scenarios
                 Tap(Key.Escape);
                 return null;
             });
-            Until("the HUD shows it", 1, () =>
-                Hud.ContractLine.StartsWith("Contract · " + _first.requester + " · 0 of ") ? null : $"HUD '{Hud.ContractLine}'");
+            Until("the HUD shows who asked and every good it wants", 1, () =>
+                Hud.City.Contract.HeadingText == "Contract · " + _first.requester
+                && Hud.City.Contract.GoodsText == string.Join(" · ", _first.asks.Select(a => $"{ItemTiers.DisplayName(a.itemType)} 0 of {a.quantity}"))
+                    ? null : $"HUD '{Hud.City.Contract.HeadingText}', '{Hud.City.Contract.GoodsText}'");
             Do("the prompt says how far it has got, and offers its crate", () =>
             {
                 if (!Hands.CurrentPrompt.Contains(_first.requester + " · 0 of ") || !Hands.CurrentPrompt.Contains("[I] open"))
@@ -186,6 +189,13 @@ namespace GolemFactory.Nodes.Scenarios
                 ScenarioCapture.Shot(Runner.GetViewport(), "contracts-taken");
                 return null;
             });
+            Do("F1 for the guide", () => { Tap(Key.F1); return null; });
+            Do("it hangs clear of the contract's line", () =>
+            {
+                ScenarioCapture.Shot(Runner.GetViewport(), "contracts-guide");
+                return GuideOverColumn();
+            });
+            Do("F1 puts it away", () => { Tap(Key.F1); return null; });
         }
 
         // --- 3. By hand ---------------------------------------------------------------------------
@@ -286,7 +296,7 @@ namespace GolemFactory.Nodes.Scenarios
                 }
                 return null;
             });
-            Until("the HUD's contract line clears", 1, () => Hud.ContractLine == "" ? null : $"HUD still '{Hud.ContractLine}'");
+            Until("the HUD's contract clears", 1, () => Hud.City.Contract.HeadingText == "" ? null : $"HUD still '{Hud.City.Contract.HeadingText}'");
             Do("Tab", () => { Tap(Key.Tab); return null; });
             // 2026-11-21: cards are claimed in the Ledger, and a voucher buys one from its pane.
             Do("click the Ledger", () => { Click(Management.TabButtons[ManagementTab.TechTree]); return null; });
@@ -392,7 +402,7 @@ namespace GolemFactory.Nodes.Scenarios
                 Log($"the office opened with the first smelter; {_first.requester}'s contract taken with a click, filled by hand (one, then Shift) and by a golem, its two vouchers held and one spent on a card from its Ledger plaque; {_second.requester}'s taken, saved part filled and loaded back");
                 return null;
             });
-            Until("the HUD line", 1, () => Hud.ContractLine.Contains("5 of ") ? null : $"HUD '{Hud.ContractLine}'");
+            Until("with its goods", 1, () => Hud.City.Contract.GoodsText.Contains(" 5 of ") ? null : $"HUD '{Hud.City.Contract.GoodsText}'");
         }
 
         // A golem's push or a belt, as the office's cells take one: its endpoint.

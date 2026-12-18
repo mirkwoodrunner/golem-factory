@@ -2,13 +2,14 @@ using GolemFactory.Settings;
 using System.Linq;
 using Godot;
 using GolemFactory.Tutorial;
+using GolemFactory.UI;
 
 namespace GolemFactory.Nodes
 {
     /// <summary>
     /// Draws Core's <see cref="TutorialGuide"/> (G10): the current step in a plate under the
-    /// Clock Tower panel, a bobbing arrow over the thing to use next, and a pulsing outline on
-    /// the build-menu row a step needs. Skip guide puts it away; F1 brings it back.
+    /// HUD's top-right column, a bobbing arrow over the thing to use next, and a pulsing outline
+    /// on the build-menu row a step needs. Skip guide puts it away; F1 brings it back.
     ///
     /// <para>
     /// Layer 40 -- above every full screen -- because one step happens INSIDE the Workbench and
@@ -20,10 +21,18 @@ namespace GolemFactory.Nodes
     public partial class TutorialPanel : CanvasLayer
     {
         private static readonly Color Amber = new Color(0.95f, 0.72f, 0.33f, 1f);
-        private static readonly Color Ink = new Color(0.93f, 0.89f, 0.80f, 1f);
-        private static readonly Color Dim = new Color(0.70f, 0.66f, 0.58f, 1f);
-        private const float PlateWidth = 340f;
-        private const float PlateHeight = 178f;
+        private static readonly Color TitleInk = Ugui.ToGodot(HudColours.Title);
+        private static readonly Color Ink = Ugui.ToGodot(HudColours.Text);
+        private static readonly Color Dim = Ugui.ToGodot(HudColours.Quiet);
+
+        // The plate, as wide as the column it hangs under, and the room in it.
+        private const float PlateWidth = HudColumn.Width;
+        private const float PlateTop = 10f;
+        private const float PlateFoot = 10f;
+        private const float RowGap = 3f;
+        private const float FooterTop = 5f; // more, over the step's count
+        private const float ButtonGap = 8f;
+        private const float ButtonHeight = 18f;
 
         private WorldNode _world;
         private Panel _plate;
@@ -31,6 +40,8 @@ namespace GolemFactory.Nodes
         private Label _title;
         private Label _body;
         private Label _progress;
+        private HudGoods _goods;
+        private StepProgress _renderedProgress;
         private bool _fitted;
         private Panel _noticePlate;
         private Label _notice;
@@ -40,13 +51,16 @@ namespace GolemFactory.Nodes
         private Panel _rowHighlight;
         private Panel _spot;
         private TextureRect _spotFacing;
+        private HudOverlay _hud;
         private BuildMenuNode _menu;
+        private HandCrankPanelNode _bench;
         private WorkbenchScreen _workbench;
         private CrateScreen _crateScreen;
         private int _renderedVersion = -1;
         private int _renderedKeys = -1;
         private TutorialStep _renderedStep;
         private bool _docked;
+        private float _dockTop;
         private float _time;
 
         private TutorialGuide Guide => _world?.Sandbox?.Tutorial;
@@ -56,7 +70,9 @@ namespace GolemFactory.Nodes
         public string TitleText => _title?.Text ?? "";
         public string CounterText => _counter?.Text ?? "";
         public string BodyText => _body?.Text ?? "";
-        public string ProgressText => _progress?.Text ?? "";
+
+        /// <summary>The step's words and goods as drawn, "Scrap 1 of 2 · Coke 1 of 1".</summary>
+        public string ProgressText => string.Join(" · ", new[] { _progress.Text, _goods.Text }.Where(t => t.Length > 0));
 
         /// <summary>The note under the guide (what is in the way of a marked tile), as drawn.</summary>
         public bool NoticeVisible => _noticePlate != null && _noticePlate.IsVisibleInTree();
@@ -75,6 +91,7 @@ namespace GolemFactory.Nodes
             // already up when the plate docks, or the plate sat over the Workbench's vault for a frame.
             ProcessPriority = 1;
             _world = WorldNode.Find(this);
+            _hud = GetTree().Root.FindChild("Hud", true, false) as HudOverlay;
 
             var root = Ugui.Fill(new Control { Name = "Root", MouseFilter = Control.MouseFilterEnum.Ignore });
             AddChild(root);
@@ -114,103 +131,99 @@ namespace GolemFactory.Nodes
             root.AddChild(_spot);
             root.MoveChild(_spot, 0);
 
-            _plate = Ugui.Image("GuidePlate", Ugui.NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10), new Color(0.10f, 0.08f, 0.06f, 0.95f));
-            _plate.MouseFilter = Control.MouseFilterEnum.Ignore; // only its buttons take clicks
+            _plate = HudStyle.Plate("GuidePlate"); // only its buttons take clicks
             root.AddChild(_plate);
 
-            var column = Ugui.Fill(new VBoxContainer { Name = "Column", MouseFilter = Control.MouseFilterEnum.Ignore });
-            column.OffsetLeft = 14f;
-            column.OffsetRight = -14f;
-            column.OffsetTop = 10f;
-            column.OffsetBottom = -8f;
-            column.AddThemeConstantOverride("separation", 3);
-            _plate.AddChild(column);
-
-            _counter = Wrap(Ugui.Text("Counter", "", 12, Dim)); // the rack's narrower dock wraps it
-            _title = Ugui.Text("Title", "", 17, Amber, bold: true);
-            _body = Ugui.Text("Body", "", 13, Ink);
-            Wrap(_body);
-            _body.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-            _body.VerticalAlignment = VerticalAlignment.Top;
-            // The step's goods wrap too: a long list ended in an ellipsis (the Phase 2 playtest).
-            _progress = Wrap(Ugui.Text("Progress", "", 14, Amber, bold: true));
-            column.AddChild(_counter);
-            column.AddChild(_title);
-            column.AddChild(_body);
-
-            var footer = new HBoxContainer { Name = "Footer", MouseFilter = Control.MouseFilterEnum.Ignore };
-            footer.AddChild(_progress);
-            _progress.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            // One under another, placed by FitPlate.
+            _counter = HudStyle.Sentence("Counter", Dim); // the rack's narrower dock wraps it
+            _title = HudStyle.Title("Title", "", TitleInk);
+            _body = HudStyle.Sentence("Body", Ink);
+            _progress = HudStyle.Wrapped(HudStyle.Title("Progress", "", TitleInk));
+            _progress.AddThemeConstantOverride("line_spacing", -4); // Jersey's lines are tall: a recipe's read as separate rows
+            _goods = new HudGoods { Name = "Goods" };
             _skip = FooterButton("Skip", "Skip guide");
             _skip.Pressed += () => Guide?.Dismiss();
             _finish = FooterButton("Finish", "Finish");
             _finish.Pressed += () => Guide?.Finish();
-            footer.AddChild(_finish);
-            footer.AddChild(_skip);
-            column.AddChild(footer);
+            foreach (Control child in new Control[] { _counter, _title, _body, _progress, _goods, _finish, _skip })
+            {
+                _plate.AddChild(child);
+            }
 
             // The note: its own small plate hanging under the guide's, so a sentence about what
             // is in the way never squeezes the step text in a fixed-height plate. It grows to
             // its lines. Only build and golem-tile steps raise one, and none of those is shown
             // over the Workbench, so it never hangs over the lever.
-            _noticePlate = Ugui.Image("GuideNotice", Ugui.NineSlice("res://art/UI/Hud/hud_panel_bolted.png", 12, 10, 12, 10), new Color(0.30f, 0.10f, 0.07f, 0.95f));
-            _noticePlate.MouseFilter = Control.MouseFilterEnum.Ignore;
+            // Red, since something is in the way and the player has to clear it.
+            _noticePlate = HudStyle.Plate("GuideNotice");
+            _noticePlate.SelfModulate *= Ugui.ToGodot(HudColours.Alarm);
             _noticePlate.Visible = false;
             _plate.AddChild(_noticePlate);
-            _notice = Wrap(Ugui.Text("Notice", "", 13, Ink));
-            _notice.CustomMinimumSize = new Vector2(PlateWidth - 28f, 0f);
-            _notice.Position = new Vector2(14f, 8f);
+            _notice = HudStyle.Sentence("Notice", Ink);
+            _notice.Position = new Vector2(HudStyle.Inset, 8f);
             _noticePlate.AddChild(_notice);
 
             Dock(false);
         }
 
-        /// <summary>Wraps at words and asks for every line's height; a clipping label asks for none, so in a container a wrapped text collapsed to nothing.</summary>
-        private static Label Wrap(Label label)
-        {
-            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            label.ClipText = false;
-            label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
-            return label;
-        }
-
         /// <summary>
-        /// Grows the plate down to its text, never below <see cref="PlateHeight"/>: a long step or
-        /// list of goods used to be cut off. Measured like the notice, each wrapping label at the
-        /// width it will get.
+        /// Puts the step's words, its goods and the button one under another, and makes the plate as
+        /// tall as they come to. The button shares the last row when there's room beside it.
         /// </summary>
         private void FitPlate()
         {
-            float inner = _plateWidth - 28f;
-            float buttons = (_skip.Visible ? _skip.CustomMinimumSize.X + 4f : 0f) + (_finish.Visible ? _finish.CustomMinimumSize.X + 4f : 0f);
-            _counter.Size = new Vector2(inner, 0f);
-            _body.Size = new Vector2(inner, 0f);
-            _progress.Size = new Vector2(inner - buttons, 0f);
-            float height = 10f + 8f + 3f * 3f
-                + _counter.GetCombinedMinimumSize().Y
-                + _title.GetCombinedMinimumSize().Y
-                + _body.GetCombinedMinimumSize().Y
-                + Mathf.Max(_progress.GetCombinedMinimumSize().Y, 18f);
-            _plate.OffsetBottom = _plate.OffsetTop + Mathf.Max(PlateHeight, height);
+            float inner = _plateWidth - 2f * HudStyle.Inset;
+            Button button = _finish.Visible ? _finish : _skip;
+            float beside = inner - button.Size.X - ButtonGap;
+            float y = PlateTop;
+
+            void Row(Control row, float height)
+            {
+                row.Position = new Vector2(HudStyle.Inset, y);
+                y += height + RowGap;
+            }
+
+            Row(_counter, HudStyle.HeightAt(_counter, inner));
+            _title.Size = new Vector2(inner, 0f);
+            Row(_title, _title.Size.Y);
+            Row(_body, HudStyle.HeightAt(_body, inner) + FooterTop);
+
+            _progress.Visible = _renderedProgress.Words.Length > 0;
+            _goods.Visible = _renderedProgress.Goods.Count > 0;
+            bool room = false;
+            if (_progress.Visible)
+            {
+                // Words that need a second line get the plate's whole width: squeezed beside the
+                // button, a recipe took five in the chassis rack.
+                room = HudStyle.WidthOf(_progress, _progress.Text) <= beside;
+                Row(_progress, HudStyle.HeightAt(_progress, room ? beside : inner));
+            }
+            if (_goods.Visible)
+            {
+                Row(_goods, _goods.Show(_renderedProgress.Goods, inner));
+                room = _goods.LastRowWidth <= beside;
+            }
+            float foot = room ? y - RowGap : y + ButtonHeight;
+            button.Position = new Vector2(_plateWidth - HudStyle.Inset - button.Size.X, foot - ButtonHeight);
+            _plate.OffsetBottom = _plate.OffsetTop + foot + PlateFoot;
         }
 
         private static Button FooterButton(string name, string text)
         {
             var button = new Button { Name = name, Flat = true, FocusMode = Control.FocusModeEnum.None };
-            button.AddChild(Ugui.Fill(Ugui.Text("Label", text, 12, Dim, align: 4)));
-            button.CustomMinimumSize = new Vector2(text.Length * 7f + 8f, 18f);
+            button.AddChild(Ugui.Fill(Ugui.Text("Label", text, HudStyle.SentenceSize, Dim, align: 4)));
+            button.Size = new Vector2(text.Length * 7f + 8f, ButtonHeight);
             return button;
         }
 
         /// <summary>
-        /// Top right under the Clock Tower panel -- or, during the step that happens in the
-        /// Workbench, in the Blueprint Viewport's empty lower half, under the step sockets and
-        /// clear of the lever, the vault and the tape (docked bottom right, it covered the
-        /// ENGAGE lever, caught in the frames).
+        /// Top right under the HUD's column or, during a step that happens in the Workbench, in its
+        /// chassis rack, clear of the sockets, the lever, the vault and the tape.
         /// </summary>
         private void Dock(bool inWorkbench)
         {
             _docked = inWorkbench;
+            _dockTop = _hud.City.Bottom;
             Rect2 rack = inWorkbench && _workbench?.RackArea != null ? _workbench.RackArea.GetGlobalRect() : default;
             if (rack.Size.X > 0f)
             {
@@ -218,16 +231,17 @@ namespace GolemFactory.Nodes
                 // step's case). The viewport's lower half, where it sat, holds an Aether-Hauler's
                 // STEP 4: the glow there went under the plate (frames, 2026-11-08).
                 _plateWidth = rack.Size.X;
-                Ugui.Place(_plate, 0f, 1f, 0f, 1f, rack.Position.X, -rack.Position.Y, _plateWidth, PlateHeight, 0f, 1f);
+                Ugui.Place(_plate, 0f, 1f, 0f, 1f, rack.Position.X, -rack.Position.Y, _plateWidth, 0f, 0f, 1f);
             }
             else
             {
                 _plateWidth = PlateWidth;
-                Ugui.Place(_plate, 1f, 1f, 1f, 1f, -12f, -168f, PlateWidth, PlateHeight, 1f, 1f);
+                Ugui.Place(_plate, 1f, 1f, 1f, 1f, -HudColumn.FromTheRight, -_dockTop, PlateWidth, 0f, 1f, 1f);
             }
         }
 
         private float _plateWidth = PlateWidth;
+        private float _noticeWidth;
 
         public override void _UnhandledInput(InputEvent e)
         {
@@ -283,7 +297,9 @@ namespace GolemFactory.Nodes
                 return;
             }
 
-            if (inWorkbench != _docked)
+            // The HUD's column is this frame's already (ProcessPriority): the plate moves as a
+            // contract's or a golem order's line comes or goes, never over one.
+            if (inWorkbench != _docked || _hud.City.Bottom != _dockTop)
             {
                 Dock(inWorkbench);
                 _fitted = false;
@@ -312,10 +328,11 @@ namespace GolemFactory.Nodes
             }
             // The current step's goods and notice are about the world behind the Workbench, not
             // the program shown ahead of it.
-            string progress = ahead != null ? "" : guide.Progress;
-            if (_progress.Text != progress)
+            StepProgress progress = ahead != null ? StepProgress.None : guide.Progress;
+            if (!progress.Says(_renderedProgress))
             {
-                _progress.Text = progress;
+                _renderedProgress = progress;
+                _progress.Text = progress.Words;
                 _fitted = false;
             }
             if (!_fitted)
@@ -356,14 +373,14 @@ namespace GolemFactory.Nodes
             {
                 return;
             }
-            if (_notice.Text != notice)
+            if (_notice.Text != notice || _noticeWidth != _plateWidth)
             {
+                // As wide as the guide: in the chassis rack, at the column's width, it hid the vault's cards.
+                _noticeWidth = _plateWidth;
                 _notice.Text = notice;
+                _noticePlate.Size = new Vector2(_plateWidth, HudStyle.HeightAt(_notice, _plateWidth - 2f * HudStyle.Inset) + 16f);
             }
-            _notice.Size = new Vector2(PlateWidth - 28f, 0f);
-            float height = _notice.GetCombinedMinimumSize().Y + 16f;
             _noticePlate.Position = new Vector2(0f, _plate.Size.Y + 4f);
-            _noticePlate.Size = new Vector2(PlateWidth, height);
         }
 
         private void PointArrow(TutorialGuide guide, bool screenOpen)
@@ -386,11 +403,13 @@ namespace GolemFactory.Nodes
             Rect2 screen = GetViewport().GetVisibleRect();
             float bob = Mathf.Sin(_time * 4f) * 6f;
 
-            // Where the arrow may stand: inside the screen, clear of the HUD's top strip and its
-            // build bar along the bottom (an edge-pinned arrow pointing at the street once sat on PAUSE).
+            // Where the arrow may stand: inside the screen, clear of the HUD's top strip and of what
+            // stands along the bottom (an edge-pinned arrow pointing at the street once sat on PAUSE):
+            // the tool rack, the plate of the tool in hand, and the bench's panel.
+            _bench ??= GetTree().Root.FindChild("HandCrankPanel", true, false) as HandCrankPanelNode;
             Rect2 field = new Rect2(
                 screen.Position + new Vector2(EdgeMargin, TopMargin),
-                screen.Size - new Vector2(EdgeMargin * 2f, TopMargin + BottomMargin));
+                new Vector2(screen.Size.X - EdgeMargin * 2f, _bench.Top - FootMargin - TopMargin));
 
             if (field.HasPoint(target))
             {
@@ -419,8 +438,8 @@ namespace GolemFactory.Nodes
         }
 
         private const float EdgeMargin = 40f;
-        private const float TopMargin = 60f;
-        private const float BottomMargin = 100f; // clear of the build bar along the bottom
+        private const float FootMargin = 34f; // the arrow's half, and its bob
+        private const float TopMargin = HudAlerts.Bottom + FootMargin;
 
         /// <summary>Whether the arrow is pinned to the screen edge (target off screen). For scenarios.</summary>
         public bool OffScreen { get; private set; }

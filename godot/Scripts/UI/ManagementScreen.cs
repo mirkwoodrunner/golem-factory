@@ -20,7 +20,7 @@ namespace GolemFactory.Nodes
     /// </summary>
     public partial class ManagementScreen : CanvasLayer, IClosableScreen
     {
-        public const string ToggleAction = "toggle_menu";
+        public static readonly StringName ToggleAction = "toggle_menu";
 
         internal static readonly Color SelectedTab = new Color(0.86f, 0.66f, 0.34f, 1f);
         private static readonly Color UnselectedTab = new Color(0.34f, 0.30f, 0.26f, 1f);
@@ -85,8 +85,6 @@ namespace GolemFactory.Nodes
         /// <summary>The Settings tab: sound, display and keys.</summary>
         public SettingsTab Settings { get; private set; }
 
-        public override void _EnterTree() => AddToGroup(ModalScreens.GroupName);
-
         public override void _Ready()
         {
             Layer = 30;
@@ -119,6 +117,7 @@ namespace GolemFactory.Nodes
             }
             _world.Sandbox.Screens.Register(this);
             _world.Sandbox.ConfigureScreens(null, null, this);
+            _world.Sandbox.NamingLayout += OpenToName;
         }
 
         /// <summary>A tab whose content another node builds (the Assembly Line, the Ledger).</summary>
@@ -148,6 +147,8 @@ namespace GolemFactory.Nodes
         {
             Settings?.CancelCapture();
             DisarmSlots();
+            StopTyping(keep: true);
+            DisarmLayout();
             _tabs.Close();
             _root.Visible = false;
         }
@@ -164,9 +165,21 @@ namespace GolemFactory.Nodes
             }
         }
 
+        /// <summary>The Photo button: the screen closes and photo mode opens where the camera is.</summary>
+        private void OpenPhoto()
+        {
+            Close();
+            PhotoModeNode.Find(this)?.Open();
+        }
+
+        /// <summary>The Photo button, for scenarios.</summary>
+        public Button PhotoButton => _photoButton;
+
         public void SelectTab(ManagementTab tab)
         {
             DisarmSlots();
+            StopTyping(keep: true);
+            DisarmLayout();
             _tabs.SelectTab(tab);
             ApplyTabs();
         }
@@ -177,7 +190,7 @@ namespace GolemFactory.Nodes
         /// </summary>
         public override void _Input(InputEvent e)
         {
-            if (IsOpen && Settings != null && Settings.TryCapture(e))
+            if (IsOpen && (TypingInput(e) || (Settings != null && Settings.TryCapture(e))))
             {
                 GetViewport().SetInputAsHandled();
             }
@@ -219,6 +232,7 @@ namespace GolemFactory.Nodes
             }
             _renderedInventory = null;
             _renderedPatents = -1;
+            _renderedLayouts = -1;
             if (IsOpen && _tabs.IsContentShown(ManagementTab.SaveLoad))
             {
                 ReadSlots(); // what is on disk now, every time the tab is shown
@@ -238,6 +252,7 @@ namespace GolemFactory.Nodes
                     break;
                 case ManagementTab.Patents:
                     RefreshPatents();
+                    RefreshLayouts();
                     break;
             }
             foreach (IManagementTab tab in _extraTabs)
@@ -428,13 +443,11 @@ namespace GolemFactory.Nodes
                 child.QueueFree();
             }
 
+            _patents.AddChild(ListHeading(LayoutBrowser.PatentsHeading));
             string empty = PatentBrowser.EmptyMessage(registry);
             if (empty != null)
             {
-                Label message = Ugui.Text("Message", empty, 12, DimInk);
-                message.CustomMinimumSize = new Vector2(0f, 40f);
-                message.VerticalAlignment = VerticalAlignment.Top;
-                _patents.AddChild(message);
+                _patents.AddChild(ListMessage(empty));
                 return;
             }
             foreach (Blueprint blueprint in PatentBrowser.Rows(registry))
@@ -494,11 +507,21 @@ namespace GolemFactory.Nodes
             _root.AddChild(close);
             _closeButton = close;
 
+            // Photo mode (docs/photo-milestones-design.md §1): the pad's way in, as every pad button is taken.
+            Button photo = Ugui.Place(PlateButton("PhotoButton", Ui + "Hud/hud_button.png", UnselectedTab, "Photo", 13, Ugui.ToGodot(HudColours.Text), bold: false),
+                1f, 1f, 1f, 1f, -84f, -46f, 70f, 28f, 1f, 1f);
+            photo.Pressed += OpenPhoto;
+            _root.AddChild(photo);
+            _photoButton = photo;
+
             var content = Ugui.Place(new Control { Name = "TabContent", MouseFilter = Control.MouseFilterEnum.Pass }, 0f, 0f, 1f, 0.845f);
             _root.AddChild(content);
 
             _inventory = ScrollList(content, ManagementTab.Inventory, "InventoryTab");
-            _patents = ScrollList(content, ManagementTab.Patents, "PatentsTab");
+            VBoxContainer library = ScrollList(content, ManagementTab.Patents, "PatentsTab");
+            library.AddThemeConstantOverride("separation", 14);
+            _patents = ListIn(library, "Patents");
+            _layouts = ListIn(library, "Layouts");
             _tabContent[ManagementTab.AssemblyLine] = TabHolder(content, "AssemblyLineTab");
             _tabContent[ManagementTab.TechTree] = TabHolder(content, "TechTreeTab");
             _tabContent[ManagementTab.Settings] = TabHolder(content, "SettingsTab");
@@ -511,6 +534,14 @@ namespace GolemFactory.Nodes
             var holder = Ugui.Fill(new Control { Name = name, MouseFilter = Control.MouseFilterEnum.Pass });
             parent.AddChild(holder);
             return holder;
+        }
+
+        private static VBoxContainer ListIn(Control parent, string name)
+        {
+            var list = new VBoxContainer { Name = name, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Pass };
+            list.AddThemeConstantOverride("separation", 2);
+            parent.AddChild(list);
+            return list;
         }
 
         private VBoxContainer ScrollList(Control parent, ManagementTab tab, string name)

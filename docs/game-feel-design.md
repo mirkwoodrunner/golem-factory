@@ -61,6 +61,8 @@ tinted to its colour, so the effect still plays.
    (Phase 5) plays from the event.
 3. **Glide back** (0.8 s): the player has control again.
 
+**The last stage plays the finale instead** (`finale-design.md`), which only a held key skips.
+
 Any key, or walking, skips straight to the end with the stage shown. The alert strip's click is
 ignored while it plays.
 

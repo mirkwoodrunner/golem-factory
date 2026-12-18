@@ -22,10 +22,9 @@ pressing E to cycle a label.
 4. **The rules are Core's.** What a click moves, what a row says, why a click is refused and which
    labels are offered are plain classes, tested without a scene. The nodes draw rows and forward
    clicks.
-5. **Both screens are full screens.** Each joins `ModalScreens` (`_EnterTree`), implements
-   `IClosableScreen`, registers with `SandboxWorld.Screens` in `_Ready`, and calls
-   `Screens.Opening(this)` in `Open`. While one is open the player stays still, the HUD hides, and
-   no other screen is up.
+5. **Both screens are full screens.** Each implements `IClosableScreen`, registers with
+   `SandboxWorld.Screens` in `_Ready`, and calls `Screens.Opening(this)` in `Open`. While one is
+   open the player stays still, the HUD hides, and no other screen is up.
 6. **One key, no new modes.** `I` opens the inventory; standing at a crate, the inventory it opens
    is the crate's. `E` keeps its single tap meaning: collect. Nothing is triggered by holding.
 7. **Text is Latin-1 plus → ≥ █ ░** (`font-glyphs`). No "…" and no "▾".
@@ -133,8 +132,9 @@ sprites are `ManagementScreen`'s, so the screens read as the same family: `Heade
 | Pack screen: `Hint` | `0.5, 0.5, 0.5, 0.5,  0, -272,  380, 18,  0.5, 1` | "Stand at a crate and press I to fill it from here." |
 
 The crate screen sits left of centre on purpose: the guide's plate docks at the top right
-(`TutorialPanel.Dock(false)`: x 928–1268, y 168–346), and the panels end at x 916, so a guide step
-done inside this screen (`TutorialStep.Crate`) is readable without a second dock.
+(`TutorialPanel.Dock(false)`: x 928–1268, from y 168, or lower under a contract's or golem order's
+line), and the panels end at x 916, so a guide step done inside this screen (`TutorialStep.Crate`) is
+readable without a second dock.
 
 ### 4.2 Inside a panel (380 × 520)
 

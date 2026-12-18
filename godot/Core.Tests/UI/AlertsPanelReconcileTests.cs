@@ -64,6 +64,22 @@ namespace GolemFactory.Tests.UI
         }
 
         [Test]
+        public void ItsTone_IsThatOfTheStopItNames()
+        {
+            Assert.AreEqual(AlertTone.None, _strip.Tone, "no golem stands yet");
+            CreateStallingGolem("Idle");
+            Assert.AreEqual(AlertTone.Quiet, _strip.Tone);
+
+            var dark = new StallSnapshot("A", Events.StallReason.NoSteam, "(1,1)");
+            var stuck = new StallSnapshot("B", Events.StallReason.NoTargetAtTile, "(2,1)");
+            _strip.Tracker.Reconcile(new[] { dark });
+            Assert.AreEqual(AlertTone.NoSteam, _strip.Tone, "only steam");
+            _strip.Tracker.Reconcile(new[] { dark, stuck });
+            Assert.AreEqual(AlertTone.Stopped, _strip.Tone, "the worst is red");
+            Assert.That(_strip.Text, Does.StartWith("B ").And.EndsWith("(+1 more)"));
+        }
+
+        [Test]
         public void ReconcileKeepsReportingAcrossRepeatedPasses()
         {
             GolemEntity golem = CreateStallingGolem("PersistentGolem");

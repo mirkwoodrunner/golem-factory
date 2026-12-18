@@ -24,20 +24,20 @@ namespace GolemFactory.Nodes
     {
         // Actions only the pad needs a name for: their keyboard and mouse halves already exist as
         // the build menu's keys, a click on the alert strip and the HUD's pause button.
-        public const string BuildNext = "build_next";
-        public const string BuildDemolish = "build_demolish";
-        public const string BuildPlace = "build_place";
-        public const string CursorLeft = "cursor_left";
-        public const string CursorRight = "cursor_right";
-        public const string CursorUp = "cursor_up";
-        public const string CursorDown = "cursor_down";
-        public const string AlertNext = "alert_next";
+        public static readonly StringName BuildNext = "build_next";
+        public static readonly StringName BuildDemolish = "build_demolish";
+        public static readonly StringName BuildPlace = "build_place";
+        public static readonly StringName CursorLeft = "cursor_left";
+        public static readonly StringName CursorRight = "cursor_right";
+        public static readonly StringName CursorUp = "cursor_up";
+        public static readonly StringName CursorDown = "cursor_down";
+        public static readonly StringName AlertNext = "alert_next";
         /// <summary>The left stick pressed in puts the guide away and brings it back, as F1 does.</summary>
-        public const string GuideToggle = "guide_toggle";
+        public static readonly StringName GuideToggle = "guide_toggle";
         /// <summary>The right stick pressed in runs the playtest kit through a chapter (playtest mode only), as F9 does.</summary>
-        public const string KitSkip = "kit_skip";
+        public static readonly StringName KitSkip = "kit_skip";
         /// <summary>Pause and play the clock: Space on the keyboard (reserved), Back on a pad.</summary>
-        public const string Pause = "game_pause";
+        public static readonly StringName Pause = "game_pause";
 
         /// <summary>Stick and trigger dead zone (the doc's D4.4: 0.2 to 0.3).</summary>
         public const float StickDeadzone = 0.25f;
@@ -56,6 +56,8 @@ namespace GolemFactory.Nodes
             [PlayerNode.Inventory] = new InputEvent[] { Button(JoyButton.Y) },
             [BuildCursorNode.CancelAction] = new InputEvent[] { Button(JoyButton.B) },
             [BuildCursorNode.RotateAction] = new InputEvent[] { Button(JoyButton.RightShoulder) },
+            [BuildCursorNode.PickAction] = new InputEvent[] { Button(JoyButton.DpadLeft) }, // one button:
+            [BuildCursorNode.UndoAction] = new InputEvent[] { Button(JoyButton.DpadLeft) }, // the cursor says which
             [CameraRigNode.ZoomIn] = new InputEvent[] { Button(JoyButton.DpadUp) },
             [CameraRigNode.ZoomOut] = new InputEvent[] { Button(JoyButton.DpadDown) },
             [ManagementScreen.ToggleAction] = new InputEvent[] { Button(JoyButton.Start) },
@@ -180,20 +182,29 @@ namespace GolemFactory.Nodes
     /// Watches every event for <see cref="InputDevices"/>, before the GUI or any node handles it.
     /// The player adds one. Hides the pointer while the pad is in use, so a mouse left resting over
     /// the world doesn't show a cursor the pad isn't moving.
+    /// It listens to the window, not <c>_Input</c>: nodes later in the tree get <c>_Input</c> first, and the
+    /// title and every screen mark the pad's events handled there, so a pad picked up on the title, or
+    /// while a screen was open, was never seen and the screen ignored it.
     /// </summary>
     public partial class InputDeviceNode : Node
     {
+        private Window _window;
+
         public override void _Ready()
         {
             InputDevices.Changed += OnChanged;
+            _window = GetTree().Root;
+            _window.WindowInput += InputDevices.Observe;
         }
 
         public override void _ExitTree()
         {
             InputDevices.Changed -= OnChanged;
+            if (_window != null)
+            {
+                _window.WindowInput -= InputDevices.Observe;
+            }
         }
-
-        public override void _Input(InputEvent e) => InputDevices.Observe(e);
 
         /// <summary>The pointer mode last asked for: headless runs ignore <c>Input.MouseMode</c>, so a scenario reads this.</summary>
         public static Input.MouseModeEnum AppliedMode { get; private set; } = Input.MouseModeEnum.Visible;

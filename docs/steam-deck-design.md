@@ -165,7 +165,7 @@ This phase is only to be done if D1 chose (b) or (c). It lays the foundation wit
    | Move | left stick |
    | Move the build cursor | right stick |
    | Interact | A |
-   | Carry / drop | X |
+   | Carry / drop, and keep a layout in hand (`layouts-design.md` §5) | X |
    | Inventory | Y |
    | Cancel / back | B |
    | Place | right trigger |
@@ -174,6 +174,7 @@ This phase is only to be done if D1 chose (b) or (c). It lays the foundation wit
    | Build menu | left bumper |
    | Zoom | d-pad up/down |
    | Alert pan | d-pad right |
+   | Undo with a tool in hand, pick with none (`layouts-design.md` §6) | d-pad left |
    | Pause / menu | Start |
 
 4. **Stick dead zones** in the input map (0.2 to 0.3), and diagonal handling so a stick does not walk faster
@@ -780,7 +781,7 @@ phase picks it up. "Call" marks a row that needs the user's decision before anyo
 | **Separate volumes** | Done: Master, Music, Effects and a mute (`audio-design.md` §5). There's no speech, so no dialogue slider or subtitles. | — |
 | **Every sound that tells you something can also be seen** | Done: the stall chime with the red mood and its alert, the claim chime with the glint and the note, the fanfare with the banner (`audio-design.md`'s slot table, `contracts-design.md` §12). | Check again for any sound added later |
 | **Mono audio** | None: effects pan by position. | **Call** (low): the Deck's speakers are close together |
-| **Remapping** | Eight keyboard actions rebind (`menus-design.md` §4). On the Deck, Steam Input remaps every control at the system level (D2). | D4 adds the pad bindings in code |
+| **Remapping** | Ten keyboard actions rebind (`menus-design.md` §4). On the Deck, Steam Input remaps every control at the system level (D2). | D4 adds the pad bindings in code |
 | **No required chords** | Shift-click in the Pack and Crate screens (`InventoryPanel`). | D6 gives the pad a trigger for it; check a mouse-only player has a way too |
 | **No long holds without an alternative** | E is held for a crank's whole length (twice the recipe's time, `HandCrankRules`) and to keep harvesting. There's no toggle. | **Call**: a "tap to start, tap to stop" setting; A on a pad is the same hold |
 | **Pause at any time** | Done (D4): Space, the pad's Back, or the HUD's button. Not over a full screen. | — |

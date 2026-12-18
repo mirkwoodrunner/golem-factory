@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The release tool (docs/updates-design.md §2): describes a build, signs its manifest, zips it and
+    lays out what a release uploads. Its rules are Core's (GolemFactory.Updates), so what it signs is
+    what the game checks. Run by Tools/Release/release.ps1.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\godot\Core\GolemFactory.Core.csproj" />
+  </ItemGroup>
+</Project>

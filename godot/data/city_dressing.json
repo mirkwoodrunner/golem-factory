@@ -29,8 +29,8 @@
     "vouchers": 1,
     "givesLight": 1,
     "pieces": [
-      { "name": "GasLamp", "pieceName": "Gas lamp", "sprite": "dressing_lamp_gas" },
-      { "name": "TwinLantern", "pieceName": "Twin lantern", "sprite": "dressing_lamp_twin" }
+      { "name": "GasLamp", "pieceName": "Gas lamp", "sprite": "dressing_lamp_gas", "unlitSprite": "dressing_lamp_gas_out" },
+      { "name": "TwinLantern", "pieceName": "Twin lantern", "sprite": "dressing_lamp_twin", "unlitSprite": "dressing_lamp_twin_out" }
     ],
     "plots": [
       { "name": "Square_LampWest", "plotName": "West corner lamp", "place": "The square", "order": 4, "x": -8, "y": -30 },

@@ -31,7 +31,8 @@ namespace GolemFactory.Tests.EditMode
             Assert.AreEqual(24, reading.BurnPerMinute);
             Assert.IsTrue(reading.HasCountdown);
             Assert.AreEqual(600, reading.SecondsRemaining);
-            Assert.AreEqual("240 Coke - 24/min - 10:00 left", SteamGaugeUtility.Format(reading));
+            Assert.AreEqual("10:00 left", SteamGaugeUtility.Headline(reading));
+            Assert.AreEqual("240 Coke · 24 a minute", SteamGaugeUtility.Detail(reading));
             Assert.IsFalse(reading.IsLow, "a full boiler is not an alert");
         }
 
@@ -50,7 +51,7 @@ namespace GolemFactory.Tests.EditMode
             SteamGaugeReading reading = SteamGaugeUtility.Compute(239, 8, 240);
 
             Assert.AreEqual(597, reading.SecondsRemaining, "239 * 60 / 24 = 597.5 -> 597");
-            Assert.AreEqual("239 Coke - 24/min - 9:57 left", SteamGaugeUtility.Format(reading));
+            Assert.AreEqual("9:57 left", SteamGaugeUtility.Headline(reading));
         }
 
         [Test]
@@ -63,7 +64,8 @@ namespace GolemFactory.Tests.EditMode
 
             Assert.IsFalse(reading.HasCountdown);
             Assert.AreEqual(0, reading.BurnPerMinute);
-            Assert.AreEqual("240 Coke - 0/min - idle", SteamGaugeUtility.Format(reading));
+            Assert.AreEqual("Idle", SteamGaugeUtility.Headline(reading));
+            Assert.AreEqual("240 Coke · not burning", SteamGaugeUtility.Detail(reading));
         }
 
         [Test]
@@ -106,23 +108,28 @@ namespace GolemFactory.Tests.EditMode
         }
 
         [Test]
-        public void TheGaugeTextIsPlainAscii()
+        public void OutOfCoke_SaysSo_NotIdle()
         {
-            // Same LiberationSans SDF constraint as StallDiagnostics/BufferTrendUtility: TMP's
-            // default atlas has no glyph for the design's middle-dot separator, so it would
-            // render as a box.
-            string[] texts =
-            {
-                SteamGaugeUtility.Format(SteamGaugeUtility.Compute(240, 4, 240)),
-                SteamGaugeUtility.Format(SteamGaugeUtility.Compute(240, 0, 240))
-            };
+            // No golem works without steam, so the count of working golems is 0 here too.
+            SteamGaugeReading reading = SteamGaugeUtility.Compute(0, 0, 240);
 
-            foreach (string text in texts)
+            Assert.AreEqual("Out of Coke", SteamGaugeUtility.Headline(reading));
+            Assert.AreEqual("The fires are out", SteamGaugeUtility.Detail(reading));
+            Assert.AreEqual("Out of Coke", SteamGaugeUtility.Headline(SteamGaugeUtility.Compute(0, 4, 240)), "in the tick it ran out");
+            Assert.AreEqual("Idle", SteamGaugeUtility.Headline(SteamGaugeUtility.Compute(0, 0, 0)), "never lit");
+        }
+
+        [Test]
+        public void TheNeedle_IsCokeOverTheMostThereHasBeen()
+        {
+            Assert.AreEqual(1f, SteamGaugeUtility.Compute(240, 4, 240).Fill);
+            Assert.AreEqual(0.5f, SteamGaugeUtility.Compute(120, 4, 240).Fill);
+            Assert.AreEqual(0f, SteamGaugeUtility.Compute(0, 4, 240).Fill);
+            Assert.AreEqual(0f, SteamGaugeUtility.Compute(0, 0, 0).Fill, "never lit");
+            for (int coke = 0; coke <= 240; coke++)
             {
-                foreach (char c in text)
-                {
-                    Assert.Less((int)c, 128, "non-ASCII '" + c + "' has no glyph in LiberationSans SDF");
-                }
+                SteamGaugeReading reading = SteamGaugeUtility.Compute(coke, 4, 240);
+                Assert.AreEqual(reading.IsLow, reading.Fill <= 0.25f, "in the painted quarter exactly while it's low, at " + coke);
             }
         }
     }

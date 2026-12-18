@@ -1,6 +1,7 @@
 """What vouchers put up in the city (docs/city-dressing-design.md §2): placeholders.
 
     dressing_lamp_gas.png, dressing_lamp_twin.png                 64x128
+    dressing_lamp_gas_out.png, dressing_lamp_twin_out.png         64x128, by day
     dressing_bench_iron.png, dressing_bench_timber.png            64x64
     dressing_planter_lavender.png, dressing_planter_marigolds.png 64x64
     dressing_banner_cog.png, dressing_banner_clock.png            64x128
@@ -78,15 +79,16 @@ def _ball(d, cx, cy, r, ramp, ink=INK_SOFT):
 # --- Lamps -------------------------------------------------------------------------------------
 
 
-def _lantern(d, cx, top, half, height):
-    """A glazed lantern: a copper cap, four lit panes with a flame, a brass foot."""
+def _lantern(d, cx, top, half, height, lit):
+    """A glazed lantern: a copper cap, four panes with a flame, a brass foot. By day the flame is out."""
+    glass, glint, mantle = (FLAME[1], FLAME[2], STEAM[2]) if lit else (SLATE[2], STEAM[0], IRON[4])
     bottom = top + height
     low = half - 3
-    d.polygon([(cx - half, top), (cx + half, top), (cx + low, bottom), (cx - low, bottom)], fill=FLAME[1], outline=INK_SOFT)
-    d.polygon([(cx - half + 3, top + 2), (cx - 2, top + 2), (cx - 2, bottom - 2), (cx - low + 2, bottom - 2)], fill=FLAME[2])
+    d.polygon([(cx - half, top), (cx + half, top), (cx + low, bottom), (cx - low, bottom)], fill=glass, outline=INK_SOFT)
+    d.polygon([(cx - half + 3, top + 2), (cx - 2, top + 2), (cx - 2, bottom - 2), (cx - low + 2, bottom - 2)], fill=glint)
     d.line([(cx, top), (cx, bottom)], fill=INK_SOFT)
-    d.rectangle((cx - 2, bottom - 8, cx + 1, bottom - 3), fill=STEAM[2])
-    d.point((cx - 1, bottom - 9), fill=STEAM[2])
+    d.rectangle((cx - 2, bottom - 8, cx + 1, bottom - 3), fill=mantle)
+    d.point((cx - 1, bottom - 9), fill=mantle)
     d.polygon([(cx - half - 2, top), (cx + half + 2, top), (cx + 4, top - 8), (cx - 4, top - 8)], fill=COPPER[1], outline=INK_SOFT)
     d.line([(cx - half, top - 1), (cx - 4, top - 7)], fill=COPPER[2])
     d.line([(cx + half, top - 1), (cx + 4, top - 7)], fill=COPPER[0])
@@ -103,18 +105,18 @@ def _post(d, top):
         d.line([(28, y + 1), (31, y + 1)], fill=BRASS[3])
 
 
-def lamp_gas():
+def lamp_gas(lit=True):
     image, d = _canvas(64, 128)
     _post(d, 44)
     d.rectangle((20, 50, 43, 52), fill=IRON[3], outline=INK_SOFT)  # the lamplighter's ladder bar
     _ball(d, 20, 51, 2, BRASS)
     _ball(d, 43, 51, 2, BRASS)
-    _lantern(d, 32, 18, 11, 22)
+    _lantern(d, 32, 18, 11, 22, lit)
     _ball(d, 32, 7, 3, BRASS)
     return image
 
 
-def lamp_twin():
+def lamp_twin(lit=True):
     image, d = _canvas(64, 128)
     _post(d, 20)
     _ball(d, 32, 15, 4, BRASS)
@@ -125,7 +127,7 @@ def lamp_twin():
         d.arc((x - 7, 24, x + 7, 42), 20 if side > 0 else 90, 90 if side > 0 else 160, fill=IRON[3])
         cx = 32 + side * 19
         d.line([(cx, 31), (cx, 33)], fill=INK_SOFT)
-        _lantern(d, cx, 42, 8, 17)
+        _lantern(d, cx, 42, 8, 17, lit)
     return image
 
 
@@ -465,6 +467,8 @@ def plot():
 PICTURES = {
     "dressing_lamp_gas.png": lamp_gas,
     "dressing_lamp_twin.png": lamp_twin,
+    "dressing_lamp_gas_out.png": lambda: lamp_gas(lit=False),
+    "dressing_lamp_twin_out.png": lambda: lamp_twin(lit=False),
     "dressing_bench_iron.png": bench_iron,
     "dressing_bench_timber.png": bench_timber,
     "dressing_planter_lavender.png": planter_lavender,

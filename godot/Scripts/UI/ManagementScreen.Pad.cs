@@ -24,10 +24,12 @@ namespace GolemFactory.Nodes
     {
         public const string StopTab = "Tab";
         public const string StopClose = "Close";
+        public const string StopPhoto = "Photo";
         public const string StopItem = "Item";
 
         private PadFocus _pad;
         private Button _closeButton;
+        private Button _photoButton;
         private ulong _padOpenedFrame;
 
         // --- For scenarios ----------------------------------------------------------------------
@@ -60,6 +62,16 @@ namespace GolemFactory.Nodes
             }
             // The Start that opened the screen is still "just pressed" in the frame it opens.
             bool opening = Engine.GetProcessFrames() <= _padOpenedFrame + 1;
+            if (_typingRow != null)
+            {
+                bool keep = Input.IsActionJustPressed(PlayerNode.Interact);
+                if (!opening && (keep || Input.IsActionJustPressed(BuildCursorNode.CancelAction)))
+                {
+                    StopTyping(keep);
+                }
+                _pad.Update(PadStops(), delta);
+                return;
+            }
             if (!opening && (Input.IsActionJustPressed(BuildCursorNode.CancelAction) || Input.IsActionJustPressed(ToggleAction)))
             {
                 Close();
@@ -120,6 +132,7 @@ namespace GolemFactory.Nodes
                 }
                 k++;
             }
+            stops.Add(new Stop(StopPhoto, 0, _photoButton));
             stops.Add(new Stop(StopClose, 0, _closeButton));
             if (_tabContent.TryGetValue(_tabs.ActiveTab, out Control content))
             {

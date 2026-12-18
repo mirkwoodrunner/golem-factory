@@ -104,6 +104,12 @@ namespace GolemFactory.ClockTower
 
         public int StageCount => _stages.Count;
 
+        /// <summary>A stage's name, from 1: "The Movement"; null past the last.</summary>
+        public string StageName(int number) => number >= 1 && number <= _stages.Count ? _stages[number - 1].stageName : null;
+
+        /// <summary>The stage that finishes the tower.</summary>
+        public ClockTowerStageDefinition LastStage => _stages.Count > 0 ? _stages[_stages.Count - 1] : null;
+
         /// <summary>1-based for display; 0 once every stage is done.</summary>
         public int ActiveStageNumber
         {
@@ -337,7 +343,7 @@ namespace GolemFactory.ClockTower
         /// <summary>A stage finished: its number, its name, whether it was the last, and the tick.</summary>
         public event Action<int, string, bool, long> StageCompleted;
 
-        /// <summary>What the rope's sign says while the site is closed.</summary>
+        /// <summary>What the HUD says of the site while it's closed: "opens with your first Zeppelin".</summary>
         public string ClosedReason { get; set; } = "roped off";
 
         /// <summary>

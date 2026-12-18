@@ -173,6 +173,7 @@ namespace GolemFactory.Nodes.Scenarios
             }
             names.Add(GolemFrames.FallbackSprite);
             names.AddRange(FxLayer.PictureFiles);
+            names.AddRange(_world.Placeables.Select(p => "UI/Hud/" + p.ToolPicture + ".png"));
             List<string> missing = names.Distinct().Where(n => !ResourceLoader.Exists("res://art/" + n)).ToList();
             if (missing.Count > 0)
             {

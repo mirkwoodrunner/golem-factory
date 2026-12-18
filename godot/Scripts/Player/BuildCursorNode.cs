@@ -14,7 +14,9 @@ namespace GolemFactory.Nodes
     /// <para>
     /// Press = <c>Click</c> (place or demolish, and start a drag), move = <c>Hover</c> (which
     /// extends a live drag), release = <c>Release</c>. R turns the placement (<c>RotateKey</c>).
-    /// Right-click or Escape puts the tool down (<c>CancelPlacement</c>). Clicks a UI control
+    /// Right-click or Escape puts the tool down (<c>CancelPlacement</c>). Q takes the tool for the
+    /// building under the pointer, Z undoes and C takes the copy tool, whose box and ghost
+    /// <see cref="LayoutGhost"/> draws (docs/layouts-design.md). The carry key keeps the layout in hand. Clicks a UI control
     /// consumed never arrive here -- this listens on <c>_UnhandledInput</c> -- which is what
     /// Unity's <c>pointerOverUi</c> argument guarded against: selecting a row in the build menu
     /// must not also build on the tile under the menu.
@@ -33,8 +35,11 @@ namespace GolemFactory.Nodes
     /// </summary>
     public partial class BuildCursorNode : Node2D
     {
-        public const string RotateAction = "build_rotate";
-        public const string CancelAction = "build_cancel";
+        public static readonly StringName RotateAction = "build_rotate";
+        public static readonly StringName CancelAction = "build_cancel";
+        public static readonly StringName PickAction = "build_pick";
+        public static readonly StringName UndoAction = "build_undo";
+        public static readonly StringName CopyAction = "build_copy";
 
         private WorldNode _world;
         private Sprite2D _ghost;
@@ -43,6 +48,9 @@ namespace GolemFactory.Nodes
         private double _time;
 
         private BuildModeController Build => _world.Sandbox.Build;
+
+        // A tool in hand stays in hand, and out of the picture.
+        private bool InFinale => _world.Sandbox.Finale?.Playing == true;
 
         // The pad's cursor (docs/steam-deck-design.md D5.1, built with D4 so a pad can place):
         // an offset from the player's cell, so it walks with them, stepped by the right stick.
@@ -73,6 +81,9 @@ namespace GolemFactory.Nodes
             _world = WorldNode.Find(this);
             Bind(RotateAction, Key.R);
             Bind(CancelAction, Key.Escape);
+            Bind(PickAction, Key.Q);
+            Bind(UndoAction, Key.Z);
+            Bind(CopyAction, Key.C);
             _player = FindPlayer(GetTree().Root);
 
             // Floor level: beneath every standing thing, above the floor tiles.
@@ -83,7 +94,19 @@ namespace GolemFactory.Nodes
             _ghost.AddChild(_arrow);
             _reticle = new Sprite2D { Texture = _ghost.Texture, Modulate = ReticleTint, Visible = false };
             AddChild(_reticle);
+            var pictures = new LayoutPictures(_world.Sandbox);
+            Outlines = new LayoutOutlineLayer(_world.Sandbox, pictures);
+            AddChild(Outlines);
+            MoveChild(Outlines, 0); // the ghost is over them
+            Layout = new LayoutGhost(_world.Sandbox, pictures);
+            AddChild(Layout);
         }
+
+        /// <summary>The copy tool's box, and the layout in hand.</summary>
+        public LayoutGhost Layout { get; private set; }
+
+        /// <summary>What's still to build of the layouts stamped.</summary>
+        public LayoutOutlineLayer Outlines { get; private set; }
 
         /// <summary>Whether the ghost is drawn, and where (Core cell) -- for a scenario to check.</summary>
         public bool GhostVisible => _ghost.Visible;
@@ -132,6 +155,37 @@ namespace GolemFactory.Nodes
                 return;
             }
 
+            if ((e.IsActionPressed(PickAction) || e.IsActionPressed(UndoAction)) && !ModalScreens.AnyOpen(GetTree()))
+            {
+                // The pad has one button left for both: undo with a tool in hand, pick with none.
+                if (e is InputEventKey ? e.IsActionPressed(UndoAction) : Build.IsBuildToolActive)
+                {
+                    _world.Sandbox.Undo();
+                }
+                else if (UsingPad || GetViewport().GuiGetHoveredControl() == null) // what's under a plate isn't pointed at
+                {
+                    _world.Sandbox.Pick(PointerCell);
+                }
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+
+            if (e.IsActionPressed(CopyAction) && !ModalScreens.AnyOpen(GetTree()))
+            {
+                _world.Sandbox.ToggleCopyTool();
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+
+            // The carry key keeps the layout in hand. A golem in the arms is set down first.
+            if (e.IsActionPressed(PlayerNode.Carry) && Build.Layouts.Held != null && _world.Sandbox.Interactor.CarriedGolem == null
+                && !ModalScreens.AnyOpen(GetTree()))
+            {
+                _world.Sandbox.KeepLayout();
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+
             if (e.IsActionPressed(RotateAction) && Build.RotateKey())
             {
                 GetViewport().SetInputAsHandled();
@@ -157,7 +211,7 @@ namespace GolemFactory.Nodes
         {
             using var perf = NodePerf.Measure("node.cursor");
             _time += delta;
-            bool active = Build.IsBuildToolActive;
+            bool active = Build.IsBuildToolActive && !InFinale;
             _ghost.Visible = active;
             if (!active)
             {
@@ -167,6 +221,7 @@ namespace GolemFactory.Nodes
                 }
                 _wasActive = false;
                 _padPlacing = false;
+                Layout.Show(Build.Layouts, overUi: InFinale, (float)_time);
                 LookAround(delta);
                 return;
             }
@@ -199,7 +254,19 @@ namespace GolemFactory.Nodes
             // Hidden over UI, as Unity's BuildClickPolicy.ShouldPlace(tool, pointerOverUi) hid
             // it: a ghost under the menu promises a click the menu will take.
             // The pad's cursor is never "over the UI": a resting mouse's hover means nothing then.
-            _ghost.Visible = BuildClickPolicy.ShouldPlace(Build.IsBuildToolActive, !UsingPad && GetViewport().GuiGetHoveredControl() != null);
+            bool overUi = !UsingPad && GetViewport().GuiGetHoveredControl() != null;
+            _ghost.Visible = BuildClickPolicy.ShouldPlace(Build.IsBuildToolActive, overUi);
+            Layouts.LayoutTool layouts = Build.Layouts;
+            Layout.Show(layouts, overUi, (float)_time);
+            if (layouts.IsActive)
+            {
+                // The copy tool draws its own box and layout; before a box, the tile it would start on.
+                _ghost.Visible &= layouts.IsCopying && !layouts.IsBoxing;
+                _ghost.Position = GridConversions.CellToWorld(cell);
+                _ghost.Modulate = Ugui.ToGodot(BuildGhostVisuals.ValidTint);
+                _arrow.Visible = false;
+                return;
+            }
             _ghost.Position = GridConversions.CellToWorld(cell);
             CoreColor tint = BuildGhostVisuals.Evaluate(Build.GhostStateFor(cell), (float)_time, _world.Sandbox.Motion.Pulse);
             _ghost.Modulate = new Color(tint.r, tint.g, tint.b, tint.a);

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GolemFactory.Blueprints;
 using GolemFactory.Economy;
+using GolemFactory.Layouts;
 using GolemFactory.PunchCards;
 
 namespace GolemFactory.UI
@@ -80,6 +81,22 @@ namespace GolemFactory.UI
                 default: return tab.ToString();
             }
         }
+    }
+
+    /// <summary>The kept layouts' list, under the patents (docs/layouts-design.md §5).</summary>
+    public static class LayoutBrowser
+    {
+        public const string PatentsHeading = "Patents";
+        public const string Heading = "Layouts";
+        public const string NoLayoutsMessage = "None saved yet. Copy a line with the copy tool, then press Save layout on the plate over the tools.";
+        public const string Use = "Use";
+        public const string Rename = "Rename";
+        public const string Delete = "Delete";
+        public const string DeleteArmed = "Sure?";
+
+        /// <summary>"2 golems, 6 buildings · 150 Scrap, 19 Iron Plate, 4 Gear", or Free in Creative.</summary>
+        public static string Describe(FactoryLayout layout, bool free) => layout.Summary + " · " + (free || layout.Price.Count == 0
+            ? BuildMenuLabels.Free : string.Join(", ", layout.Price.Select(c => c.quantity + " " + ItemTiers.DisplayName(c.itemType))));
     }
 
     /// <summary>The Patents tab: the named-program library's rows, and loading one.</summary>

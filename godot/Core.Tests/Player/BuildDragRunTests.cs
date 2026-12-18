@@ -294,6 +294,9 @@ namespace GolemFactory.Tests.EditMode
                 refusalReason = "";
                 return true;
             }
+
+            public System.Collections.Generic.IReadOnlyList<GolemFactory.PunchCards.RecipeIngredient> RefundFor(GolemEntity golem) =>
+                new System.Collections.Generic.List<GolemFactory.PunchCards.RecipeIngredient>();
         }
 
         // --- Rig ---------------------------------------------------------------------------

@@ -22,10 +22,41 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
   template). Try the playtest script with no mouse or keyboard (D6's exit). Run
   `export-linux.ps1 -DeckHost steamdeck -RunPerf` for D8's numbers. The machine-side work through D8
   is done (`steam-deck-design.md` §7).
+- **The HUD** (`hud-design.md`, approved 2026-12-15): instruments in place of text panels. The user took
+  every recommendation (its §8). All five steps of its §7 are built: the font and the plates; the city's
+  column (the tower's card, the contract, the golem order, the guide); the tool rack (pictures, dimming,
+  the held tool's plate); the steam dial, the clock and the alert plates; and the pack glance and the
+  Docks' street sign. Not yet played by hand.
+- **The city around the workshop** (`city-backdrop-design.md`, approved 2026-12-16): rooftops in place of the
+  grey past the walls, whose windows light up as the player fills contracts and builds the tower. Steps 1 to 3 of its §7
+  are built: the city stands, its windows light up, and its chimneys smoke. The houses are the player's size, and from the street the
+  workshop has its roof on (§2a). The City Office and the barges are at the same scale. The shops
+  and the four landmarks of step 4 stand, and so do the tram, the Observatory's dome, the Great Bell's belfry and a
+  barge that crosses the harbour (§4), each following the civic stage of its name. Not yet played by hand.
+- **Layouts** (`layouts-design.md`, approved 2026-12-16): copy a line that works and stamp it down
+  again, with outlines for what the pack can't pay for yet, a pick key and undo. The user took every
+  recommendation (its §8). All four steps of its §7 are built: pick (Q), undo (Z), copying a line with its golems and stamping it (C), outlines, and layouts kept on the Patents tab. A steam pipe can pass under a belt
+  (`docs/crossings-design.md`). Not yet played by hand.
+- **Day and night** (`day-night-design.md`, approved 2026-12-17): a 24-minute day on the factory's clock, in the light only. The user
+  took every recommendation (its §8). All three steps of its §7 are built: the sky, the clock and the lamps,
+  and the small things that live by the hour. Not yet played by hand.
+- **The finale** (`finale-design.md`, approved 2026-12-17): what finishing the Clock Tower plays, and the end card. All four steps
+  of its §7 are built: the tower telling the time, the strike, the lanterns and music, and the card with watching again. Not yet played by hand.
+- **Golems with character** (`golem-character-design.md`, approved 2026-12-17): habits, a greeting, a service record and names.
+  All four steps of its §6 are built: the rhythm and the habits, the greeting and the voices, the record, and the name. Not yet played by hand.
+- **Photo mode and milestones** (`photo-milestones-design.md`, approved 2026-12-17): photo mode, and milestones hung as pictures on the
+  workshop's wall. All three steps of its §6 are built: photo mode, the milestones and their pictures, and the wall. Not yet played by hand.
+- **Updates from inside the game** (`updates-design.md`, approved 2026-12-18): versions, a release script, and the title's check,
+  download and swap, for testers on the Deck and friends' PCs. Steps 1 and 2 are built: the version on the title, a release
+  script that signs and zips both builds and publishes only on `-Publish`, and updating from the title and Settings, checked end
+  to end on an exported Windows build. Step 3 is the user's: making the signing key (`updates-design.md` §8), the first
+  release, and an update on the Deck. `docs/testers.md` is the page for friends.
 - **Open questions for play**, from the design pass. Whether the city's plots
   (`city-dressing-design.md`, built 2026-12-15) are worth a voucher beside a cart's rungs, and which
   of their placeholder pieces to redraw. Whether chapters 1 and 3 still crank too long (the boiler's 10 Plate
   and the Coal cart's first rung are the next levers).
+- **The polish features, played by hand:** `testscript/polish-playtest.md` plays the HUD, the city, layouts, day and
+  night, the finale, the golems' character, photo mode and updates on purpose, in three starts.
 - **The human playtests, still to run.** `testscript/phase-2-playtest.md`, then
   `testscript/phase-1-playtest.md`, then `testscript/full-playthrough.md`, then
   `testscript/endless-soak.md`. Run the game with the **mono** Godot build (a grey screen and "No

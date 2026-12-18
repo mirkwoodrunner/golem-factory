@@ -67,6 +67,30 @@ namespace GolemFactory.UI
             _cards.Clear();
         }
 
+        // --- The last plaque: the finale, again (docs/finale-design.md §4) ------------------------
+
+        public const string FinaleNodeId = "win.metropolis";
+
+        private System.Func<bool> _canWatchFinale;
+        private System.Action _watchFinale;
+
+        public void ConfigureFinale(System.Func<bool> canWatch, System.Action watch)
+        {
+            _canWatchFinale = canWatch;
+            _watchFinale = watch;
+        }
+
+        /// <summary>Whether the pane offers to play the finale again: on the last plaque, once it has played.</summary>
+        public bool OffersFinale => SelectedNodeId == FinaleNodeId && _canWatchFinale?.Invoke() == true;
+
+        public void WatchFinale()
+        {
+            if (OffersFinale)
+            {
+                _watchFinale();
+            }
+        }
+
         /// <summary>The card the selected plaque unlocks, or null: a recipe's Assemble card, a chassis's card, Repeat, Freight Launch.</summary>
         public DraftableCardDefinition SelectedCard =>
             TechTreeCatalog.TryGetNode(SelectedNodeId ?? "", out TechTreeNode node) ? CardFor(node) : null;

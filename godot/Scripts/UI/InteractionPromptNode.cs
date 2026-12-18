@@ -37,6 +37,12 @@ namespace GolemFactory.Nodes
         private const float RingOffsetCells = -0.12f;
         private const float CaptionOffsetCells = 0.95f;
 
+        // Over a golem's head, not across it: its eyes are what greet the player (docs/golem-character-design.md §2).
+        private const float GolemCaptionOffsetCells = 1.42f;
+
+        // Over the top of the wall a picture hangs on, not across the picture (docs/photo-milestones-design.md §3).
+        private const float FrameCaptionOffsetCells = 1.75f;
+
         // Unity's FloatingPopup and the colours its two callers chose.
         private const float PopupDuration = 0.9f;
         private const float PopupRiseCells = 0.55f;
@@ -66,6 +72,9 @@ namespace GolemFactory.Nodes
         public string Caption => _caption.Visible ? _caption.Text : "";
 
         public int LivePopups => _popups.Count;
+
+        /// <summary>How many popups are drawn now: none in photo mode.</summary>
+        public int ShownPopups => _popups.FindAll(p => p.Label.Visible).Count;
 
         public override void _Ready()
         {
@@ -104,6 +113,8 @@ namespace GolemFactory.Nodes
             AnimatePopups((float)delta);
         }
 
+        private bool? _captionReady; // which of the two colours the caption has
+
         private void ShowPrompt()
         {
             InteractionAffordance affordance = _interactor.CurrentAffordance;
@@ -135,8 +146,18 @@ namespace GolemFactory.Nodes
 
             _caption.Visible = true;
             _caption.Text = _interactor.CurrentPrompt;
-            _caption.AddThemeColorOverride("font_color", ready ? ReadyTextColor : OutOfRangeTextColor);
-            Center(_caption, ScreenOf(new CoreVector3(target.x, target.y + CaptionOffsetCells, 0f)));
+            if (_captionReady != ready)
+            {
+                _captionReady = ready; // an override lays the label out again even when nothing changed
+                _caption.AddThemeColorOverride("font_color", ready ? ReadyTextColor : OutOfRangeTextColor);
+            }
+            float over = _interactor.CurrentPick.Kind switch
+            {
+                InteractionKind.Program => GolemCaptionOffsetCells,
+                InteractionKind.Frame => FrameCaptionOffsetCells,
+                _ => CaptionOffsetCells,
+            };
+            Center(_caption, ScreenOf(new CoreVector3(target.x, target.y + over, 0f)));
         }
 
         private void OnInteractionPopup(InteractionPopup popup)
@@ -198,6 +219,7 @@ namespace GolemFactory.Nodes
             Color c = p.Color;
             c.A = FeedbackMotion.FadeOutAlpha(p.Elapsed, PopupDuration);
             p.Label.Modulate = new Color(1f, 1f, 1f, c.A);
+            p.Label.Visible = !_world.Sandbox.Photo.IsOpen; // a cost isn't part of a picture (docs/photo-milestones-design.md §1)
             Center(p.Label, ScreenOf(new CoreVector3(p.Origin.x, p.Origin.y + rise, 0f)));
         }
 

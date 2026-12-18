@@ -125,6 +125,7 @@ namespace GolemFactory.Nodes
         private static void ApplyScale(Window window)
         {
             float scale = EffectiveScale(window);
+            HudStyle.FitScale(scale);
             if (!Mathf.IsEqualApprox(window.ContentScaleFactor, scale))
             {
                 window.ContentScaleFactor = scale;

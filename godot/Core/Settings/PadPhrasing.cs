@@ -33,6 +33,8 @@ namespace GolemFactory.Settings
             P(@"Steam Pipe drags too\.", "Steam Pipe lays the same way: hold R2 and step the right stick."),
             P(@"Drag a pipe run", "Lay a pipe run"),
             P(@"Drag to lay a run\.", "Hold R2 and step the right stick to lay a run."),
+            P(@"Drag a box over it, then click where", "Hold R2 and step the right stick to draw a box over it, then press R2 where"),
+            P(@"Drag a box over what", "Hold R2 and step the right stick over what"),
             P(@"drag the run again", "lay the run again, holding R2,"),
             P(@"Click it to take it up", "Press R2 on it to take it up"),
             P(@"Click it again", "Press R2 on it again"),
@@ -63,6 +65,9 @@ namespace GolemFactory.Settings
             P(@"drag the chart to pan", "the right stick pans the chart"),
             P(@"and a click takes you to it", "and A on it takes you to it"),
             P(@"Click a key to change it\.", "The keys are the keyboard's; the pad's buttons stay as they are."),
+
+            // Picking and undoing are two keys, and one button by pad.
+            P(@"takes the tool for what you point at, and .*? undoes\.", "takes the tool for what you point at, and with a tool in hand it undoes."),
 
             // Anything else pressed: A on it.
             P(@"\bclick\b", "press A on"),

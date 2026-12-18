@@ -32,9 +32,21 @@ namespace GolemFactory.Nodes
         private readonly Dictionary<string, AudioStream> _streams = new Dictionary<string, AudioStream>();
         private readonly Dictionary<string, AudioStreamPlayer> _flat = new Dictionary<string, AudioStreamPlayer>();
         private readonly Dictionary<string, AudioStreamPlayer> _loops = new Dictionary<string, AudioStreamPlayer>();
+
+        // The players of positional sounds that have finished, used again, and each bus's name as the engine
+        // takes it: made for every sound, they were engine objects .NET had to stop the game to clear away.
+        private readonly Stack<AudioStreamPlayer2D> _spare = new Stack<AudioStreamPlayer2D>();
+        private readonly Dictionary<AudioBus, StringName> _busNames = new Dictionary<AudioBus, StringName>();
+        private static readonly string[] LayerNames = MakeLayerNames();
         private readonly List<string> _missing = new List<string>();
         private readonly float[] _layerLevels = new float[AudioRules.MusicLayerCount];
+        // The sounds on their way out, and how loud each still is, 0 to 1.
+        private readonly Dictionary<string, float> _fading = new Dictionary<string, float>();
         private AudioDirector _director;
+
+        /// <summary>How loud a music layer is, 0 to 1, and whether an unplaced sound is playing. For scenarios.</summary>
+        public float LayerLevel(int layer) => _layerLevels[layer - 1];
+        public bool IsPlaying(string slot) => _flat.TryGetValue(slot, out AudioStreamPlayer player) && player.Playing;
         private float _hiss;
 
         /// <summary>Master, Music and Effects, 0 to 1 (§5, decision 4). Effects covers ambience and UI too.</summary>
@@ -210,6 +222,7 @@ namespace GolemFactory.Nodes
 
         public override void _Process(double delta)
         {
+            using var perf = NodePerf.Measure("node.audio");
             if (_director == null)
             {
                 return;
@@ -217,6 +230,14 @@ namespace GolemFactory.Nodes
             float seconds = (float)delta;
             UpdateView();
             UpdateLoops(seconds);
+            foreach (string slot in _director.DrainFading())
+            {
+                if (_flat.TryGetValue(slot, out AudioStreamPlayer player) && player.Playing)
+                {
+                    _fading[slot] = 1f;
+                }
+            }
+            FadeOut(seconds);
             foreach (AudioRequest request in _director.Drain())
             {
                 Start(request);
@@ -240,10 +261,10 @@ namespace GolemFactory.Nodes
         private void UpdateLoops(float seconds)
         {
             _hiss = Mathf.MoveToward(_hiss, _director.SteamHiss, HissFollowRate * seconds);
-            float fade = seconds / AudioRules.LayerFadeSeconds;
+            float fade = seconds / (_director.LayersRest ? AudioRules.RestFadeSeconds : AudioRules.LayerFadeSeconds);
             for (int i = 0; i < _layerLevels.Length; i++)
             {
-                _layerLevels[i] = Mathf.MoveToward(_layerLevels[i], i < _director.MusicLayers ? 1f : 0f, fade);
+                _layerLevels[i] = Mathf.MoveToward(_layerLevels[i], i < _director.MusicLayers && !_director.LayersRest ? 1f : 0f, fade);
             }
 
             foreach (KeyValuePair<string, AudioStreamPlayer> entry in _loops)
@@ -258,13 +279,34 @@ namespace GolemFactory.Nodes
                 {
                     for (int i = 0; i < _layerLevels.Length; i++)
                     {
-                        if (entry.Key == AudioRules.MusicLayer(i + 1))
+                        if (entry.Key == LayerNames[i])
                         {
                             level = _layerLevels[i];
                         }
                     }
                 }
                 entry.Value.VolumeDb = slot.volumeDb + AudioRules.SliderToDb(level);
+            }
+        }
+
+        private void FadeOut(float seconds)
+        {
+            if (_fading.Count == 0)
+            {
+                return;
+            }
+            foreach (string slot in new List<string>(_fading.Keys))
+            {
+                float level = _fading[slot] -= seconds / AudioRules.FadeOutSeconds;
+                AudioStreamPlayer player = _flat[slot];
+                if (level > 0f)
+                {
+                    player.VolumeDb = _director.Slots[slot].volumeDb + AudioRules.SliderToDb(level);
+                    continue;
+                }
+                player.Stop();
+                player.VolumeDb = _director.Slots[slot].volumeDb;
+                _fading.Remove(slot);
             }
         }
 
@@ -278,6 +320,10 @@ namespace GolemFactory.Nodes
             {
                 if (_flat.TryGetValue(request.Slot, out AudioStreamPlayer flat))
                 {
+                    if (_fading.Remove(request.Slot))
+                    {
+                        flat.VolumeDb = _director.Slots[request.Slot].volumeDb;
+                    }
                     flat.Play();
                 }
                 return;
@@ -288,19 +334,34 @@ namespace GolemFactory.Nodes
             AudioSlotDefinition slot = _director.Slots[request.Slot];
             Vector2 view = GetViewport()?.GetVisibleRect().Size ?? new Vector2(1280f, 720f);
             float zoom = GetViewport()?.GetCamera2D()?.Zoom.X ?? 1f;
-            var player = new AudioStreamPlayer2D
+            if (!_spare.TryPop(out AudioStreamPlayer2D player))
             {
-                Stream = stream,
-                Bus = slot.bus.ToString(),
-                VolumeDb = slot.volumeDb,
-                MaxDistance = view.X / Mathf.Max(0.01f, zoom) * 0.9f,
-                Attenuation = 1.5f,
-                // This node isn't a Node2D, so a child's position is its world position.
-                Position = GridConversions.PointToWorld(request.Position),
-            };
-            AddChild(player);
-            player.Finished += player.QueueFree;
+                AudioStreamPlayer2D made = player = new AudioStreamPlayer2D { Attenuation = 1.5f };
+                AddChild(player);
+                player.Finished += () => _spare.Push(made);
+            }
+            if (!_busNames.TryGetValue(slot.bus, out StringName bus))
+            {
+                _busNames[slot.bus] = bus = slot.bus.ToString();
+            }
+            player.Stream = stream;
+            player.Bus = bus;
+            player.VolumeDb = slot.volumeDb;
+            player.PitchScale = request.Pitch; // set every time: the player is one used before
+            player.MaxDistance = view.X / Mathf.Max(0.01f, zoom) * 0.9f;
+            // This node isn't a Node2D, so a child's position is its world position.
+            player.Position = GridConversions.PointToWorld(request.Position);
             player.Play();
+        }
+
+        private static string[] MakeLayerNames()
+        {
+            var names = new string[AudioRules.MusicLayerCount];
+            for (int i = 0; i < names.Length; i++)
+            {
+                names[i] = AudioRules.MusicLayer(i + 1);
+            }
+            return names;
         }
 
         // --- Volume controls (decision 4) --------------------------------------------------
