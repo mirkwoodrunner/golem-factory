@@ -316,24 +316,100 @@ namespace GolemFactory.Nodes.Scenarios
             Do("note it", () => { ScenarioCapture.Shot(Tree.Root, "record-workbench"); then = H.Record.Total; return null; });
             Until("and it counts on behind the screen", 8, () =>
                 H.Record.Total > then && Bench().RecordText.EndsWith("\n" + GolemRecordText.Work(H.Record)) ? null : $"{then} -> {H.Record.Total}, '{Bench().RecordText}'");
+            PlanName(Bench);
             Do("close it", () => { Tap(Key.Escape); return null; });
             Wait(0.3);
 
             Do("Tab", () => { Tap(Key.Tab); return null; });
             Until("Management is open", 2, () => Management()?.IsOpen == true ? null : "not open");
             Do("the Overview", () => { Click(Management().TabButtons[ManagementTab.Overview]); return null; });
-            Until("it names the hardest worker", 2, () =>
-                World.HardestWorker == H && Management().Overview.HardestText == GolemRecordText.HardestLine(H) ? null : $"'{Management().Overview.HardestText}'");
+            Until("it names the hardest worker, by its name", 2, () =>
+                World.HardestWorker == H && Management().Overview.HardestText == GolemRecordText.HardestLine(H) && Management().Overview.HardestText.StartsWith("Hardest worker: Bessie #")
+                    ? null : $"'{Management().Overview.HardestText}'");
             Do("click it", () => { ScenarioCapture.Shot(Tree.Root, "record-overview"); Click(Management().Overview.HardestButton); return null; });
             Until("the camera is on it", 2, () =>
                 !Management().IsOpen && World.Camera.Focus == CameraFocus.Alert && World.Camera.AlertGolemId == H.GolemId ? null : $"{World.Camera.Focus} {World.Camera.AlertGolemId}");
+            Do("point at it", () => { PointAtCell(H.Cell); return null; });
+            Until("its card is titled by its name", 3, () =>
+                Card(H)?.StartsWith($"Bessie {GolemNames.NumberMark(H)} · Clockwork Scavenger\n") == true ? null : $"card '{Card(H)}'");
+            Do("capture", () => { ScenarioCapture.Shot(Tree.Root, "name-card"); return null; });
             Do("remember", () =>
             {
                 World.Clock.Pause();
-                _line = GolemRecordText.Line(H.Record, World.Today);
+                _line = GolemRecordText.Line(H.Record, World.Today) + " · " + GolemNames.Short(H);
                 Log.Add("a record: " + _line);
                 return null;
             });
+        }
+
+        // --- The name (§4) -----------------------------------------------------------------------
+
+        private void PlanName(Func<WorkbenchScreen> bench)
+        {
+            Vector2 stood = default;
+            Do("click the name plate", () =>
+            {
+                stood = Player.GlobalPosition;
+                return bench().NameField.Visible && bench().NameField.Text == "" && bench().NameField.PlaceholderText == "Name it"
+                    ? Do(() => Click(bench().NameField)) : $"the plate: visible {bench().NameField.Visible}, '{bench().NameField.Text}'";
+            });
+            Until("it takes the keys", 1, () => bench().NameField.HasFocus() ? null : "not focused");
+            Do("type Bessie: E and S only type", () => { Type("Bessie"); return null; });
+            Wait(0.2);
+            Do("Enter", () => { Type("\n"); return null; });
+            Until("it's called Bessie at once, everywhere", 1, () =>
+            {
+                string number = GolemNames.NumberMark(H);
+                if (H.Record.Name != "Bessie" || bench().NameField.HasFocus() || !bench().IsOpen)
+                {
+                    return $"named '{H.Record.Name}', focused {bench().NameField.HasFocus()}, open {bench().IsOpen}";
+                }
+                if (Player.GlobalPosition.DistanceTo(stood) > 1f)
+                {
+                    return "the player walked while typing";
+                }
+                return World.Workbench.TargetHeader.EndsWith("Bessie " + number) && World.Workbench.ChassisNameLine == "Clockwork Scavenger " + number
+                    ? null : $"'{World.Workbench.TargetHeader}', '{World.Workbench.ChassisNameLine}'";
+            });
+            Do("capture", () => { ScenarioCapture.Shot(Tree.Root, "name-workbench"); return null; });
+            Do("again, then Escape", () => { Click(bench().NameField); return null; });
+            Until("focused", 1, () => bench().NameField.HasFocus() ? null : "not focused");
+            Do("type Pip", () => { Type("Pip"); return null; });
+            Do("Escape", () => { Tap(Key.Escape); return null; });
+            Until("Escape took it back, and the bench stays", 1, () =>
+                H.Record.Name == "Bessie" && bench().NameField.Text == "Bessie" && !bench().NameField.HasFocus() && bench().IsOpen
+                    ? null : $"'{H.Record.Name}', field '{bench().NameField.Text}', open {bench().IsOpen}");
+            Do("the die", () => { Click(bench().NameDie); return null; });
+            Until("it rolled a name", 1, () =>
+                H.Record.Name != "Bessie" && GolemNaming.Names.Contains(H.Record.Name) && bench().NameField.Text == H.Record.Name ? null : $"'{H.Record.Name}'");
+            Do("type Bessie back", () => { Click(bench().NameField); return null; });
+            Until("focused again", 1, () => bench().NameField.HasFocus() ? null : "not focused");
+            Do("Bessie, kept by a click away", () => { Type("Bessie"); return null; });
+            Do("click the blueprint", () => { Click(bench().NameDie.GetParent<Control>()); return null; });
+            Until("kept", 1, () => H.Record.Name == "Bessie" && !bench().NameField.HasFocus() ? null : $"'{H.Record.Name}'");
+        }
+
+        private static string Do(Action action)
+        {
+            action();
+            return null;
+        }
+
+        /// <summary>Keys as typed: each down and up, with its letter; "\n" is Enter.</summary>
+        private static void Type(string text)
+        {
+            foreach (char c in text)
+            {
+                Key key = c == '\n' ? Key.Enter : (Key)char.ToUpperInvariant(c);
+                foreach (bool down in new[] { true, false })
+                {
+                    Input.ParseInputEvent(new InputEventKey
+                    {
+                        Keycode = key, PhysicalKeycode = key, Unicode = c == '\n' ? 0 : c, Pressed = down,
+                        ShiftPressed = char.IsUpper(c),
+                    });
+                }
+            }
         }
 
         private void PlanReducedGreeting()
@@ -371,7 +447,7 @@ namespace GolemFactory.Nodes.Scenarios
                 World.LoadFrom(path);
                 ScenarioSaves.Clear();
                 GolemEntity again = World.Golems.First(g => g.GolemId == H.GolemId);
-                string line = GolemRecordText.Line(again.Record, World.Today);
+                string line = GolemRecordText.Line(again.Record, World.Today) + " · " + GolemNames.Short(again);
                 World.Clock.Play();
                 return line == _line ? null : $"the record was '{_line}', loaded '{line}'";
             });

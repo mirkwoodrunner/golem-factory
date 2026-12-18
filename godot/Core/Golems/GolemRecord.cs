@@ -11,6 +11,20 @@ namespace GolemFactory.Golems
         private readonly List<string> _goods = new List<string>();
         private readonly List<long> _made = new List<long>();
 
+        /// <summary>What the player calls it, or "" for its chassis's name (<see cref="GolemNaming"/>).</summary>
+        public string Name { get; private set; } = "";
+
+        /// <summary>Calls it what was typed, cleaned; "" gives the chassis's name back.</summary>
+        public void Rename(string typed)
+        {
+            string name = GolemNaming.Clean(typed);
+            if (name != Name)
+            {
+                Name = name;
+                Version++;
+            }
+        }
+
         /// <summary>The city's day it was built on (<c>DayCycle.DayOf</c>), or 0 for not known yet.</summary>
         public long SinceDay { get; private set; }
 
@@ -75,11 +89,12 @@ namespace GolemFactory.Golems
         }
 
         /// <summary>
-        /// Takes on a saved record, in place of its own. <paramref name="sinceDay"/> is 0 from a save that had no records:
+        /// Takes on a saved record and name, in place of its own. <paramref name="sinceDay"/> is 0 from a save that had no records:
         /// then it's a fresh one, and <see cref="EnterService"/> gives it its day.
         /// </summary>
-        public void Restore(long sinceDay, IReadOnlyList<string> goods, IReadOnlyList<long> made, long moved)
+        public void Restore(long sinceDay, IReadOnlyList<string> goods, IReadOnlyList<long> made, long moved, string name = "")
         {
+            Name = GolemNaming.Clean(name);
             _goods.Clear();
             _made.Clear();
             SinceDay = sinceDay > 0 ? sinceDay : 0;
@@ -98,7 +113,7 @@ namespace GolemFactory.Golems
         {
             if (other != null && other != this)
             {
-                Restore(other.SinceDay, other._goods, other._made, other.Moved);
+                Restore(other.SinceDay, other._goods, other._made, other.Moved, other.Name);
             }
         }
     }

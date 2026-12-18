@@ -456,5 +456,8 @@ namespace GolemFactory.Save
         public List<string> madeTypes = new List<string>();
         public List<long> madeQuantities = new List<long>();
         public long goodsMoved;
+
+        /// <summary>What the player calls it (docs/golem-character-design.md §4); empty for its chassis's name, and in an older save.</summary>
+        public string name = "";
     }
 }

@@ -34,26 +34,37 @@ namespace GolemFactory.UI
             { "ZeppelinFreightLoader", "Zeppelin" },
         };
 
-        /// <summary>"Scavenger #4"; "Golem #4" with no chassis fitted.</summary>
+        /// <summary>"Scavenger #4"; "Golem #4" with no chassis fitted; "Rusty #4" once the player has named it.</summary>
         public static string Short(GolemEntity golem)
         {
             if (golem == null)
             {
                 return "A golem";
             }
-            return Join(ChassisShortName(golem.Program?.chassis?.name), golem);
+            return Join(Named(golem) ?? ChassisShortName(golem.Program?.chassis?.name), golem);
         }
 
-        /// <summary>"Clockwork Scavenger #4": the hover card's title.</summary>
+        /// <summary>"Clockwork Scavenger #4", or "Rusty #4 · Clockwork Scavenger" once it's named: the hover card's title.</summary>
         public static string Full(GolemEntity golem)
         {
             if (golem == null)
             {
                 return "A golem";
             }
-            string chassis = golem.Program?.chassis != null ? ItemTiers.DisplayName(golem.Program.chassis.name) : "Golem";
-            return Join(chassis, golem);
+            string chassis = ChassisFullName(golem);
+            return Named(golem) is string name ? Join(name, golem) + " · " + chassis : Join(chassis, golem);
         }
+
+        /// <summary>"Clockwork Scavenger"; "Golem" with no chassis fitted.</summary>
+        public static string ChassisFullName(GolemEntity golem) =>
+            golem?.Program?.chassis != null ? ItemTiers.DisplayName(golem.Program.chassis.name) : "Golem";
+
+        /// <summary>"#4", the number every name ends with; "" for a golem the station didn't hand out.</summary>
+        public static string NumberMark(GolemEntity golem) =>
+            golem != null && Number(golem.GolemId) is int number && number >= 0 ? "#" + number : "";
+
+        private static string Named(GolemEntity golem) =>
+            string.IsNullOrEmpty(golem.Record.Name) ? null : golem.Record.Name;
 
         /// <summary>A chassis's short name: "Scavenger", "Zeppelin"; "Golem" for none.</summary>
         public static string ChassisShortName(string chassisName)

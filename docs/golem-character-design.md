@@ -1,6 +1,6 @@
 # Golems with character
 
-**Status: approved 2026-12-17.** The user took all five recommendations (§7). Steps 1 to 3 of §6 are built. The mockups are `mock-1-hover.png`,
+**Status: approved 2026-12-17.** The user took all five recommendations (§7). All four steps of §6 are built. The mockups are `mock-1-hover.png`,
 `mock-2-workbench.png` and `drafts/mock-3-movement.gif` in `public/images/golems/` (kept locally). The first two are real frames with text painted
 over by a script. The third moves the golems' own pictures.
 
@@ -102,7 +102,7 @@ Each one is shown to the user before it's committed. Movement is shown as a shor
 1. **The rhythm and the habits** (§1). Built 2026-12-17.
 2. **The greeting and the voices** (§2). Built 2026-12-17.
 3. **The record** (§3). Built 2026-12-17.
-4. **The name** (§4).
+4. **The name** (§4). Built 2026-12-17.
 
 **What isn't in it:**
 
@@ -146,6 +146,19 @@ Each one is shown to the user before it's committed. Movement is shown as a shor
 - **On the Overview** the map is 24 pixels shorter, to make room for the hardest worker under the totals. Until a golem has made or moved
   something, there's no line.
 - **An older save** has no records, so each golem's starts on the day the save is first loaded.
+
+### Step 4 as built (2026-12-17)
+
+- **The name is part of the record** (`GolemRecord.Name`), so it's saved and given back by undo the same way, and a stamped copy has none.
+  `GolemNames` reads it, so every place that names a golem says it: the alerts, the cards, the [E] prompt, the Workbench, the map and the Overview.
+- **The plate** is a text field under the picture with "Name it" in it until there's a name. Enter or a click anywhere else keeps what was
+  typed, and Escape takes it back without closing the Workbench. The name is the golem's at once: it isn't part of the program, so it doesn't
+  wait for the lever. The chassis line under it ends with the number: "Clockwork Scavenger #5".
+- **What can be typed:** what the game's font draws, one space at a time, 12 letters at most, and no "#", because the number after it is
+  the golem's own.
+- **The die** (`GolemNaming.Names`, 60 names) never gives the name the golem already has. With a pad, the ring stops on the die and A rolls it.
+  The ring stays there for another roll, even while the guide points somewhere else.
+- **A sale:** a named golem's message is "Rusty #4 now works for the Tramway Company · 2 of 3". One with no name is still "Sold".
 
 ## 7. Decisions (the user's, 2026-12-17)
 

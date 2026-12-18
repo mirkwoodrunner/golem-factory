@@ -83,6 +83,9 @@ namespace GolemFactory.Nodes
         private Button _close;
         private TextureRect _portrait;
         private Label _chassisName;
+        private LineEdit _nameField;
+        private DieButton _die;
+        private readonly System.Random _dice = new System.Random();
         private Label _service;
         private Label _work;
         private int _recordVersion = -1;
@@ -219,6 +222,7 @@ namespace GolemFactory.Nodes
 
         public void Close()
         {
+            _nameField?.ReleaseFocus(); // what was typed is kept
             _session.Close();
             _root.Visible = false;
             _shownHint = WorkbenchHintTarget.None;
@@ -228,6 +232,29 @@ namespace GolemFactory.Nodes
         {
             _session.RetargetGolem(golem);
             Rebuild();
+        }
+
+        /// <summary>
+        /// While the name is being typed, Escape takes back what was typed and leaves the screen open, and a click anywhere
+        /// else keeps it, as a saved layout's name does.
+        /// </summary>
+        public override void _Input(InputEvent e)
+        {
+            PadInput(e);
+            if (!IsOpen || _nameField == null || !_nameField.HasFocus())
+            {
+                return;
+            }
+            if (e is InputEventKey { Pressed: true } key && key.Keycode == Key.Escape)
+            {
+                _nameField.Text = _session.TargetName;
+                _nameField.ReleaseFocus();
+                GetViewport().SetInputAsHandled();
+            }
+            else if (e is InputEventMouseButton { Pressed: true } click && !_nameField.GetGlobalRect().HasPoint(click.Position / GetTree().Root.ContentScaleFactor))
+            {
+                _nameField.ReleaseFocus();
+            }
         }
 
         public override void _UnhandledInput(InputEvent e)
@@ -548,9 +575,19 @@ namespace GolemFactory.Nodes
             _portrait.Texture = string.IsNullOrEmpty(sprite) ? null
                 : GD.Load<Texture2D>("res://art/" + (sprite.EndsWith(".png") ? sprite : sprite + ".png"));
             _chassisName.Text = _session.ChassisNameLine;
+            bool named = _session.TargetGolem != null;
+            _nameField.Visible = _die.Visible = named;
+            if (!_nameField.HasFocus())
+            {
+                _nameField.Text = _session.TargetName;
+            }
             _chassisStats.Text = _session.ChassisStatsLine;
             _target.Text = _session.TargetHeader;
         }
+
+        /// <summary>The name plate under the picture and its die (docs/golem-character-design.md §4), for a scenario.</summary>
+        public LineEdit NameField => _nameField;
+        public Button NameDie => _die;
 
         /// <summary>The target's record under its picture (docs/golem-character-design.md §3), as drawn: two lines, "" for none.</summary>
         public string RecordText => _service.Text + "\n" + _work.Text;
@@ -728,10 +765,11 @@ namespace GolemFactory.Nodes
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = Control.MouseFilterEnum.Ignore,
             }, 0.1f, 0.33f, 0.9f, 0.95f);
             pane.AddChild(_portrait);
-            _chassisName = Ugui.Place(Ugui.Text("ChassisName", "No chassis fitted", 15, new Color(0.82f, 0.91f, 0.96f), align: 2), 0.04f, 0.23f, 0.96f, 0.31f);
-            _chassisStats = Ugui.Place(Ugui.Text("ChassisStats", "Pick a chassis from the rack", 11, new Color(0.55f, 0.74f, 0.84f), align: 2), 0.04f, 0.03f, 0.96f, 0.10f);
-            _service = Ugui.Place(Ugui.Text("Service", "", 12, RecordInk, align: 2), 0.02f, 0.17f, 0.98f, 0.23f);
-            _work = Ugui.Place(Ugui.Text("Work", "", 12, RecordInk, align: 2), 0.02f, 0.11f, 0.98f, 0.17f);
+            _chassisName = Ugui.Place(Ugui.Text("ChassisName", "No chassis fitted", 15, new Color(0.82f, 0.91f, 0.96f), align: 2), 0.02f, 0.18f, 0.98f, 0.24f);
+            _chassisStats = Ugui.Place(Ugui.Text("ChassisStats", "Pick a chassis from the rack", 11, new Color(0.55f, 0.74f, 0.84f), align: 2), 0.04f, 0.025f, 0.96f, 0.08f);
+            _service = Ugui.Place(Ugui.Text("Service", "", 12, RecordInk, align: 2), 0.02f, 0.13f, 0.98f, 0.175f);
+            _work = Ugui.Place(Ugui.Text("Work", "", 12, RecordInk, align: 2), 0.02f, 0.085f, 0.98f, 0.13f);
+            BuildNamePlate(pane);
             pane.AddChild(_service);
             pane.AddChild(_work);
             pane.AddChild(_chassisName);
@@ -747,6 +785,90 @@ namespace GolemFactory.Nodes
                 _stepRows.Add(row);
                 stack.AddChild(row);
             }
+        }
+
+        // The plate takes the name as it's typed and keeps it on Enter or a click away; the die picks one.
+        private void BuildNamePlate(Control pane)
+        {
+            _nameField = Ugui.Place(new LineEdit
+            {
+                Name = "NameField",
+                MaxLength = Golems.GolemNaming.Length,
+                PlaceholderText = "Name it",
+                ContextMenuEnabled = false,
+                SelectAllOnFocus = true,
+                Alignment = HorizontalAlignment.Left,
+            }, 0.1f, 0.25f, 0.74f, 0.315f);
+            _nameField.AddThemeFontSizeOverride("font_size", 16);
+            _nameField.AddThemeColorOverride("font_color", new Color(0.95f, 0.93f, 0.86f));
+            _nameField.AddThemeColorOverride("font_placeholder_color", new Color(0.55f, 0.66f, 0.72f));
+            var plate = new StyleBoxFlat { BgColor = new Color(0.06f, 0.13f, 0.20f, 1f), BorderColor = new Color(0.78f, 0.60f, 0.32f, 1f), ContentMarginLeft = 8f, ContentMarginRight = 6f };
+            plate.SetBorderWidthAll(2);
+            _nameField.AddThemeStyleboxOverride("normal", plate);
+            _nameField.AddThemeStyleboxOverride("focus", plate);
+            _nameField.TextSubmitted += _ => _nameField.ReleaseFocus();
+            _nameField.FocusExited += () =>
+            {
+                _session.NameTarget(_nameField.Text);
+                _nameField.Text = _session.TargetName;
+            };
+            pane.AddChild(_nameField);
+
+            _die = Ugui.Place(new DieButton { Name = "NameDie", TooltipText = "Pick a name", FocusMode = Control.FocusModeEnum.None,
+                MouseDefaultCursorShape = Control.CursorShape.PointingHand }, 0.77f, 0.25f, 0.9f, 0.315f);
+            _die.Pressed += () =>
+            {
+                _nameField.ReleaseFocus();
+                _session.RollTargetName(_dice);
+                _die.Face = _dice.Next(1, 7);
+            };
+            pane.AddChild(_die);
+        }
+
+        /// <summary>A die drawn as a brass-edged ivory square and its pips.</summary>
+        public sealed partial class DieButton : Button
+        {
+            private static readonly Color Ivory = new Color(0.93f, 0.89f, 0.80f), Pip = new Color(0.22f, 0.15f, 0.10f), Edge = new Color(0.78f, 0.60f, 0.32f);
+            private int _face = 5;
+
+            public DieButton()
+            {
+                foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled" })
+                {
+                    AddThemeStyleboxOverride(state, new StyleBoxEmpty());
+                }
+            }
+
+            /// <summary>The face that's up, 1 to 6.</summary>
+            public int Face
+            {
+                get => _face;
+                set { _face = Mathf.Clamp(value, 1, 6); QueueRedraw(); }
+            }
+
+            public override void _Draw()
+            {
+                float side = Mathf.Min(Size.X, Size.Y);
+                var box = new Rect2((Size - new Vector2(side, side)) / 2f, new Vector2(side, side));
+                DrawRect(box, IsHovered() ? Ivory.Lightened(0.15f) : Ivory);
+                DrawRect(box, Edge, false, 2f);
+                float r = side * 0.09f, a = side * 0.27f;
+                Vector2 c = box.GetCenter();
+                foreach (Vector2 pip in Pips(_face))
+                {
+                    DrawCircle(c + pip * a, r, Pip);
+                }
+            }
+
+            private static Vector2[] Pips(int face) => face switch
+            {
+                1 => new[] { Vector2.Zero },
+                2 => new[] { new Vector2(-1, -1), new Vector2(1, 1) },
+                3 => new[] { new Vector2(-1, -1), Vector2.Zero, new Vector2(1, 1) },
+                4 => new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) },
+                6 => new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 0), new Vector2(1, 0), new Vector2(-1, 1), new Vector2(1, 1) },
+                _ => new[] { new Vector2(-1, -1), new Vector2(1, -1), Vector2.Zero, new Vector2(-1, 1), new Vector2(1, 1) },
+            };
         }
 
         private WorkbenchDropRow MakeRow(string name, WorkbenchZone zone, string caption, string hint, Color socketTint, float minY, float maxY)

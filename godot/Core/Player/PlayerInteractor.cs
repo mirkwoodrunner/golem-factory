@@ -1363,6 +1363,7 @@ namespace GolemFactory.Player
                 return false;
             }
             string name = UI.GolemNames.Short(golem);
+            bool named = golem.Record.Name != "";
             Contracts.GolemSaleResult sale = _sellGolem(golem);
             if (!sale.Done)
             {
@@ -1372,8 +1373,8 @@ namespace GolemFactory.Player
             }
             CarriedGolem = null;
             LastStatusMessage = sale.CompletedOrder
-                ? Contracts.GolemOrderText.SoldLast(name, sale.Order.Requester) + "."
-                : Contracts.GolemOrderText.Sold(name, sale.Order, sale.Delivered) + ".";
+                ? Contracts.GolemOrderText.SoldLast(name, sale.Order.Requester, named) + "."
+                : Contracts.GolemOrderText.Sold(name, sale.Order, sale.Delivered, named) + ".";
             Popup(at, "Sold " + name, InteractionPopupKind.Gain);
             return true;
         }

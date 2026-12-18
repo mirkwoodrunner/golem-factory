@@ -133,7 +133,8 @@ namespace GolemFactory.Tests.Golems
                 if (famous)
                 {
                     _hauler.Record.Restore(1, new[] { ItemType.Gear }, new[] { 900000L }, 900000);
-                    _maker.Record.Restore(1, new[] { ItemType.Coke }, new[] { 900000L }, 900000);
+                    _maker.Record.Restore(1, new[] { ItemType.Coke }, new[] { 900000L }, 900000, "Cogsworth");
+                    _hauler.Record.Rename("Rusty");
                 }
                 var ticks = new List<string>();
                 for (int frame = 0; frame < 3600; frame++)
@@ -200,6 +201,75 @@ namespace GolemFactory.Tests.Golems
             Assert.AreSame(_hauler, _world.HardestWorker);
         }
 
+        // --- The name (§4) -----------------------------------------------------------------------
+
+        [Test]
+        public void ANamedGolem_IsCalledByItEverywhere_WithItsNumber()
+        {
+            Factory();
+            int number = GolemNames.Number(_hauler.GolemId);
+            _hauler.Record.Rename("  Rusty   the  Second ");
+            Assert.AreEqual("Rusty the Se", _hauler.Record.Name, "12 letters at most, one space at a time");
+            _hauler.Record.Rename("Rusty");
+            Assert.AreEqual($"Rusty #{number}", GolemNames.Short(_hauler));
+            Assert.AreEqual($"Rusty #{number} · Clockwork Scavenger", GolemNames.Full(_hauler));
+            StringAssert.StartsWith($"Rusty #{number} · Clockwork Scavenger\n", _world.HoverCard(_hauler, GolemMood.Working).Text);
+            _hauler.Record.NoteMoved(3);
+            Assert.AreEqual($"Hardest worker: Rusty #{number} · 3 goods", GolemRecordText.HardestLine(_world.HardestWorker));
+            _hauler.Record.Rename("   ");
+            Assert.AreEqual($"Scavenger #{number}", GolemNames.Short(_hauler), "clearing it gives the chassis's name back");
+        }
+
+        [Test]
+        public void TheNames_AreDrawableShortAndEachOnce()
+        {
+            Assert.GreaterOrEqual(GolemNaming.Names.Count, 60);
+            CollectionAssert.AllItemsAreUnique(GolemNaming.Names);
+            foreach (string name in GolemNaming.Names)
+            {
+                Assert.AreEqual(name, GolemNaming.Clean(name), name);
+                Assert.LessOrEqual(name.Length, GolemNaming.Length, name);
+            }
+            Assert.AreEqual("Pip 2", GolemNaming.Clean("Pip #2"), "the number after '#' is the golem's");
+            Assert.AreEqual("Zoë", GolemNaming.Clean("Zoë\t\u0007"));
+            var random = new Random(7);
+            string name2 = "Rusty";
+            for (int i = 0; i < 500; i++)
+            {
+                string next = GolemNaming.Roll(name2, random);
+                Assert.AreNotEqual(name2, next);
+                CollectionAssert.Contains(GolemNaming.Names, next);
+                name2 = next;
+            }
+        }
+
+        [Test]
+        public void TheWorkbench_NamesItsGolemAtOnce_AndTheDieNeverRepeats()
+        {
+            Factory();
+            WorkbenchSession bench = _world.Workbench;
+            bench.RetargetGolem(_hauler);
+            bench.Open();
+            int version = bench.Version;
+            bench.NameTarget("Bramble");
+            Assert.AreEqual("Bramble", _hauler.Record.Name);
+            Assert.Greater(bench.Version, version);
+            StringAssert.EndsWith(" #" + GolemNames.Number(_hauler.GolemId), bench.ChassisNameLine);
+            StringAssert.Contains("Bramble #", bench.TargetHeader);
+            bench.RollTargetName(new Random(1));
+            Assert.AreNotEqual("Bramble", _hauler.Record.Name);
+            CollectionAssert.Contains(GolemNaming.Names, _hauler.Record.Name);
+        }
+
+        [Test]
+        public void ASale_SaysTheName()
+        {
+            var order = new GolemFactory.Contracts.GolemOrder { Requester = "Tramway Company", Count = 3 };
+            Assert.AreEqual("Rusty #4 now works for the Tramway Company · 2 of 3", GolemFactory.Contracts.GolemOrderText.Sold("Rusty #4", order, 2, named: true));
+            Assert.AreEqual("Sold Presser #4 to the Tramway Company · 2 of 3", GolemFactory.Contracts.GolemOrderText.Sold("Presser #4", order, 2));
+            Assert.AreEqual("Rusty #4 now works for the Tramway Company · order done", GolemFactory.Contracts.GolemOrderText.SoldLast("Rusty #4", "Tramway Company", true));
+        }
+
         // --- Whose it is ------------------------------------------------------------------------
 
         [Test]
@@ -217,6 +287,7 @@ namespace GolemFactory.Tests.Golems
             Factory();
             Run(60f);
             _maker.Record.NoteMade(ItemType.Slag, 2);
+            _hauler.Record.Rename("Pip");
             string hauler = GolemRecordText.Line(_hauler.Record, 2);
             string maker = string.Join(",", _maker.Record.Goods) + string.Join(",", _maker.Record.Made);
             _world.SaveTo(_path);
@@ -227,6 +298,8 @@ namespace GolemFactory.Tests.Golems
             foreach (SandboxWorld world in new[] { _world, another })
             {
                 Assert.AreEqual(hauler, GolemRecordText.Line(At(world, HaulerCell).Record, 2));
+                Assert.AreEqual("Pip", At(world, HaulerCell).Record.Name);
+                Assert.AreEqual("", At(world, MakerCell).Record.Name);
                 GolemRecord made = At(world, MakerCell).Record;
                 Assert.AreEqual(maker, string.Join(",", made.Goods) + string.Join(",", made.Made));
                 Assert.AreEqual(_maker.Record.Total, made.Total);
@@ -244,7 +317,7 @@ namespace GolemFactory.Tests.Golems
             JsonNode save = JsonNode.Parse(File.ReadAllText(_path));
             foreach (JsonNode golem in save["golems"].AsArray())
             {
-                foreach (string field in new[] { "serviceSinceDay", "madeTypes", "madeQuantities", "goodsMoved" })
+                foreach (string field in new[] { "serviceSinceDay", "madeTypes", "madeQuantities", "goodsMoved", "name" })
                 {
                     Assert.IsTrue(golem.AsObject().Remove(field), field);
                 }
@@ -253,6 +326,7 @@ namespace GolemFactory.Tests.Golems
             _world.LoadFrom(_path);
             GolemRecord record = At(_world, HaulerCell).Record;
             Assert.AreEqual(7, record.SinceDay);
+            Assert.AreEqual("", record.Name);
             Assert.AreEqual(0, record.Total);
         }
 
@@ -262,6 +336,7 @@ namespace GolemFactory.Tests.Golems
             Factory();
             Run(60f);
             _world.Clock.Pause();
+            _hauler.Record.Rename("Thimble");
             string before = GolemRecordText.Line(_hauler.Record, 2);
             _world.Build.EnterDemolishMode();
             _world.Build.Click(HaulerCell, false);
@@ -272,6 +347,7 @@ namespace GolemFactory.Tests.Golems
             GolemEntity again = At(_world, HaulerCell);
             Assert.AreNotSame(_hauler, again);
             Assert.AreEqual(before, GolemRecordText.Line(again.Record, 2));
+            Assert.AreEqual("Thimble", again.Record.Name);
         }
 
         [Test]
@@ -279,9 +355,11 @@ namespace GolemFactory.Tests.Golems
         {
             Factory();
             Run(60f);
+            _hauler.Record.Rename("Rusty");
             Layouts.GolemCopy copy = Layouts.GolemCopy.Of(_hauler);
             Assert.IsTrue(((IGolemRebuilder)_world.StarterStation).TryStampGolem(copy.At(new Vector2Int(5, 5), Facing.East), out GolemEntity stamped, out string refusal), refusal);
             Assert.AreEqual(0, stamped.Record.Total);
+            Assert.AreEqual("", stamped.Record.Name);
             Assert.AreEqual(_world.Today, stamped.Record.SinceDay);
             Assert.AreEqual(20, _hauler.Record.Moved);
         }
@@ -297,6 +375,11 @@ namespace GolemFactory.Tests.Golems
             Assert.IsTrue(GolemProgramWriter.TryWrite(_hauler.Program, _world.Definitions.Chassis["BrassPresser"], _hauler.Program.logicCore,
                 new[] { _world.Definitions.Appendages["PushOutput"] }, new[] { "" }, new[] { 1 }));
             Assert.AreEqual(20, _hauler.Record.Moved);
+            Assert.AreEqual("", _hauler.Record.Name);
+            _hauler.Record.Rename("Ember");
+            _hauler.SetHeld(true);
+            _hauler.SetHeld(false);
+            Assert.AreEqual("Ember", _hauler.Record.Name);
         }
     }
 }

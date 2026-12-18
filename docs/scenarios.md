@@ -29,7 +29,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   dark don't move a pixel, and one at work has no habit. The player
   walks past with D and A held, and the row blinks, hops and chirps in turn, once each. One given its first program with E and the lever chirps as the
   Workbench closes. A golem's record is on its hover card, at the Workbench (where it counts on) and on the Overview, whose hardest worker is clicked to
-  go to it, and a stuck golem's card leaves it out. After a save and a load the record is the same and they never all blink at once. With Reduced motion nothing sways and eyes still blink.
+  go to it, and a stuck golem's card leaves it out. The golem is named at the Workbench by a click on the plate and typed keys (E and S type
+  and do nothing else), Enter keeps it, Escape takes back a second try and leaves the bench open, the die rolls a list name, and a click away
+  keeps what's typed. The name is then in the header, the hover card's title and the hardest worker. After a save and a load the record and the name are the same and they never all blink at once. With Reduced motion nothing sways and eyes still blink.
 - `golem-motion` (Sandbox): every chassis at its signature verb on steam, side by side on the
   street and zoomed in, with stocks fed and drained so none stops. Each body must make its
   work motion (`Core/Golems/GolemWorkMotion`): the Presser stamps, the Overclocker stamps and
@@ -396,7 +398,7 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   to STEP 1; RT and LT step its dial (reading `LT`/`RT`); X takes it out and A sends it back. With
   every step full, A moves nothing and says why. A Haul in STEP 2: RB and LB step its good
   (reading `LB`/`RB`; Coke deposited and the ledger polled so there is a second good). A on the
-  lever engages, B closes. X carries the golem off the station (where A builds) and A at it
+  lever engages, B closes. Before the lever, the d-pad walks the ring to the name's die: A rolls a name, and again another, the ring staying on the die. X carries the golem off the station (where A builds) and A at it
   reopens the Workbench; with every card offered, the d-pad walks the vault to its last card,
   scrolled into view. Y at a depot opens its Crate: A takes one, R1 ten, X what fits, A on the pack's row
   puts one back; A on the label button opens the picker on the first option ticked, A ticks two

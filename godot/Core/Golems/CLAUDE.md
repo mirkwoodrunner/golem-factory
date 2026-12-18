@@ -85,7 +85,8 @@ Paths here are relative to `godot/` unless they say otherwise.
 - **A greeting is looks and sound** (`World/GolemGreetings`): it reads the factory and writes nothing to it, waits for a gap between
   strokes, and never comes from a red or blue golem.
 - **A golem's record** (`GolemRecord`) is for the player to read: no rule, cost or order may ask it. `GolemRecordText` has its words. It
-  belongs to the golem: a save and the wrecking bar's undo keep it, and a stamped copy starts fresh.
+  belongs to the golem: a save and the wrecking bar's undo keep it, and a stamped copy starts fresh. **The player's name for it is on
+  the record too** (`GolemRecord.Name`, cleaned by `GolemNaming.Clean`), and `GolemNames` is still the only place that prints it: "Rusty #4".
 - A frame swap is a texture change on the one body sprite, never a node (invariant 14).
 
 # The golem object

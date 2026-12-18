@@ -52,12 +52,15 @@ namespace GolemFactory.Contracts
         public static string SellPrompt(string golemName, GolemOrder order) =>
             "[" + Settings.KeyNames.Interact + "] sell " + golemName + " to the " + order.Requester;
 
-        /// <summary>"Sold Presser #4 to the Tramway Company · 2 of 3".</summary>
-        public static string Sold(string golemName, GolemOrder order, int delivered) =>
-            "Sold " + golemName + " to the " + order.Requester + " · " + delivered + " of " + order.Count;
+        /// <summary>
+        /// "Sold Presser #4 to the Tramway Company · 2 of 3", or for a golem the player named, "Rusty #4 now works for the
+        /// Tramway Company · 2 of 3" (docs/golem-character-design.md §4).
+        /// </summary>
+        public static string Sold(string golemName, GolemOrder order, int delivered, bool named = false) =>
+            (named ? golemName + " now works for the " : "Sold " + golemName + " to the ") + order.Requester + " · " + delivered + " of " + order.Count;
 
-        /// <summary>"Order done for the Tramway Company".</summary>
-        public static string SoldLast(string golemName, string requester) =>
-            "Sold " + golemName + " · order done for the " + requester;
+        /// <summary>"Sold Presser #4 · order done for the Tramway Company", or "Rusty #4 now works for the Tramway Company · order done".</summary>
+        public static string SoldLast(string golemName, string requester, bool named = false) =>
+            named ? golemName + " now works for the " + requester + " · order done" : "Sold " + golemName + " · order done for the " + requester;
     }
 }

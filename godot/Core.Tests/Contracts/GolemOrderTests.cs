@@ -212,6 +212,20 @@ namespace GolemFactory.Tests.Contracts
             Assert.AreEqual(0, Orders.Delivered);
         }
 
+        [Test]
+        public void ANamedGolemSold_IsSaidToWorkForTheCity()
+        {
+            GolemEntity golem = Build(Scavenger);
+            OpenOffice();
+            golem.Record.Rename("Rusty");
+            string name = GolemFactory.UI.GolemNames.Short(golem), requester = Orders.Current.Requester;
+            StringAssert.StartsWith("Rusty #", name);
+            CarryToOffice(golem);
+            StringAssert.StartsWith("[E]  Sell " + name, _world.Interactor.CurrentPrompt);
+            Assert.IsTrue(_world.Interactor.Interact());
+            StringAssert.StartsWith($"{name} now works for the {requester} · ", _world.Interactor.LastStatusMessage);
+        }
+
         // --- The reward (§3) ---------------------------------------------------------------------
 
         [Test]
