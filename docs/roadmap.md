@@ -31,7 +31,8 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
   grey past the walls, whose windows light up as the player fills contracts and builds the tower. Steps 1 to 3 of its §7
   are built: the city stands, its windows light up, and its chimneys smoke. The houses are the player's size, and from the street the
   workshop has its roof on (§2a). The City Office and the barges are at the same scale. The shops
-  and the four landmarks of step 4 stand. Next, ask about its tram, dome, belfry and barge (§4). Not yet played by hand.
+  and the four landmarks of step 4 stand, and so do the tram, the Observatory's dome, the Great Bell's belfry and a
+  barge that crosses the harbour (§4), each following the civic stage of its name. Not yet played by hand.
 - **Layouts** (`layouts-design.md`, approved 2026-12-16): copy a line that works and stamp it down
   again, with outlines for what the pack can't pay for yet, a pick key and undo. The user took every
   recommendation (its §8). All four steps of its §7 are built: pick (Q), undo (Z), copying a line with its golems and stamping it (C), outlines, and layouts kept on the Patents tab. A steam pipe can pass under a belt
@@ -54,6 +55,8 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
   (`city-dressing-design.md`, built 2026-12-15) are worth a voucher beside a cart's rungs, and which
   of their placeholder pieces to redraw. Whether chapters 1 and 3 still crank too long (the boiler's 10 Plate
   and the Coal cart's first rung are the next levers).
+- **The polish features, played by hand:** `testscript/polish-playtest.md` plays the HUD, the city, layouts, day and
+  night, the finale, the golems' character, photo mode and updates on purpose, in three starts.
 - **The human playtests, still to run.** `testscript/phase-2-playtest.md`, then
   `testscript/phase-1-playtest.md`, then `testscript/full-playthrough.md`, then
   `testscript/endless-soak.md`. Run the game with the **mono** Godot build (a grey screen and "No

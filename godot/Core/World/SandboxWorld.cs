@@ -98,6 +98,9 @@ namespace GolemFactory.World
         /// <summary>The city's lit windows (docs/city-backdrop-design.md §3). Looks only. Null on the bare (slice) world.</summary>
         public CityLights CityLights { get; private set; }
 
+        /// <summary>What the civic works have put in the city: rails and trams, the dome, the belfry (looks only).</summary>
+        public CityExtras CityExtras { get; private set; }
+
         /// <summary>Whether the workshop has its roof on and the city is dimmed (docs/city-backdrop-design.md §2a).</summary>
         public WorkshopView WorkshopView { get; private set; }
 
@@ -421,6 +424,7 @@ namespace GolemFactory.World
                 Definitions?.Dressing.Values, Vouchers, () => EndlessOpen,
                 cell => Grid.IsOccupied(cell) || GolemOn(cell), free: Creative);
             CityLights = new CityLights(Contracts, StagesBuilt, Creative);
+            CityExtras = new CityExtras(Civic, Creative);
             WorkshopView = new WorkshopView(Bounds);
             _underTheRoof = WorkshopView.Hides;
             Finale = new Finale(ClockTower?.Site?.LastStage, Camera, Sky, CityLights, Motion,

@@ -15,6 +15,7 @@ namespace GolemFactory.Nodes
         public const string YardPath = "res://art/city_yard.png";
         public const string CobblePath = "res://art/street_cobble.png";
         public const string WaterPath = "res://art/docks_water.png";
+        public const string CivicPath = "res://art/city_civic.png";
 
         private const int Cell = GridConversions.CellPixels;
 
@@ -81,6 +82,51 @@ namespace GolemFactory.Nodes
             Places.TryGetValue(landmark.Name, out Rect2 at) && at.Size == new Vector2(landmark.Width, landmark.Depth) * Cell;
 
         public static Rect2 Place(CityLandmark landmark) => Places[landmark.Name];
+
+        /// <summary>
+        /// Where each of the civic works' pictures sits on <c>city_civic.png</c>, as in
+        /// <c>Tools/Art/generate_city_places.py</c>'s CIVIC: each lot in three looks (<see cref="CityExtras"/>), the
+        /// tram, its rails, the spur from the shed, the buffer and the stop. Their lit windows are <see cref="CivicGlow"/> further down.
+        /// </summary>
+        private static readonly Dictionary<string, Rect2> Civic = new Dictionary<string, Rect2>
+        {
+            { "observatory_0", new Rect2(0, 0, 6 * Cell, 6 * Cell) },
+            { "observatory_1", new Rect2(6 * Cell, 0, 6 * Cell, 6 * Cell) },
+            { "observatory_2", new Rect2(12 * Cell, 0, 6 * Cell, 6 * Cell) },
+            { "belfry_0", new Rect2(0, 6 * Cell, 4 * Cell, 6 * Cell) },
+            { "belfry_1", new Rect2(4 * Cell, 6 * Cell, 4 * Cell, 6 * Cell) },
+            { "belfry_2", new Rect2(8 * Cell, 6 * Cell, 4 * Cell, 6 * Cell) },
+            { "tram", new Rect2(12 * Cell, 6 * Cell, 208, 2 * Cell) },
+            { "rail", new Rect2(976, 6 * Cell, Cell, Cell) },
+            { "spur", new Rect2(1040, 6 * Cell, Cell, Cell) },
+            { "buffer", new Rect2(976, 7 * Cell, Cell, Cell) },
+            { "stop", new Rect2(1040, 7 * Cell, 32, 2 * Cell) },
+        };
+
+        public const int CivicGlow = 12 * Cell;
+
+        public static readonly Vector2I CivicSize = new Vector2I(18 * Cell, 2 * CivicGlow);
+
+        /// <summary>The spur's two rails on its picture, 58 px apart: the tram shed's middle door has them at 289 and 347.</summary>
+        public const int SpurRail = 2;
+        public const int ShedRail = 289;
+
+        public static Rect2 CivicPiece(string name) => Civic[name];
+
+        public static Rect2 CivicLot(CityLandmark lot, int look) => Civic[lot.Name + "_" + look];
+
+        /// <summary>Whether all three of a lot's looks are on the sheet, each the lot's size.</summary>
+        public static bool HasCivicLot(CityLandmark lot)
+        {
+            for (int look = CityExtras.Site; look <= CityExtras.Fitted; look++)
+            {
+                if (!Civic.TryGetValue(lot.Name + "_" + look, out Rect2 at) || at.Size != new Vector2(lot.Width, lot.Depth) * Cell)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
 
         public static Rect2 ShopFront(int shop) =>
             new Rect2(shop * CityBackdrop.ShopWidth * Cell, 0, CityBackdrop.ShopWidth * Cell, ShopHeight);

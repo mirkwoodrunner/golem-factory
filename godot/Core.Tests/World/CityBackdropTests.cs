@@ -139,7 +139,8 @@ namespace GolemFactory.Tests.World
         [Test]
         public void TheCity_LeavesNoWasteGround()
         {
-            var built = new HashSet<Vector2Int>(CityBackdrop.Houses.SelectMany(CellsOf).Concat(CityBackdrop.Landmarks.SelectMany(CellsOf)));
+            var built = new HashSet<Vector2Int>(CityBackdrop.Houses.SelectMany(CellsOf)
+                .Concat(CityBackdrop.Landmarks.SelectMany(CellsOf)).Concat(CityBackdrop.CivicLots.SelectMany(CellsOf)));
             const int wide = 2, deep = 4; // a lane and room for the smallest house, door and all
             for (int x = CityBackdrop.West; x <= CityBackdrop.East - wide; x++)
             {
@@ -236,7 +237,7 @@ namespace GolemFactory.Tests.World
             {
                 sum = unchecked(sum * 31 + CityBackdrop.Hash(h.X * 1000 + h.Width, h.Y * 1000 + h.Depth, h.Roof * 10 + h.Wall));
             }
-            Assert.That((CityBackdrop.Houses.Count, sum), Is.EqualTo((246, 304101185)));
+            Assert.That((CityBackdrop.Houses.Count, sum), Is.EqualTo((246, 2121832313)));
         }
     }
 }

@@ -42,12 +42,17 @@ namespace GolemFactory.Nodes
         }
 
         private readonly Dictionary<Vector2I, Chunk> _chunks = new Dictionary<Vector2I, Chunk>();
-        private Texture2D _sheet, _places, _cobble, _yard, _water;
+        private Texture2D _sheet, _places, _cobble, _yard, _water, _civicSheet;
         private Node2D _ground, _harbour, _spill;
         private List<(int From, int To)>[] _litRuns;
 
         /// <summary>The chimneys' smoke, over the houses and under the floor: filled once.</summary>
         public TileBatch Smoke { get; private set; }
+
+        // The civic works' lots and the tram's line, redrawn only when what the works have built changes; the
+        // tram and the barge, moved each frame on the factory's clock (docs/city-backdrop-design.md §4).
+        private Node2D _civic, _civicLit, _tram, _tramLit, _barge;
+        private int _extrasShown = -1;
 
         private WorldNode _world;
         private int _drawnVersion = -1;
@@ -64,6 +69,17 @@ namespace GolemFactory.Nodes
         public IEnumerable<int> SpillPatches => _litRuns.Select(r => r.Count);
 
         public int ChunkCount => _chunks.Count;
+
+        /// <summary>What the civic works' canvases were last drawn for (<see cref="CityExtras.Shown"/>), for a scenario.</summary>
+        public int ExtrasDrawn => _extrasShown;
+
+        /// <summary>The tram and the barge as drawn, for a scenario: their feet in world pixels, and which way the barge faces.</summary>
+        public bool TramShown => _tram.Visible;
+        public Vector2 TramFoot => _tram.Position;
+        public Vector2 BargeFoot => _barge.Position;
+        public bool BargeFacesEast => _barge.Scale.X < 0f;
+
+        public Vector2 CivicSize => _civicSheet.GetSize();
 
         /// <summary>The windows drawn lit, for a scenario.</summary>
         public int LitWindows { get; private set; }
@@ -120,6 +136,20 @@ namespace GolemFactory.Nodes
                 ChunkAt(landmark.X, landmark.Y).Landmarks.Add(landmark);
             }
 
+            // After every chunk, so over the houses; nothing south of a lot reaches into it (CityExtrasTests).
+            _civicSheet = GD.Load<Texture2D>(CityArt.CivicPath);
+            _civic = Canvas("Civic");
+            _civic.Draw += DrawCivic;
+            _civicLit = Canvas("Lit", _civic);
+            _civicLit.Draw += DrawCivicLit;
+            _tram = Canvas("Tram");
+            _tram.Draw += () => DrawMover(_tram, _civicSheet, CityArt.CivicPiece("tram"));
+            _tramLit = Canvas("Lit", _tram);
+            _tramLit.Draw += () => DrawMover(_tramLit, _civicSheet, Glow(CityArt.CivicPiece("tram")));
+            _tram.Visible = false;
+            _barge = Canvas("Barge");
+            _barge.Draw += () => DrawMover(_barge, _sheet, CityArt.Piece("barge"));
+
             // At load, not at the first dusk: it reads a picture's pixels.
             Image places = _places.GetImage();
             _litRuns = Enumerable.Range(0, CityBackdrop.ShopFronts).Select(shop => LitRuns(places, CityArt.ShopFront(shop))).ToArray();
@@ -142,6 +172,7 @@ namespace GolemFactory.Nodes
         public override void _Process(double delta)
         {
             Light(_world.Sandbox.Sky);
+            Move();
             CityLights lights = _world.Sandbox.CityLights;
             if (lights == null || lights.Version == _drawnVersion)
             {
@@ -187,8 +218,114 @@ namespace GolemFactory.Nodes
                 chunk.Lit.SelfModulate = windows;
             }
             Smoke.Node.SelfModulate = Ugui.ToGodot(sky.Open);
+            _civic.SelfModulate = _tram.SelfModulate = _barge.SelfModulate = houses;
+            _civicLit.SelfModulate = _tramLit.SelfModulate = windows;
             _spill.SelfModulate = Ugui.ToGodot(sky.ShopSpill);
             _spill.Visible = sky.ShopSpill.a > 0f;
+        }
+
+        // --- The civic works, the tram and the barge (§4) ------------------------------------------
+
+        private void Move()
+        {
+            SandboxWorld sandbox = _world.Sandbox;
+            CityExtras extras = sandbox.CityExtras;
+            if (extras != null && extras.Shown != _extrasShown)
+            {
+                _extrasShown = extras.Shown;
+                _civic.QueueRedraw();
+                _civicLit.QueueRedraw();
+                _tram.Visible = extras.Trams;
+            }
+            long tick = sandbox.Clock.CurrentTick;
+            float fraction = sandbox.Clock.TickFraction;
+            bool reduced = sandbox.Motion.Reduced;
+            if (_tram.Visible)
+            {
+                _tram.Position = Snapped(CityTraffic.Tram(tick, fraction, reduced).Foot);
+            }
+            CityMover barge = CityTraffic.Barge(tick, fraction, reduced);
+            _barge.Position = Snapped(barge.Foot);
+            _barge.Scale = new Vector2(barge.FacesEast ? -1f : 1f, 1f); // the picture's bow is to the west
+        }
+
+        private static Vector2 Snapped(Compat.Vector2 foot) => GridConversions.PointToWorld(foot).Round();
+
+        private static Rect2 Glow(Rect2 picture) => new Rect2(picture.Position + new Vector2(0f, CityArt.CivicGlow), picture.Size);
+
+        /// <summary>A picture whose foot's middle is its canvas's origin.</summary>
+        private static void DrawMover(Node2D on, Texture2D sheet, Rect2 picture) =>
+            on.DrawTextureRectRegion(sheet, new Rect2(new Vector2(-Mathf.Floor(picture.Size.X / 2f), -picture.Size.Y), picture.Size), picture, Colors.White);
+
+        private static Rect2 LotRect(CityLandmark lot) =>
+            new Rect2(CellCorner(lot.X, lot.Y + lot.Depth - 1), new Vector2(lot.Width, lot.Depth) * Cell);
+
+        private int LookOf(CityLandmark lot)
+        {
+            CityExtras extras = _world.Sandbox.CityExtras;
+            return extras == null ? CityExtras.Site : lot.Name == "observatory" ? extras.ObservatoryLook : extras.BelfryLook;
+        }
+
+        // The rails' pictures, and where each goes: along the lane to the buffer, and from the shed's middle door
+        // down to the lane's far rail.
+        private IEnumerable<(Rect2 At, Rect2 Picture)> Line()
+        {
+            Rect2 rail = CityArt.CivicPiece("rail");
+            for (int x = CityBackdrop.West; x <= CityTraffic.BufferCell; x++)
+            {
+                yield return (new Rect2(CellCorner(x, CityTraffic.TramLane), rail.Size), rail);
+            }
+            CityLandmark shed = CityBackdrop.Landmarks.First(l => l.Name == "tram_shed");
+            Rect2 spur = CityArt.CivicPiece("spur");
+            float left = CellCorner(shed.X, shed.Y).X + CityArt.ShedRail - CityArt.SpurRail;
+            for (int y = shed.Y - 1; y > CityTraffic.TramLane; y--)
+            {
+                yield return (new Rect2(new Vector2(left, CellCorner(shed.X, y).Y), spur.Size), spur);
+            }
+            var into = new Rect2(spur.Position, new Vector2(spur.Size.X, 36f)); // down to the far rail
+            yield return (new Rect2(new Vector2(left, CellCorner(shed.X, CityTraffic.TramLane).Y), into.Size), into);
+            float foot = GridConversions.PointToWorld(new Compat.Vector2(0f, CityTraffic.TramFoot)).Y;
+            Rect2 buffer = CityArt.CivicPiece("buffer");
+            yield return (new Rect2(new Vector2(CellCorner(CityTraffic.BufferCell, 0).X, foot - buffer.Size.Y), buffer.Size), buffer);
+        }
+
+        private Rect2 StopRect()
+        {
+            Rect2 stop = CityArt.CivicPiece("stop");
+            Vector2 foot = GridConversions.PointToWorld(new Compat.Vector2(CityTraffic.BufferCell - 0.2f, CityTraffic.TramLane + 0.3f)).Round();
+            return new Rect2(foot - new Vector2(stop.Size.X / 2f, stop.Size.Y), stop.Size);
+        }
+
+        private void DrawCivic()
+        {
+            var shadow = new Color(1f, 1f, 1f, 0.45f);
+            foreach (CityLandmark lot in CityBackdrop.CivicLots)
+            {
+                Rect2 at = LotRect(lot);
+                _civic.DrawTextureRectRegion(_civicSheet, at, CityArt.CivicLot(lot, LookOf(lot)), Colors.White);
+                Piece(_civic, "ink", new Rect2(at.Position.X + 6, at.End.Y, at.Size.X, 8), shadow);
+            }
+            if (_world.Sandbox.CityExtras?.Rails != true)
+            {
+                return;
+            }
+            foreach ((Rect2 at, Rect2 picture) in Line())
+            {
+                _civic.DrawTextureRectRegion(_civicSheet, at, picture, Colors.White);
+            }
+            _civic.DrawTextureRectRegion(_civicSheet, StopRect(), CityArt.CivicPiece("stop"), Colors.White);
+        }
+
+        private void DrawCivicLit()
+        {
+            foreach (CityLandmark lot in CityBackdrop.CivicLots)
+            {
+                _civicLit.DrawTextureRectRegion(_civicSheet, LotRect(lot), Glow(CityArt.CivicLot(lot, LookOf(lot))), Colors.White);
+            }
+            if (_world.Sandbox.CityExtras?.Rails == true)
+            {
+                _civicLit.DrawTextureRectRegion(_civicSheet, StopRect(), Glow(CityArt.CivicPiece("stop")), Colors.White);
+            }
         }
 
         private Node2D Canvas(string name, Node2D over = null)

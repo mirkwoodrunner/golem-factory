@@ -7568,6 +7568,19 @@
       "CityLayer"
     ]
   },
+  "city_civic.png": {
+    "set": "city",
+    "kind": "tile",
+    "size": [
+      1152,
+      1536
+    ],
+    "owner": "generated:generate_city_places.py",
+    "palette": "bible",
+    "readers": [
+      "CityLayer"
+    ]
+  },
   "city_yard.png": {
     "set": "city",
     "kind": "tile",

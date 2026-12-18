@@ -234,6 +234,18 @@ namespace GolemFactory.World
             new CityLandmark("gasworks", Docks.West - 11, FloorLayout.WorldMinY - 8, 10, 7),
         };
 
+        /// <summary>
+        /// The lots of the civic works seen from the street (§4, <see cref="CityExtras"/>): the Observatory's south of the
+        /// street's west half, the Great Bell's between the church and the gasworks, each far enough from the square to leave the City Watch's
+        /// windows in view. Fenced sites from the start, so no
+        /// house is knocked down for them (invariant 5); each picture rises to the street's pavement, in view from it.
+        /// </summary>
+        public static readonly IReadOnlyList<CityLandmark> CivicLots = new[]
+        {
+            new CityLandmark("observatory", -TownSquare.HalfExtent - 16, FloorLayout.WorldMinY - 7, 6, 6),
+            new CityLandmark("belfry", TownSquare.HalfExtent + 15, FloorLayout.WorldMinY - 7, 4, 6),
+        };
+
         /// <summary>Ranks run 0 to this, so a lit share is in thousandths.</summary>
         public const int WindowRanks = 1000;
 
@@ -395,6 +407,10 @@ namespace GolemFactory.World
             {
                 Take(landmark.X, landmark.Y, landmark.Width, landmark.Depth);
             }
+            foreach (CityLandmark lot in CivicLots)
+            {
+                Take(lot.X, lot.Y, lot.Width, lot.Depth);
+            }
 
             // The market street's north side, on either side of the workshop: shops, each front unlike its neighbours'.
             int fronts = 0;
@@ -475,7 +491,7 @@ namespace GolemFactory.World
                          ("timber", 59f, -1f), ("timber", 52f, 1.5f), ("heap", 62.5f, 2f), ("timber", 42f, -6f),
                          ("timber", 49f, -8f), ("heap", 60f, -11f), ("heap", 44f, -14f), ("timber", 55f, -16f),
                          // Moored in the harbour, well off the quay.
-                         ("barge", 48f, -27f), ("barge", 66f, -25f), ("barge", 59f, -32f), ("barge", 85f, -29f), ("barge", 74f, -37f),
+                         ("barge", 49f, -31f), ("barge", 66f, -25f), ("barge", 59f, -32f), ("barge", 85f, -29f), ("barge", 74f, -37f),
                      })
             {
                 yield return new CityPiece(name, x, y);

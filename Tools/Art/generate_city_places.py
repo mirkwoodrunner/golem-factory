@@ -1,6 +1,7 @@
 """The city's shop fronts and landmarks (docs/city-backdrop-design.md §1): placeholders.
 
     city_places.png   three shop fronts, a gasworks, a church, a water tower and a tram shed
+    city_civic.png    the civic works' two lots in three looks each, the tram, its rails, buffer and stop
 
 The sheet is drawn twice, one copy over the other: the pictures, and below them only their lit
 windows. CityLayer darkens the first as it does every house (LightingRules.City) and lays the second
@@ -597,7 +598,253 @@ def make_places():
     return sheet
 
 
-PICTURES = {"city_places.png": make_places}
+# --- The civic works' lots, the tram and its line (docs/city-backdrop-design.md §4) ---------------------
+#
+# city_civic.png, drawn twice as city_places.png is: the pictures, and below them their lit windows alone.
+# Their stone is the houses', not the church's lighter ashlar, so the city stays darker than the street (invariant 3).
+# Each lot has three looks (CityExtras): a fenced site, the building after its first stage, and the building
+# with what its second stage adds. The barge that crosses the harbour is city_pieces.png's moored one.
+
+CIVIC = {  # x, y, width, height
+    "observatory_0": (0, 0, 6 * CELL, 6 * CELL),
+    "observatory_1": (6 * CELL, 0, 6 * CELL, 6 * CELL),
+    "observatory_2": (12 * CELL, 0, 6 * CELL, 6 * CELL),
+    "belfry_0": (0, 6 * CELL, 4 * CELL, 6 * CELL),
+    "belfry_1": (4 * CELL, 6 * CELL, 4 * CELL, 6 * CELL),
+    "belfry_2": (8 * CELL, 6 * CELL, 4 * CELL, 6 * CELL),
+    "tram": (12 * CELL, 6 * CELL, 208, 2 * CELL),
+    "rail": (976, 6 * CELL, CELL, CELL),
+    "spur": (1040, 6 * CELL, CELL, CELL),
+    "buffer": (976, 7 * CELL, CELL, CELL),
+    "stop": (1040, 7 * CELL, 32, 2 * CELL),
+}
+CIVIC_COPY = 12 * CELL
+CIVIC_SHEET = (18 * CELL, 2 * CIVIC_COPY)
+
+
+def _hoarding(p, seed):
+    """A builder's fence along the lot's front, plank by plank, with a gate left open."""
+    foot = p.h - 1
+    p.box(4, foot - 46, p.w - 5, foot - 2, WOOD[1], INK)
+    for x in range(8, p.w - 8, 12):
+        p.line([(x, foot - 45), (x, foot - 3)], WOOD[0] if _hash(seed, x) % 3 else WOOD[2])
+    for y in (foot - 38, foot - 14):
+        p.box(4, y, p.w - 5, y + 3, WOOD[2], INK_SOFT)
+    gate = p.w // 2 - 24
+    p.box(gate, foot - 46, gate + 48, foot - 2, EARTH[1], INK)
+
+
+def _blocks(p, x, foot, rows, seed):
+    """Dressed stone, stacked to be laid."""
+    for row in range(rows):
+        for k in range(rows - row):
+            x0 = x + k * 30 + row * 15
+            y1 = foot - row * 18
+            p.box(x0, y1 - 18, x0 + 28, y1, ASHLAR[2] if _hash(seed, row, k) % 3 else ASHLAR[1], INK)
+            p.line([(x0 + 1, y1 - 17), (x0 + 27, y1 - 17)], ASHLAR[3])
+
+
+def _timber(p, x, foot, length, seed):
+    for k in range(3):
+        y = foot - k * 9
+        p.box(x + k * 6, y - 8, x + k * 6 + length, y, WOOD[2] if k % 2 else WOOD[1], INK)
+        p.oval(x + k * 6 + length - 8, y - 8, x + k * 6 + length, y, WOOD[3], INK)
+
+
+def _observatory_site(p):
+    _lot(p, 70, grass=False)
+    cx, foot = p.w // 2, p.h - 1
+    # The drum's footings, laid out in a ring, and the first course on its far side.
+    p.oval(cx - 122, foot - 190, cx + 122, foot - 92, None, INK)
+    p.oval(cx - 118, foot - 186, cx + 118, foot - 96, None, ASHLAR[2])
+    p.arc(cx - 120, foot - 188, cx + 120, foot - 94, 190, 350, ASHLAR[3], 8)
+    _blocks(p, 34, foot - 60, 3, 71)
+    _timber(p, 250, foot - 66, 96, 72)
+    p.box(cx - 3, foot - 262, cx + 3, foot - 140, WOOD[1], INK)  # a pole with the plan's string
+    p.line([(cx, foot - 258), (cx - 110, foot - 140)], CLOTH[2])
+    p.line([(cx, foot - 258), (cx + 110, foot - 140)], CLOTH[2])
+    _hoarding(p, 73)
+
+
+def _observatory(p, fitted):
+    _lot(p, 74, grass=True)
+    cx, foot = p.w // 2, p.h - 1
+    for x, low, size, seed in ((44, foot - 120, 46, 75), (340, foot - 140, 50, 76)):
+        _tree(p, x, low, size, seed)
+    base = foot - 14
+    top = base - 150
+    p.wall(cx - 120, top, cx + 120, base, STONE, 10)
+    p.box(cx - 126, top - 8, cx + 126, top, IRON[3], INK)  # the cornice
+    p.box(cx - 126, base - 6, cx + 126, base, IRON[2], INK)
+    p.door(cx - 22, base - 2, 44, 92, WOOD)
+    for x in (cx - 96, cx + 58):
+        p.glass(x, top + 36, x + 38, top + 86, bars=(x + 19,), arched=True)
+    # The dome: lead, lit from the upper left, with brass ribs.
+    rise = 118
+    p.dome(cx - 122, top - rise, cx + 122, top + rise, INK)
+    p.dome(cx - 118, top - rise + 4, cx + 118, top + rise - 4, LEAD[2])
+    p.dome(cx - 118, top - rise + 4, cx + 30, top + rise - 4, LEAD[3])
+    p.dome(cx - 104, top - rise + 18, cx + 18, top + rise - 18, LEAD[2])
+    for reach in (56, 96):
+        p.arc(cx - reach, top - rise + 4, cx + reach, top + rise - 4, 180, 360, BRASS[1], 3)
+    p.box(cx - 120, top - 4, cx + 120, top, INK)
+    # The shutter's slit, from the crown to the drum.
+    slit = 16
+    if fitted:
+        p.box(cx - slit, top - rise + 6, cx + slit, top - 1, INK)
+        p.glass(cx - slit + 4, top - rise + 40, cx + slit - 4, top - 6)
+        # The great lens' tube, out through the slit at the sky.
+        for colour, width in ((INK, 16), (BRASS[2], 10)):
+            p.line([(cx - 4, top - 30), (cx + 46, top - rise - 22)], colour, width)
+        p.oval(cx + 36, top - rise - 34, cx + 58, top - rise - 10, BRASS[3], INK)
+        p.line([(cx - 2, top - 36), (cx + 38, top - rise - 16)], BRASS[3], 2)
+    else:
+        p.box(cx - slit, top - rise + 6, cx + slit, top - 1, LEAD[0], INK)
+        for y in range(top - rise + 24, top - 4, 20):
+            p.line([(cx - slit + 1, y), (cx + slit - 1, y)], LEAD[1])
+    p.box(cx - 4, top - rise - 10, cx + 4, top - rise + 6, BRASS[2], INK)  # the finial
+
+
+def _belfry_site(p):
+    _lot(p, 80, grass=False)
+    cx, foot = p.w // 2, p.h - 1
+    _blocks(p, 18, foot - 60, 2, 81)
+    _timber(p, 150, foot - 62, 70, 82)
+    # Sheerlegs over the footings, a block and its rope hanging.
+    p.box(cx - 64, foot - 120, cx + 64, foot - 96, ASHLAR[1], INK)
+    for x0, x1 in ((cx - 70, cx - 4), (cx + 70, cx + 4)):
+        for colour, width in ((INK, 9), (WOOD[2], 5)):
+            p.line([(x0, foot - 98), (x1, foot - 300)], colour, width)
+    p.box(cx - 9, foot - 306, cx + 9, foot - 292, IRON[3], INK)
+    p.line([(cx, foot - 292), (cx, foot - 150)], CLOTH[2], 2)
+    p.box(cx - 7, foot - 152, cx + 7, foot - 140, IRON[2], INK)
+    _hoarding(p, 83)
+
+
+def _belfry(p, fitted):
+    _lot(p, 84, grass=True)
+    cx, foot = p.w // 2, p.h - 1
+    base = foot - 14
+    left, right = cx - 62, cx + 62
+    stage = 160  # the belfry's floor, over the shaft
+    p.wall(left, stage, right, base, STONE, 10)
+    for x in (left, right - 12):
+        p.box(x, stage, x + 12, base, STONE[3], INK)
+    for y in (stage + 34, base - 100):
+        p.box(left - 4, y, right + 4, y + 7, IRON[3], INK)
+    p.door(cx - 20, base - 2, 40, 86, WOOD)
+    p.glass(cx - 12, stage + 50, cx + 12, stage + 100, arched=True)
+    # The open belfry, one wide arch on its south face.
+    p.box(left - 6, stage - 4, right + 6, stage + 4, IRON[3], INK)
+    arch0, arch1, sill = cx - 40, cx + 40, stage - 8
+    head = sill - 100
+    eave = head - 4
+    p.box(left, eave, right, stage, STONE[2], INK)
+    p.dome(arch0 - 4, head, arch1 + 4, head + 88, INK)
+    p.box(arch0 - 4, head + 44, arch1 + 4, sill, INK)
+    p.dome(arch0, head + 4, arch1, head + 84, DARK_PANE)
+    p.box(arch0, head + 44, arch1, sill - 4, DARK_PANE)
+    p.box(arch0 - 8, sill - 4, arch1 + 8, sill + 2, IRON[3], INK)
+    if fitted:  # the Great Bell, hung on its beam
+        p.box(arch0, head + 40, arch1, head + 46, WOOD[1], INK)
+        p.box(cx - 4, head + 46, cx + 3, head + 54, IRON[2], INK)
+        p.poly([(cx - 14, head + 54), (cx + 14, head + 54), (cx + 30, sill - 12), (cx - 30, sill - 12)], BRASS[2], INK)
+        p.poly([(cx - 12, head + 57), (cx - 4, head + 57), (cx - 14, sill - 14), (cx - 26, sill - 14)], BRASS[3])
+        p.box(cx - 32, sill - 14, cx + 32, sill - 8, BRASS[1], INK)
+        p.box(cx - 3, sill - 10, cx + 3, sill - 5, IRON[1], INK)
+    else:
+        p.box(arch0, head + 40, arch1, head + 46, WOOD[1], INK)  # the beam, waiting
+    # A pyramid roof on the belfry's cornice, lit on its west face, and a brass finial: the lot's top.
+    p.box(left - 8, eave - 6, right + 8, eave, IRON[3], INK)
+    p.poly([(left - 8, eave - 6), (cx, 14), (right + 8, eave - 6)], LEAD[2], INK)
+    p.poly([(left - 6, eave - 7), (cx, 16), (cx - 10, eave - 7)], LEAD[3])
+    p.box(cx - 3, 0, cx + 3, 18, BRASS[2], INK)
+
+
+def _tram_side(p):
+    """A steam tram seen from the side, either end alike: lit saloon, brass band, iron truck."""
+    foot = p.h - 1
+    p.box(10, foot - 108, p.w - 11, foot - 22, OXBLOOD[2], INK)
+    p.box(6, foot - 116, p.w - 7, foot - 104, BONE[0], INK)
+    p.box(40, foot - 124, p.w - 41, foot - 114, BONE[1], INK)  # the clerestory
+    p.box(10, foot - 104, 13, foot - 22, OXBLOOD[3])
+    for k in range(5):
+        x = 26 + k * 34
+        p.glass(x, foot - 96, x + 24, foot - 66, bars=(x + 12,))
+    p.box(10, foot - 56, p.w - 11, foot - 52, BRASS[2], INK_SOFT)
+    p.box(10, foot - 34, p.w - 11, foot - 22, OXBLOOD[0])
+    p.box(22, foot - 22, p.w - 23, foot - 12, IRON[1], INK)
+    for x in (34, 70, p.w - 71, p.w - 35):
+        p.oval(x - 11, foot - 22, x + 11, foot, IRON[2], INK)
+        p.oval(x - 4, foot - 15, x + 4, foot - 7, IRON[4], INK)
+    for x in (4, p.w - 13):  # a lamp at each end
+        p.box(x, foot - 48, x + 8, foot - 36, INK)
+        p.box(x + 2, foot - 46, x + 6, foot - 38, GLOW_HOT)
+        p.glow(x + 2, foot - 46, x + 6, foot - 38)
+
+
+def _rail(p):
+    """The lane's two rails, seen from above, on sleepers: the tram's wheels stand on the nearer."""
+    for x in range(2, p.w, 16):
+        p.box(x, 30, x + 7, 49, WOOD[1], INK_SOFT)
+    for y in (33, 44):
+        p.box(0, y, p.w - 1, y + 2, IRON[4])
+        p.line([(0, y + 3), (p.w - 1, y + 3)], INK)
+
+
+def _spur(p):
+    """The shed's two rails, run south to the lane: 58 px apart, as the shed's door has them."""
+    for y in range(4, p.h, 16):
+        p.box(0, y, p.w - 1, y + 5, WOOD[1], INK_SOFT)
+    for x in (2, 60):
+        p.box(x, 0, x + 2, p.h - 1, IRON[4])
+        p.line([(x + 3, 0), (x + 3, p.h - 1)], INK)
+
+
+def _buffer(p):
+    """The buffer stop at the lane's end: a timber beam on an iron frame, its two brass buffers to the west."""
+    foot = p.h - 1
+    p.poly([(30, foot - 4), (60, foot - 4), (60, foot - 40)], IRON[2], INK)
+    p.box(20, foot - 46, 46, foot - 30, WOOD[2], INK)
+    for y in (foot - 44, foot - 36):
+        p.box(8, y, 20, y + 5, BRASS[2], INK)
+        p.box(4, y - 1, 9, y + 6, BRASS[3], INK)
+    p.box(14, foot - 6, 62, foot, IRON[1], INK)
+
+
+def _stop(p):
+    """The tram's stop: an iron post, a brass disc with a wheel on it, and its lamp."""
+    foot, cx = p.h - 1, p.w // 2
+    p.box(cx - 2, foot - 96, cx + 2, foot, IRON[2], INK)
+    p.box(cx - 6, foot - 4, cx + 6, foot, IRON[1], INK)
+    p.oval(cx - 13, foot - 104, cx + 13, foot - 78, BRASS[2], INK)
+    p.oval(cx - 7, foot - 98, cx + 7, foot - 84, BRASS[1], INK)
+    p.oval(cx - 2, foot - 93, cx + 2, foot - 89, INK)
+    p.box(cx - 6, foot - 124, cx + 6, foot - 106, INK)
+    p.box(cx - 4, foot - 122, cx + 4, foot - 108, GLOW_HOT)
+    p.glow(cx - 4, foot - 122, cx + 4, foot - 108)
+
+
+CIVIC_DRAW = {
+    "observatory_0": _observatory_site, "observatory_1": lambda p: _observatory(p, False),
+    "observatory_2": lambda p: _observatory(p, True),
+    "belfry_0": _belfry_site, "belfry_1": lambda p: _belfry(p, False), "belfry_2": lambda p: _belfry(p, True),
+    "tram": _tram_side, "rail": _rail, "spur": _spur, "buffer": _buffer, "stop": _stop,
+}
+
+
+def make_civic():
+    sheet = Image.new("RGBA", CIVIC_SHEET, (0, 0, 0, 0))
+    for name, (x, y, width, height) in CIVIC.items():
+        p = Pen(width, height)
+        CIVIC_DRAW[name](p)
+        sheet.paste(p.image, (x, y))
+        for x0, y0, x1, y1 in p.glows:
+            sheet.paste(p.image.crop((x0, y0, x1 + 1, y1 + 1)), (x + x0, CIVIC_COPY + y + y0))
+    return sheet
+
+
+PICTURES = {"city_places.png": make_places, "city_civic.png": make_civic}
 
 
 if __name__ == "__main__":

@@ -97,6 +97,7 @@ namespace GolemFactory.Nodes.Scenarios
                 ["dressing"] = () => new DressingScenario(),
                 ["docks"] = () => new DocksScenario(),
                 ["city"] = () => new CityScenario(),
+                ["city-extras"] = () => new CityExtrasScenario(),
                 ["roof"] = () => new RoofScenario(),
                 ["finale"] = () => new FinaleScenario(),
                 ["day-night"] = () => new DayNightScenario(),

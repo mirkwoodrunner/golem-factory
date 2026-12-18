@@ -389,6 +389,16 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   the tower wears the stage before, then night falls and every window lights while the city's own time only ticks on. Its card plays it once more, and after it the day, the hands and the windows
   are given back. Escape held for the whole circle skips to the card with the same hour and city, its repeats don't close it, and the factory's music comes back.
   With Reduced motion the far view and every window come at the first stroke, the lanterns hang still, and the pad's B, held, skips with its own words. On the card the pad's ring goes to Watch again, A plays it, and B closes the card. Captures `finale-*`.
+- `city-extras` (Sandbox): what the civic works put in the city, and the barge (`docs/city-backdrop-design.md` §4), with a
+  real wheel and keys. A new game: both lots fenced, no rails, no tram, and every lot's three looks on the sheet at its
+  size. From the gasworks the barge is moored, bow west; a minute and a half on the factory's clock, it sails east; Space
+  holds it still and Space again moves it on; Reduced motion moors it and keeps it there. The tower finished and The
+  Rails built: rails and no tram, seen from the street's west end. The Trams: a tram at its stop, short of the buffer;
+  its wait out, it leaves west and goes on; Reduced motion puts it back at its stop. From the street, with Reduced motion
+  holding the smoke and the barge still, The Dome, then The Great Lens, The Belfry and The Bell each change their lot as
+  Core says, and in a window over 50 of its pixels (the bell, the smallest, about 280). A save with the
+  dome and lens up and the belfry a site, then every work built and a load: the city shows what was saved. Each look at
+  Normal, some at Wide by the wheel, darker than the street. Captures `extras-*`.
 - `roof` (Sandbox): the workshop from inside and from the street (`docs/city-backdrop-design.md` §2a), over
   `StreetFixture`'s golems. Inside, the roof is off and the city dimmed. S walks the player out of the shop front: the
   roof fades on, the city isn't dimmed, and as many windows are lit. With the wheel out, a stopped golem's badge is on

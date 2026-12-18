@@ -1,7 +1,7 @@
 # The city around the workshop
 
-**Status: approved 2026-12-16.** The user took every recommendation (§8). Steps 1 and 2 of §7 are built: the
-houses, the harbour, the yard, the wharf and the windows that light up. Where the build differs, the section says so. The mockups are
+**Status: approved 2026-12-16.** The user took every recommendation (§8). All four steps of §7 are built, with the tram,
+dome, belfry and barge of §4 (2026-12-18). Where the build differs, the section says so. The mockups are
 `mock-square.png`, `mock-street.png`, `mock-docks.png`, `mock-tower.png` and `mock-chapter-1.png` in
 `public/images/city/` (kept locally). Each is a real game frame with a city painted into the grey by a script.
 
@@ -159,6 +159,32 @@ smoke, because the floor would cut the plume off. Nothing else moves at first. T
 
 The first two show the civic works outside the square.
 
+**As built (2026-12-18).** Each follows the civic stage of the same name, so the city still tells the truth (invariant 6):
+
+- **The tram.** The Tramway's first stage, **The Rails**, lays rails along the lane in front of the tram shed, from the city's
+  west edge to a buffer stop by the market street's west end, with a spur from the shed's middle door and a stop with a lamp.
+  Its second, **The Trams**, sets a tram running: it waits 30 seconds at its stop, takes 36 out west past the city's edge,
+  is gone 24 and comes back, easing out of each stop. That lane is the only one the player sees at Normal zoom from the street.
+- **The Observatory and the Great Bell.** Each has a lot of its own south of the street, fenced from a new game, so no
+  house goes for it (invariant 5): the Observatory's west of the square, the Great Bell's between the church and the
+  gasworks. Each lot's top row meets the street's pavement, so the building rises into view from the street. The lots are
+  as far from the square as leaves every City Watch contract eight windows in one view (`CityLightsTests`); the city
+  still has 246 houses. **The Dome** puts up a stone drum and a lead dome, its shutter shut, and **The Great Lens** opens
+  the shutter on a brass tube. **The Belfry** puts up a tower with an open arch, and **The Bell** hangs the bell in it.
+  Their stone is the houses', not the church's lighter ashlar: in the church's, the belfry's view came out as light as the
+  street. The third stages, The Star Engine and The Carillon, add nothing to see.
+- **The barge** is the moored barges' picture, from a new game. It lies off the gasworks, whose coal comes in by water,
+  for a minute, sails east out of the city in two and a half, is gone a minute and a half and comes back. Its row is
+  under the quay, clear of it, and every moored barge it passes in front of stands behind it: one moved from x 48 to 49
+  and two rows south for that. It never comes to the quay, where the Docks' own barges are carts.
+- **Both move on the factory's clock** (`CityTraffic`, read from the tick and its fraction), so pausing stops them, and
+  with Reduced motion each waits where its round starts: the tram at its stop, the barge moored.
+- **Creative** shows every work finished, as it lights every window.
+- **As drawn:** `CityExtras` on `SandboxWorld` says what shows. `CityLayer` draws the lots and the line on one canvas,
+  redrawn only when that changes, and the tram and the barge as two nodes moved each frame, after every house, so they're
+  in front of what they overlap. The pictures are `city_civic.png`, by `generate_city_places.py`, drawn twice as
+  `city_places.png` is, for the lit windows. The `city-extras` scenario checks each look and the motion.
+
 ## 5. In code
 
 - **Core:** `Core/World/CityBackdrop` lays out every house from hashes of its own cells. Each window has a rank from 0
@@ -205,8 +231,8 @@ Each step ends with the Core tests, every scenario and `perf`, and can be kept w
    Then the houses were drawn again at the player's size, and the workshop got its roof (§2a). The harbour's barges
    and the City Office were drawn again at the same size (all 2026-12-16).
 3. **It breathes (built 2026-12-16).** Chimney smoke, with Reduced motion and pause.
-4. **It is a place (the shops and landmarks built 2026-12-16).** The shop fronts and the four landmarks. Then the tram, dome, belfry and barge of §4, one at
-   a time.
+4. **It is a place (the shops and landmarks built 2026-12-16; the tram, dome, belfry and barge 2026-12-18).** The shop
+   fronts and the four landmarks. Then the tram, dome, belfry and barge of §4.
 
 If step 1 costs too much time a frame, the first cut is detail in the houses far from the street, then their number.
 
