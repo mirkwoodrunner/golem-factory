@@ -1,0 +1,119 @@
+# Photo mode and milestones
+
+**Status: designed 2026-12-17. The user accepted all five recommendations in §7 the same day. Not built yet.** The mockups, kept locally, are `mock-1-wall.png`, `mock-2-photo-mode.png` and
+`mock-3-picture.png` in `public/images/photo/`. They're real frames with the new parts painted on by a script.
+
+## The problem
+
+- **The game makes good pictures and keeps none.** The city at dusk, the tower's lanterns and a full factory floor all look their best for a
+  moment. Then the HUD, the guide and the badges are drawn over them, and there's no way to keep one.
+- **A long game leaves no trace of its own story.** The Ledger records which goods were first made, and the Overview has running totals. Nothing
+  says when the first golem was built, when the factory reached 100 golems, or what the floor looked like then.
+- **The workshop's back wall is the same in the last hour as in the first.**
+
+## The idea in one paragraph
+
+Photo mode hides everything that isn't the world, lets the player frame a shot and turn the hour, and saves the picture. Milestones are
+moments the factory passes, such as the first golem or 10,000 goods made. At each one the game takes a picture of the factory, frames it, and
+hangs it on the workshop's back wall. Pressing E at a frame opens the picture large, with its day and what happened, and the arrows go
+through the rest. Over a long game the wall becomes the factory's album.
+
+## 0. Invariants
+
+1. **Looks only.** No rule reads a milestone or a photo, and a milestone gives nothing (decision 1). The factory makes the same goods, tick for
+   tick, with all of this and without it.
+2. **A milestone never interrupts.** No pause, no camera move and no screen. A plain note goes in the Overview's alerts, the way a contract's
+   does, and the frame appears on the wall.
+3. **Photo mode changes nothing in the factory.** It runs on, or stays paused if the player paused it. The hour it shows is the picture's only:
+   the clock keeps its own hour, and leaving gives everything back.
+4. **Red still means the player must act.** Badges are hidden in photo mode only while the player chooses, and they come back on leaving.
+5. **The pictures belong to the game.** The save keeps which milestones have passed and the names of their pictures. A picture is deleted only
+   when no save of its game is left.
+6. **Saves are append-only.** An older save has no milestones: its album starts when it's first loaded, as a golem's record does.
+7. **Tests and scenarios never touch the real saves, album or Pictures folder.**
+8. **The frame budget holds.** A milestone's picture is drawn once by an offscreen view, as a save's picture is. The wall's frames are
+   one small sprite each, about 18 in all.
+
+## 1. Photo mode
+
+- **Opening it:** P, or a button on the Management screen, which is how a pad reaches it (every pad button is taken).
+- **What goes:** the HUD, the guide, the alerts, the prompts, the build cursor and its ghost. The badges go too, until the player brings them
+  back with Y. The Artificer stays, because they're part of the world.
+- **The camera:** WASD or the left stick moves it freely within the world, the wheel or the d-pad zooms, and one level closer than Close is
+  offered here only.
+- **The hour** (decision 5): [ and ], or LB and RB, turn the light through the day. The clock in the HUD and the city's own hour don't move.
+- **Taking it:** E or A. The screen flashes white for a moment, the shutter clicks, and a note says "Taken · photo 7 · [H] hang it on the wall".
+  The picture is saved without the photo mode's own marks (decision 3 says where).
+- **Leaving:** Escape or B. The camera glides back to the player.
+
+## 2. Milestones
+
+Recommended, decision 2 (12 in all):
+
+| Milestone | Its caption |
+|---|---|
+| The first golem built | Your first golem: Scavenger #1 |
+| 10 and 100 golems at work | 100 golems at work |
+| 1,000 and 100,000 goods made | 100,000 goods made |
+| Each of the tower's first three stages | The tower's Movement is built |
+| The tower finished | The first lantern over the square |
+| The first contract done | The city's first contract |
+| The Docks open | The Docks open |
+| One golem with 1,000 goods on its record | Bessie #5 has made 1,000 goods |
+
+- **Each picture is framed where it happened:** the tower's stages at the tower, the first contract at the City Office, the Docks at the
+  Docks, and everything else on the workshop floor from above.
+- **Its caption** has the day and the hour, what happened and how many golems were at work: "Day 41 · 8:12 PM · 112 golems at work".
+- **Creative** has milestones and a wall too.
+
+## 3. The wall
+
+- **The frames hang on the brick above the panelling,** between the lamps: 18 places across the 25 tiles of wall. They move with the wall when the
+  workshop grows north.
+- **Milestones hang in the order they came,** from the west. A photo the player hangs takes the next free place (decision 4). With the wall
+  full, hanging another asks which photo of the player's to take down. A milestone's picture is never taken down.
+- **Pointing at a frame** shows its caption on a plate. **E at a frame** opens the picture over the dimmed world. The arrows, or the d-pad,
+  go through every frame on the wall, and Escape or B closes it.
+
+## 4. Where the pictures go
+
+- **Milestone pictures** are saved beside the saves, in a folder for that game. They're as large as the screen, about 1 MB each as PNG.
+- **The player's photos** go to the folder that decision 3 chooses, at the window's size.
+- **A save** names the pictures it has. An older save is given an id for its game the first time it's loaded.
+
+## 5. How it's built
+
+- **Core's `Album/Milestones`** decides when a milestone has passed, from facts the world already has: golems, goods made, the tower's
+  stages, contracts, the Docks and the golems' records. It records the day, the hour and the caption. Tests follow every milestone
+  without the engine.
+- **Core's `Album/Wall`** keeps the places on the wall and which picture is in each.
+- **The pictures** come from the view that takes a save's picture (`GameSaves.TakePicture`), given a camera of its own to frame the place.
+- **Photo mode** is a mode of the camera (`CameraRigNode`) and a list of what it hides, with the hour through `WorldSky.LookHour`, which the
+  finale already uses.
+- **How it's checked:** Core tests for each milestone, the wall and the save. A `photo` scenario takes a photo, hangs it, passes a
+  milestone, looks at the wall with real input and by pad, and saves and loads. `perf` runs at 112 golems, with
+  `--frame-watch` on the frame a picture is taken.
+
+## 6. Steps
+
+Each one is shown to the user before it's committed.
+
+1. **Photo mode** (§1).
+2. **Milestones and their pictures** (§2, §4).
+3. **The wall** (§3).
+
+**What isn't in it:**
+
+- Steam achievements. There's no store release (`steam-deck-design.md`).
+- Filters, stickers or a frame drawn on the photo.
+- Sharing from inside the game.
+
+## 7. Decisions (the user's, all five recommendations accepted 2026-12-17)
+
+| # | Question | Recommendation | The other way |
+|---|---|---|---|
+| 1 | Does a milestone give anything? | **No.** A milestone is a picture and a memory. Rewards would change the pace the economy is tuned to. | A small reward each, such as a voucher. |
+| 2 | Which milestones? | **The 12 in §2.** Each marks a step in the factory's story, and they leave 6 of the wall's 18 places for photos. | Fewer, only the big moments, or more, such as the first sale or the workshop's growth, with fewer places for photos. |
+| 3 | Where do the player's photos go? | **The computer's Pictures folder, in "Golem Factory",** where a player looks for them. | The game's own data folder, beside the saves. |
+| 4 | Can the player hang their own photos? | **Yes,** with H after taking one, in the wall's free places. | Milestones only on the wall. |
+| 5 | Can photo mode turn the hour? | **Yes,** in the picture only. The best light is at dusk, and waiting for it at 1x takes up to 24 minutes. | The hour it is. |
