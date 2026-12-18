@@ -1,6 +1,6 @@
 # Updates from inside the game
 
-**Status: the user accepted all six recommendations in §7 on 2026-12-18. Steps 1 and 2 are built (§8, §9). Step 3, the first real release and the Deck, is the user's.**
+**Status: the user accepted all six recommendations in §7 on 2026-12-18. Steps 1 and 2 are built (§8, §9). Of step 3, the key and the first release, 0.1.0, are made (§10); the Deck's install and an update on it are the user's.**
 
 ## The problem
 
@@ -51,8 +51,8 @@ the game again. On the Deck in Game Mode that's the same as quitting any game an
    build, with its path, size and SHA-256 checksum, and the release that holds it.
 4. It signs each manifest with a key that lives only on your PC, outside the repo (decision 4).
 5. It zips each full build, `GolemFactory-0.4.1-linux.zip` and `-windows.zip`, for a first install.
-6. **Publishing is a separate switch:** `-Publish` runs `gh release create v0.4.1` with the zips, the manifests, their signatures
-   and each changed file. Without it, the script stops with everything ready in `build/release/0.4.1/` and prints the command.
+6. **Publishing is a separate switch:** `-Publish` puts the zips, the manifests, their signatures and each changed file on
+   the repo's Releases as `v0.4.1`. Without it, the script stops with everything ready in `build/release/0.4.1/`.
 
 A release uploads only the files that no earlier release holds. A file with the same bytes as in the last release keeps
 that release's tag in the list, and the game downloads it from there. The list is still the whole build, so a tester several
@@ -192,4 +192,23 @@ Each one is shown to you before it's committed.
   (`--update-release-folder=`): 7.9 MB, the pack and the DLL swapped while it ran. Started again, the copy's title read
   "Version 0.1.1" and its DLL was 0.1.1's. Linux waits for the Deck (step 3).
 - `docs/testers.md` is the page for testers: the first install on the Deck and on Windows, updating, and what to report.
+
+## 10. The first release (2026-12-18)
+
+- **The key** was made with `keygen` on the release PC at the user's word. The private half is in `~/.golem-factory/`,
+  outside the repo; the public half is in `ReleaseKey.cs`.
+- **0.1.0** is on the repo's Releases, tagged at the merge of the polish work into `main`: 392 files, 534 MB, both platforms.
+  Before it went public its files were compared with `upload/` by name and size, and its manifests, downloaded, were verified
+  against the game's key. The address the game reads, `releases/latest/download/`, serves them.
+- **Found on the way, and fixed:**
+  - Windows PowerShell 5.1 has no `$PSScriptRoot` while it binds a script's parameters, so the public key's default path was
+    empty. It's set in the script's body now.
+  - 392 file names don't fit on one Windows command line, so `gh release create` with every file never ran. `-Publish` now
+    makes a draft tagged at the commit that was built, uploads the files a hundred at a time, checks the count, and only then
+    makes it public: testers never see half a release. 0.1.0 was published that way by hand; the script's own run waits for
+    0.1.1.
+  - The `updates` scenario expected " · from the project" in Settings' line, so it couldn't pass in an export, and the exported
+    run was never reached. It expects the line the build shows now, and passes both ways.
+- **Still to check:** a build updating its own install with the real key, which needs 0.1.1. Make 0.1.1 without `-Publish`
+  first and run the `updates` scenario's exported mode on 0.1.0's zip against it, as §9 did with a scratch key.
 

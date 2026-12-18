@@ -49,8 +49,8 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
 - **Updates from inside the game** (`updates-design.md`, approved 2026-12-18): versions, a release script, and the title's check,
   download and swap, for testers on the Deck and friends' PCs. Steps 1 and 2 are built: the version on the title, a release
   script that signs and zips both builds and publishes only on `-Publish`, and updating from the title and Settings, checked end
-  to end on an exported Windows build. Step 3 is the user's: making the signing key (`updates-design.md` §8), the first
-  release, and an update on the Deck. `docs/testers.md` is the page for friends.
+  to end on an exported Windows build. The signing key is made and 0.1.0 is published (`updates-design.md` §10). Left: the
+  Deck's install and an update on it, which are the user's. `docs/testers.md` is the page for friends.
 - **Open questions for play**, from the design pass. Whether the city's plots
   (`city-dressing-design.md`, built 2026-12-15) are worth a voucher beside a cart's rungs, and which
   of their placeholder pieces to redraw. Whether chapters 1 and 3 still crank too long (the boiler's 10 Plate

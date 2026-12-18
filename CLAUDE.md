@@ -99,7 +99,7 @@ G=".../Godot_v4.7.2-stable_mono_win64_console.exe"
 
 ./Tools/Deck/export-linux.ps1 [-DeckHost steamdeck]   # the Steam Deck build, into build/deck/ (PowerShell)
 ./Tools/Deck/export-linux.ps1 -Preset 'Windows Smoke' -Out build/win-smoke   # the same pack for Windows
-./Tools/Release/release.ps1 -Version 0.1.1   # a signed release for testers into build/release/; -Publish is the user's call
+./Tools/Release/release.ps1 -Version 0.1.1   # a signed release for testers into build/release/; -Publish on the user's word
 ```
 
 An exported build runs scenarios too (`GolemFactory.exe --headless --fixed-fps 60 -- --scenario world`), except
