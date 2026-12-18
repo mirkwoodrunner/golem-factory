@@ -194,7 +194,8 @@ namespace GolemFactory.Nodes.Scenarios
             Until("the newest, and 0.1.0 to go back to", 120, () =>
                 Settings.GoBack.IsVisibleInTree()
                 && Settings.GoBack.Text == "Go back to 0.1.0"
-                && Settings.UpdateLine.Text == "Version 0.2.0 · from the project  ·  This is the newest version. A game saved in 0.2.0 might not load in 0.1.0."
+                && Settings.UpdateLine.Text == "Version 0.2.0" + (BuildInfo.FromProject ? " · from the project" : "")
+                    + "  ·  This is the newest version. A game saved in 0.2.0 might not load in 0.1.0."
                     ? null : $"'{Settings.UpdateLine.Text}', go back '{Settings.GoBack.Text}' {Settings.GoBack.Visible}");
             Do("the section stays in its column, whole, and the column needs no scrolling", Whole);
             Do("capture", () => { ScenarioCapture.Shot(Runner.GetViewport(), "update-settings"); return null; });

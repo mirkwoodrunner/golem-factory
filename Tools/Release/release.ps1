@@ -12,7 +12,7 @@
      The first time, make one with: dotnet run --project Tools/Release/ReleaseTool -- keygen --key <path>
   5. Zips each build, GolemFactory-<version>-<platform>.zip, keeping the Linux binary executable.
   6. Puts everything a release uploads in build/release/<version>/upload/ and prints the command that publishes it.
-     -Publish runs that command: gh release create, on the repo's GitHub Releases. That's public: it's the user's call.
+     -Publish publishes it on the repo's GitHub Releases: a draft, the files a hundred at a time, then public. Public is the user's word.
 
   The last release's manifests are read from build/release/<older version>/, or, if that's gone, from the repo's latest
   release with gh. With neither, every file is uploaded, as for a first release.
@@ -24,7 +24,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Key = (Join-Path $HOME '.golem-factory\release-key.pem'),
-    [string]$PublicFile = (Join-Path $PSScriptRoot '..\..\godot\Core\Updates\ReleaseKey.cs'),
+    [string]$PublicFile = '',
     [string]$Repo = 'mirkwoodrunner/golem-factory',
     [string]$Notes = '',
     [switch]$Publish,
@@ -33,6 +33,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+# Here, not in param(): Windows PowerShell 5.1 has no $PSScriptRoot while it binds parameters.
+if (-not $PublicFile) { $PublicFile = Join-Path $root 'godot\Core\Updates\ReleaseKey.cs' }
 $project = Join-Path $root 'godot\project.godot'
 $tool = Join-Path $PSScriptRoot 'ReleaseTool\ReleaseTool.csproj'
 $releases = Join-Path $root 'build\release'
@@ -132,12 +134,22 @@ $size = [math]::Round(($files | Measure-Object Length -Sum).Sum / 1MB)
 $notesText = if ($Notes) { $Notes } else { "Golem Factory $Version for testers. First install: docs/testers.md. After that, the title screen updates the game." }
 Write-Host "Release $Version is ready in $upload : $($files.Count) files, $size MB."
 Write-Host "godot/project.godot now says ${Version}: commit it with the release, so the repo says which version it is."
-$command = "gh release create v$Version --repo $Repo --title `"Golem Factory $Version`" --notes `"$notesText`" `"$upload\*`""
 if (-not $Publish) {
-    Write-Host 'Nothing is published. To publish it on the repo''s Releases page:'
-    Write-Host "  $command"
+    Write-Host "Nothing is published. To publish it on the repo's Releases page, run this again with -Publish."
     exit 0
 }
-& gh release create "v$Version" --repo $Repo --title "Golem Factory $Version" --notes $notesText @($files | ForEach-Object FullName)
+# A draft first, then the files a hundred at a time: every name on one command line is longer than Windows allows.
+# Testers don't see a draft, so they never meet a release with half its files. Tagged at the commit that was built.
+$commit = (& git -C $root rev-parse HEAD).Trim()
+& gh release create "v$Version" --repo $Repo --draft --target $commit --title "Golem Factory $Version" --notes $notesText
 if ($LASTEXITCODE -ne 0) { throw 'gh release create failed' }
+for ($i = 0; $i -lt $files.Count; $i += 100) {
+    $batch = @($files | Select-Object -Skip $i -First 100 | ForEach-Object FullName)
+    & gh release upload "v$Version" --repo $Repo --clobber @batch
+    if ($LASTEXITCODE -ne 0) { throw "uploading files $i to $($i + $batch.Count) failed: the draft stays. Upload the rest from $upload with gh release upload v$Version --clobber, then gh release edit v$Version --draft=false" }
+}
+$listed = (& gh release view "v$Version" --repo $Repo --json assets -q '.assets | length')
+if ([int]$listed -ne $files.Count) { throw "the draft has $listed files of $($files.Count): it stays a draft" }
+& gh release edit "v$Version" --repo $Repo --draft=false
+if ($LASTEXITCODE -ne 0) { throw 'making the draft public failed' }
 Write-Host "Published v$Version."
