@@ -40,6 +40,9 @@ namespace GolemFactory.Nodes
         // Over a golem's head, not across it: its eyes are what greet the player (docs/golem-character-design.md §2).
         private const float GolemCaptionOffsetCells = 1.42f;
 
+        // Over the top of the wall a picture hangs on, not across the picture (docs/photo-milestones-design.md §3).
+        private const float FrameCaptionOffsetCells = 1.75f;
+
         // Unity's FloatingPopup and the colours its two callers chose.
         private const float PopupDuration = 0.9f;
         private const float PopupRiseCells = 0.55f;
@@ -148,7 +151,12 @@ namespace GolemFactory.Nodes
                 _captionReady = ready; // an override lays the label out again even when nothing changed
                 _caption.AddThemeColorOverride("font_color", ready ? ReadyTextColor : OutOfRangeTextColor);
             }
-            float over = _interactor.CurrentPick.Kind == InteractionKind.Program ? GolemCaptionOffsetCells : CaptionOffsetCells;
+            float over = _interactor.CurrentPick.Kind switch
+            {
+                InteractionKind.Program => GolemCaptionOffsetCells,
+                InteractionKind.Frame => FrameCaptionOffsetCells,
+                _ => CaptionOffsetCells,
+            };
             Center(_caption, ScreenOf(new CoreVector3(target.x, target.y + over, 0f)));
         }
 

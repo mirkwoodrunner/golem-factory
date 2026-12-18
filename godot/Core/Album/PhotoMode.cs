@@ -63,12 +63,16 @@ namespace GolemFactory.Album
         /// <summary>How bright the flash is, 1 at the picture and 0 once faded.</summary>
         public float Flash => _flashLeft / FlashSeconds;
 
+        /// <summary>The last photo, while it can still be hung on the wall (§3, decision 4); null once hung, or after closing.</summary>
+        public PendingPhoto Hangable { get; private set; }
+
         public void Open(Vector2 at)
         {
             IsOpen = true;
             Point = _clamp(at);
             Hour = null;
             Badges = false;
+            Hangable = null;
             _noteLeft = _flashLeft = 0f;
         }
 
@@ -80,6 +84,7 @@ namespace GolemFactory.Album
             }
             IsOpen = false;
             Hour = null;
+            Hangable = null;
             _noteLeft = _flashLeft = 0f;
             _closed?.Invoke();
         }
@@ -119,16 +124,29 @@ namespace GolemFactory.Album
         }
 
         /// <summary>A picture was saved, as <paramref name="number"/> in <paramref name="where"/>: the flash, and the note.</summary>
-        public void Taken(int number, string where, bool flash)
+        public void Taken(int number, string where, bool flash, PendingPhoto hangable = null)
         {
-            _note = PhotoText.Taken(number, where);
+            Hangable = hangable;
+            _note = hangable != null ? PhotoText.TakenToHang(number, where) : PhotoText.Taken(number, where);
             _noteLeft = NoteSeconds;
             _flashLeft = flash ? FlashSeconds : 0f;
+        }
+
+        /// <summary>The last photo was hung on the wall (<see cref="PhotoText.Hung"/>), or couldn't be, with <paramref name="note"/> saying why.</summary>
+        public void Hung(string note = PhotoText.Hung)
+        {
+            if (note == PhotoText.Hung || note == PhotoText.HangFailed)
+            {
+                Hangable = null;
+            }
+            _note = note;
+            _noteLeft = NoteSeconds;
         }
 
         /// <summary>The picture couldn't be written: the note says so, and there's no flash.</summary>
         public void Failed()
         {
+            Hangable = null;
             _note = PhotoText.Failed;
             _noteLeft = NoteSeconds;
             _flashLeft = 0f;

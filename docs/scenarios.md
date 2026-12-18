@@ -37,7 +37,7 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   second moves the view at least 80% of its speed and not the player, and the camera follows. Four wheel notches in reach one level closer
   than the game's Close. ] held turns the light to between 8 and 11 PM, the lamps lit, while the city's hour and the tower's hands stay where
   they were, and the keys name the picture's hour. B brings the badge back and takes it away. E takes the picture: windowed, the note reads
-  "Taken · photo 1 · in Pictures/Golem Factory", the flash shows, and the file in the scenario's own folder is the screen's size with no
+  "Taken · photo 1 · in Pictures/Golem Factory · H hang it on the wall", the flash shows, and the file in the scenario's own folder is the screen's size with no
   corner mark in it; headless, nothing is drawn, so the note says the photo couldn't be saved. Escape gives back the HUD, the hour and the
   camera on the player, and the factory ran all the while. Management's Photo button opens it and P closes it. By pad: Y brings the badges,
   L1 held turns the hour back, Up on the d-pad zooms in, A takes a picture and B leaves, and no build tool was taken up behind it.
@@ -50,6 +50,20 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   tower's event; after it, the tower's and the Docks' are (headless: their places are ready). A save and a load keep the album's game
   and its pictures. Windowed, it captures `milestone-floor`, `milestone-tower` and `milestone-docks`, each the screen's shape and not one
   colour.
+  Then the wall (§3): the milestones hang in the order they passed from the westmost place, none from before the album, and a frame is
+  drawn for each, windowed with its picture in it. The first frame is y-sorted in front of its wall segment and behind the floor's top
+  row, over its segment and on the brick, not the panelling. The player is put three rows below the first frame and walks north with W: the prompt
+  reads "[E]  Look  -  " and the frame's caption, "Day 1 · " and its title. E opens its picture large: the HUD goes, the title and the
+  detail are the frame's, the keys read "Left and Right another · 1 of 3 · Escape back", and windowed the picture is drawn. Tab, the wheel
+  and Up on the d-pad reach nothing behind it: Management stays shut and the camera doesn't zoom. Right goes to
+  the next frame east and Left twice round the wall to the last; Escape closes it. By pad, A opens it, A again changes nothing, Right on
+  the d-pad steps and B closes it, and the camera never heard the d-pad. Photo mode takes another picture and the note offers the wall;
+  headless there's no picture, so H hangs nothing. Windowed, H hangs it in the next free place, as "Your photo" with the day it was taken,
+  copied into the album folder, the note says so and it can't be hung twice, and its frame shows its picture. The wall is then filled
+  with photos to the places the milestones still to come keep, and a new photo's H closes photo mode and asks which photo it takes the
+  place of, starting on photo 1 with the question over it. Right goes to photo 2, never a milestone; E takes it down and the new photo
+  hangs in its place and is shown. A save and a load keep every frame in its place, drawn again with its picture. Windowed, it captures
+  `wall` (the prompt under the first frame), `wall-view`, `wall-full` (the question) and `wall-whole` (the wall from the floor).
 - `golem-motion` (Sandbox): every chassis at its signature verb on steam, side by side on the
   street and zoomed in, with stocks fed and drained so none stops. Each body must make its
   work motion (`Core/Golems/GolemWorkMotion`): the Presser stamps, the Overclocker stamps and

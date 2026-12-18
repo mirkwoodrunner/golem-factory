@@ -1,6 +1,6 @@
 # Photo mode and milestones
 
-**Status: designed 2026-12-17. The user accepted all five recommendations in §7 the same day. Step 1, photo mode, is built (§8), and step 2, the milestones and their pictures (§9).** The mockups, kept locally, are `mock-1-wall.png`, `mock-2-photo-mode.png` and
+**Status: designed 2026-12-17. The user accepted all five recommendations in §7 the same day. All three steps are built: photo mode (§8), the milestones and their pictures (§9), and the wall (§10).** The mockups, kept locally, are `mock-1-wall.png`, `mock-2-photo-mode.png` and
 `mock-3-picture.png` in `public/images/photo/`. They're real frames with the new parts painted on by a script.
 
 ## The problem
@@ -166,3 +166,33 @@ Each one is shown to the user before it's committed.
 - **A game's folder goes with its last save:** deleting a slot removes the folder of every game no save names, but the one being played
   (`AlbumFolders.Sweep`). If any save can't be read, nothing is removed.
 - **Checked by** `MilestoneTests` (16) and the `photo` scenario's milestone steps.
+
+## 10. Step 3 as built
+
+- **The places:** `Album/AlbumWall` numbers the 18 from the west, one on each north segment without a lamp, and says where each hangs
+  on the north wall's line, which moves north with a Floor Expansion. `WallFramesNode` draws a frame on the brick over that point: the
+  picture shrunk to 40 by 24 art pixels, the middle of it at the frame's shape, in a dark edge, a pixel of walnut and a brass lip. It joins
+  the y-sorted entities just in front of the wall, so a golem on the floor's top row stands in front of it. Each picture is read and shrunk
+  off the main thread once a session; until then, and for a milestone whose picture is still to take, the frame shows a bare canvas.
+- **What hangs where** (`MilestoneAlbum.Wall`): a milestone hangs in the westmost free place the moment it passes, before its picture is
+  taken. One from before the album began has no picture and doesn't hang. A photo of the player's takes the westmost free place too, but
+  only one of the places the milestones still to come won't need (`PhotoRoom`): 6 in a new game, more where some had passed before the
+  album. So a milestone never takes a photo down, and the design's "with the wall full" is reached by photos alone.
+- **Hanging a photo:** after a picture, photo mode's note adds "H hang it on the wall" (X on a pad), for that picture only. H copies it
+  into the game's album folder as `photo-<n>.png`, so it goes with the game's saves whatever the player does with their Pictures folder,
+  and the note says "Hung on the workshop's wall". With no room, photo mode closes and the wall's view asks "The wall is full: which of
+  your photos should the new one take the place of?", starting on the oldest of the player's photos and going through theirs alone. E,
+  or A, takes the one shown down, and the new one is hung in its place and shown. A photo taken down keeps its file, because an older save
+  of the game still hangs it. With no room and none of the player's photos hung, the note says the free places are kept for the
+  milestones to come. A game with nowhere to save, the title's showcase, offers no hanging.
+- **Pointing at a frame:** a frame is something E reaches (`InteractionKind.Frame`), from the floor's top rows. Anything built nearer
+  is what E means on the wall's row, and [I] passes the frames by. The prompt is the game's own, over the top of the wall: "[E]  Look  -
+  Day 3 · Your first golem: Scavenger #1", or "Move closer to look" from a few cells off. The design's plate is this prompt.
+- **The picture large** (`Album/WallView`, `WallViewNode`): a full screen over the dimmed world, the picture as large as 78% of the
+  screen's width and 66% of its height allow, in a riveted plate, with the title in Jersey and the detail under it. The arrows, A and D or
+  the d-pad go through every frame round the wall; Escape, E or B closes it. The keys along the foot say where it is: "Left and Right
+  another · 3 of 14 · Escape back". A frame whose picture is still to take says so, and one whose file is gone says it can't be found.
+- **The save** keeps each frame's place: a milestone's by its id, a photo's with its number, its detail and its file, and how many photos
+  have been hung. A save from step 2 has no wall: its milestones hang in the order they passed. A milestone this build doesn't know still
+  hangs, and two frames in one place keep the first.
+- **Checked by** `WallTests` (17) and the `photo` scenario's wall steps.

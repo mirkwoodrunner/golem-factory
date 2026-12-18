@@ -115,6 +115,26 @@ namespace GolemFactory.Save
         public bool started;
         public List<string> before = new List<string>();
         public List<MilestoneEntry> passed = new List<MilestoneEntry>();
+
+        /// <summary>The frames on the workshop's wall (§3). Null in a save from before the wall: its milestones hang in order.</summary>
+        public List<WallEntry> wall;
+
+        /// <summary>How many photos the player has hung, taken down or not: the next is one more.</summary>
+        public int photos;
+    }
+
+    /// <summary>
+    /// One frame on the wall: its place, from 0 at the west, and either the milestone it shows or the photo, with its
+    /// number, its caption's detail and its copy's file name in the game's album folder.
+    /// </summary>
+    [Serializable]
+    public sealed class WallEntry
+    {
+        public int place;
+        public string milestone;
+        public int number;
+        public string detail;
+        public string picture;
     }
 
     /// <summary>One milestone passed: its id, its caption's two lines, and its picture's file name, empty until it's taken.</summary>

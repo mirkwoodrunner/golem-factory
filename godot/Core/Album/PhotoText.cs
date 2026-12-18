@@ -14,6 +14,7 @@ namespace GolemFactory.Album
         public const string HourBackKey = "Bracketleft";
         public const string HourOnKey = "Bracketright";
         public const string BadgesKey = "B";
+        public const string HangKey = "H";
 
         /// <summary>The actions photo mode reads from the player's keys: looking around, taking the picture and leaving.</summary>
         private static readonly string[] Used =
@@ -26,6 +27,17 @@ namespace GolemFactory.Album
             !(KeyNames.Bindings.ActionWith(key) is string action && Array.IndexOf(Used, action) >= 0);
 
         public const string Failed = "The photo couldn't be saved";
+
+        /// <summary>The note after hanging a photo on the workshop's wall.</summary>
+        public const string Hung = "Hung on the workshop's wall";
+
+        /// <summary>The note when the wall's free places are all kept for the milestones to come.</summary>
+        public const string NoRoom = "The wall's free places are kept for the milestones to come";
+
+        public const string HangFailed = "The photo couldn't be hung";
+
+        /// <summary>The key that hangs the last photo, by the device in the player's hands: H, or X on a pad.</summary>
+        public static string Hang => KeyNames.Pad ? KeyNames.PadX : HangKey;
 
         /// <summary>
         /// The keys along the foot, by the device in the player's hands, with the hour the picture shows:
@@ -48,6 +60,9 @@ namespace GolemFactory.Album
         /// <summary>"Taken · photo 7 · in Pictures/Golem Factory".</summary>
         public static string Taken(int number, string where) =>
             string.Format(CultureInfo.InvariantCulture, "Taken · photo {0:N0} · in {1}", number, where);
+
+        /// <summary>"Taken · photo 7 · in Pictures/Golem Factory · H hang it on the wall".</summary>
+        public static string TakenToHang(int number, string where) => Taken(number, where) + " · " + Hang + " hang it on the wall";
 
         /// <summary>The file a picture is saved as: "Golem Factory 2026-12-17 20.12.33.png", by the computer's clock.</summary>
         public static string FileName(DateTime now) =>

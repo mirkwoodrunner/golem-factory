@@ -40,7 +40,11 @@ namespace GolemFactory.Player
 
         // What a stamp left to build (docs/layouts-design.md §3): E builds what the pack can pay for.
         // Never in SelectNearest: PlayerInteractor decides when a drawing comes before a thing.
-        Outline = 8
+        Outline = 8,
+
+        // A picture on the workshop's back wall (docs/photo-milestones-design.md §3): E opens it large.
+        // Last on a tie, and never in SelectNearest: anything built along the wall is what the player means.
+        Frame = 9
     }
 
     /// <summary>
@@ -203,6 +207,7 @@ namespace GolemFactory.Player
                 case InteractionKind.Supply: return "Add a cart at";
                 case InteractionKind.Office: return "Open";
                 case InteractionKind.Outline: return "Build";
+                case InteractionKind.Frame: return "Look";
                 default: return "";
             }
         }

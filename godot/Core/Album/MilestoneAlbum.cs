@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using GolemFactory.Save;
 
 namespace GolemFactory.Album
@@ -30,9 +31,16 @@ namespace GolemFactory.Album
     }
 
     /// <summary>
-    /// The game's album (docs/photo-milestones-design.md §2, §4, §5): the milestones passed, in
-    /// order, and the pictures still to take. Looks only: no rule reads it (§0.1). Its game's id
-    /// names the folder its pictures are in, so two games never share one.
+    /// The game's album (docs/photo-milestones-design.md §2 to §5): the milestones passed, in order,
+    /// the pictures still to take, and the wall they hang on. Looks only: no rule reads it (§0.1). Its
+    /// game's id names the folder its pictures are in, so two games never share one.
+    ///
+    /// <para>
+    /// The wall (§3): a milestone hangs in the westmost free place when it passes, and a photo the
+    /// player hangs does the same. The places that milestones still to come will need are kept for
+    /// them, so a milestone never takes a photo down: with the rest full, a new photo takes the place
+    /// of one of the player's that they choose (<see cref="ReplacePhoto"/>).
+    /// </para>
     /// </summary>
     public sealed class MilestoneAlbum
     {
@@ -43,7 +51,15 @@ namespace GolemFactory.Album
         private readonly HashSet<string> _known = new HashSet<string>(StringComparer.Ordinal);
         private readonly List<string> _before = new List<string>();
         private readonly HashSet<string> _failed = new HashSet<string>(StringComparer.Ordinal);
+        private readonly List<WallFrame> _wall = new List<WallFrame>();
         private float _sinceCheck = CheckSeconds;
+        private int _photos;
+
+        // The tower's stages, as the last check read them: which tower-stage milestones are still to come.
+        private int _towerStages = DefaultTowerStages;
+
+        /// <summary>The tower's stages before a check has read them: four, as <c>data/</c> has it.</summary>
+        public const int DefaultTowerStages = 4;
 
         public MilestoneAlbum(string gameId = null)
         {
@@ -65,7 +81,27 @@ namespace GolemFactory.Album
         /// </summary>
         public bool Started { get; private set; }
 
-        /// <summary>Goes up with every milestone passed and picture taken, so a view rebuilds only then.</summary>
+        /// <summary>The frames on the wall, westmost first.</summary>
+        public IReadOnlyList<WallFrame> Wall => _wall;
+
+        /// <summary>The photos hung so far, taken down or not: the next is numbered one more.</summary>
+        public int PhotosHung => _photos;
+
+        /// <summary>The next photo's copy in the album folder, "photo-4.png": the node writes it there before <see cref="HangPhoto"/>.</summary>
+        public string NextPhotoFile => AlbumWall.PhotoFile(_photos + 1);
+
+        /// <summary>The milestones not yet passed, each of which will need a place on the wall.</summary>
+        public int StillToCome => Milestones.Ids(_towerStages).Count(id => !_known.Contains(id));
+
+        /// <summary>How many more photos the wall can take without taking one down: the free places milestones won't need.</summary>
+        public int PhotoRoom => Math.Max(0, FreePlaces - StillToCome);
+
+        /// <summary>Whether a photo of the player's is on the wall, which a new one could take the place of.</summary>
+        public bool HasPhotos => _wall.Any(f => f.IsPhoto);
+
+        private int FreePlaces => AlbumWall.Places - _wall.Count(f => AlbumWall.IsPlace(f.Place));
+
+        /// <summary>Goes up with every milestone passed, picture taken and frame hung, so a view rebuilds only then.</summary>
         public int Version { get; private set; }
 
         /// <summary>A milestone passed: the world puts its note in the Overview's alerts.</summary>
@@ -93,6 +129,7 @@ namespace GolemFactory.Album
         {
             bool starting = !Started;
             Started = true;
+            _towerStages = facts.TowerStages;
             foreach ((string id, string title) in Milestones.Passed(facts))
             {
                 if (!_known.Add(id))
@@ -106,6 +143,7 @@ namespace GolemFactory.Album
                 }
                 var milestone = new Milestone(id, title, Milestones.Detail(ticks, facts.Golems), null);
                 _passed.Add(milestone);
+                Hang(milestone);
                 Version++;
                 Reached?.Invoke(milestone);
             }
@@ -140,13 +178,82 @@ namespace GolemFactory.Album
             Version++;
         }
 
+        /// <summary>
+        /// Hangs the player's photo, already copied to the album folder as <see cref="NextPhotoFile"/>, in the westmost
+        /// free place. Null, with nothing hung, when the wall has no <see cref="PhotoRoom"/>.
+        /// </summary>
+        public WallFrame HangPhoto(string detail)
+        {
+            int place = PhotoRoom > 0 ? FreePlace() : -1;
+            if (place < 0)
+            {
+                return null;
+            }
+            var frame = new WallFrame(place, ++_photos, detail, AlbumWall.PhotoFile(_photos));
+            Put(frame);
+            return frame;
+        }
+
+        /// <summary>
+        /// Takes <paramref name="down"/>, a photo of the player's, off the wall and hangs the new one, already copied as
+        /// <see cref="NextPhotoFile"/>, in its place. Null, with nothing changed, for a milestone's frame or one not hung.
+        /// The photo taken down keeps its file: an older save of the game still hangs it.
+        /// </summary>
+        public WallFrame ReplacePhoto(WallFrame down, string detail)
+        {
+            if (down == null || !down.IsPhoto || !_wall.Contains(down))
+            {
+                return null;
+            }
+            _wall.Remove(down);
+            var frame = new WallFrame(down.Place, ++_photos, detail, AlbumWall.PhotoFile(_photos));
+            Put(frame);
+            return frame;
+        }
+
+        // A milestone's frame, in the westmost free place. The places kept for the milestones to come
+        // mean there is one; if there isn't (an album from a build with more milestones), it isn't hung.
+        private void Hang(Milestone milestone)
+        {
+            int place = FreePlace();
+            if (place >= 0)
+            {
+                Put(new WallFrame(place, milestone));
+            }
+        }
+
+        private void Put(WallFrame frame)
+        {
+            int at = _wall.FindIndex(f => f.Place > frame.Place);
+            _wall.Insert(at < 0 ? _wall.Count : at, frame);
+            Version++;
+        }
+
+        private int FreePlace()
+        {
+            for (int place = 0; place < AlbumWall.Places; place++)
+            {
+                if (!_wall.Exists(f => f.Place == place))
+                {
+                    return place;
+                }
+            }
+            return -1;
+        }
+
         public AlbumEntry Capture()
         {
-            var entry = new AlbumEntry { gameId = GameId, started = Started };
+            var entry = new AlbumEntry { gameId = GameId, started = Started, photos = _photos, wall = new List<WallEntry>() };
             entry.before.AddRange(_before);
             foreach (Milestone m in _passed)
             {
                 entry.passed.Add(new MilestoneEntry { id = m.Id, title = m.Title, detail = m.Detail, picture = m.Picture });
+            }
+            foreach (WallFrame f in _wall)
+            {
+                entry.wall.Add(f.IsPhoto
+                    ? new WallEntry { place = f.Place, number = f.Number, detail = f.Detail, picture = f.Picture }
+                    : new WallEntry { place = f.Place, milestone = f.Milestone.Id });
             }
             return entry;
         }
@@ -162,6 +269,9 @@ namespace GolemFactory.Album
             _known.Clear();
             _before.Clear();
             _failed.Clear();
+            _wall.Clear();
+            _photos = 0;
+            _towerStages = DefaultTowerStages;
             _sinceCheck = CheckSeconds;
             Version++;
             if (entry == null)
@@ -184,6 +294,34 @@ namespace GolemFactory.Album
                 if (m != null && !string.IsNullOrEmpty(m.id) && _known.Add(m.id))
                 {
                     _passed.Add(new Milestone(m.id, m.title ?? "", m.detail ?? "", string.IsNullOrEmpty(m.picture) ? null : m.picture));
+                }
+            }
+            _photos = Math.Max(0, entry.photos);
+            foreach (WallEntry w in entry.wall ?? new List<WallEntry>())
+            {
+                if (w == null || _wall.Exists(f => f.Place == w.place))
+                {
+                    continue;
+                }
+                if (string.IsNullOrEmpty(w.milestone))
+                {
+                    if (!string.IsNullOrEmpty(w.picture))
+                    {
+                        Put(new WallFrame(w.place, w.number, w.detail, w.picture));
+                        _photos = Math.Max(_photos, w.number);
+                    }
+                }
+                else if (_passed.Find(m => m.Id == w.milestone) is Milestone hung && !_wall.Exists(f => f.Milestone == hung))
+                {
+                    Put(new WallFrame(w.place, hung));
+                }
+            }
+            // A save from before the wall (wall null) hangs its milestones in the order they passed.
+            foreach (Milestone m in _passed)
+            {
+                if (!_wall.Exists(f => f.Milestone == m))
+                {
+                    Hang(m);
                 }
             }
         }

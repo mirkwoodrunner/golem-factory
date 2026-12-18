@@ -324,6 +324,8 @@ namespace GolemFactory.World
             Photo = new PhotoMode(ClampToStanding, PhotoClosed);
             Screens.Register(Photo);
             Album.Reached += m => Alerts?.Log.Note(Alerts.Seconds, Milestones.Note(m.Title));
+            WallView = new WallView(Album);
+            Screens.Register(WallView);
         }
 
         /// <summary>The full Sandbox: <paramref name="setup"/> applied, the build menu stocked.</summary>
@@ -554,6 +556,44 @@ namespace GolemFactory.World
 
         /// <summary>The milestones passed and their pictures (docs/photo-milestones-design.md §2). Looks only.</summary>
         public MilestoneAlbum Album { get; } = new MilestoneAlbum();
+
+        /// <summary>A picture from the workshop's wall, large (§3): a full screen.</summary>
+        public WallView WallView { get; }
+
+        /// <summary>Where a frame on the wall is, in cells: on the north wall's line, which moves with a Floor Expansion.</summary>
+        public Vector3 FramePosition(WallFrame frame) => AlbumWall.Position(frame.Place, Bounds.NorthExtent);
+
+        /// <summary>E at a frame: its picture, large. Refused over another screen and while the finale plays.</summary>
+        public bool OpenWall(WallFrame frame)
+        {
+            if (Screens.AnyOpen || Finale?.Playing == true || frame == null)
+            {
+                return false;
+            }
+            Screens.Opening(WallView);
+            return WallView.Open(frame);
+        }
+
+        /// <summary>What hanging the last photo does: hang it now, ask which photo of the player's it replaces, or nothing, with no room.</summary>
+        public PhotoHang HangChoice => Album.PhotoRoom > 0 ? PhotoHang.Hang : Album.HasPhotos ? PhotoHang.Choose : PhotoHang.NoRoom;
+
+        /// <summary>
+        /// The wall has no room for <paramref name="photo"/>: photo mode closes and the wall's view opens on the player's
+        /// photos, to choose the one it takes the place of (§3). False with none of theirs hung.
+        /// </summary>
+        public bool ChoosePhotoDown(PendingPhoto photo)
+        {
+            if (!Album.HasPhotos || photo == null)
+            {
+                return false;
+            }
+            Screens.Opening(WallView);
+            Photo.Close();
+            return WallView.OpenToChoose(photo);
+        }
+
+        /// <summary>A photo's caption detail, as it's taken: "Day 41 · 8:12 PM · 112 golems at work".</summary>
+        public string PhotoDetail() => Milestones.Detail(Sky.Ticks, ReadMilestoneFacts().Golems);
 
         /// <summary>The facts the milestones ask: read by the album twice a second, never by a rule.</summary>
         public MilestoneFacts ReadMilestoneFacts()
@@ -842,6 +882,7 @@ namespace GolemFactory.World
             Interactor.ConfigureBuildMode(Build);
             Interactor.ConfigureGolemPlacement(Grid, new Vector2(1f, 1f));
             Interactor.ConfigureScreenCoordinator(Screens);
+            Interactor.ConfigureWall(() => Album.Wall, FramePosition, OpenWall);
             Interactor.Attach();
         }
 
@@ -1047,6 +1088,7 @@ namespace GolemFactory.World
             _strikes = DayCycle.StrikesBy(Sky.Ticks);
             Finale?.Restore(data.finaleDue, data.longNightUntil);
             Album.Restore(data.album);
+            WallView.Close();
 
             IGolemRespawner respawner = _stationTemplate != null ? new StationGolemRespawner(_stationTemplate) : null;
             SaveLoadService.RestoreReport report = SaveLoadService.RestoreState(

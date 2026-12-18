@@ -257,6 +257,23 @@ namespace GolemFactory.Player
         /// </summary>
         public void ConfigureScreenCoordinator(ScreenCoordinator screens) => _screens = screens;
 
+        /// <summary>
+        /// The workshop's wall (docs/photo-milestones-design.md §3): its frames, where each hangs, and what E at one
+        /// does. Optional: with none, the wall has nothing to point at.
+        /// </summary>
+        public void ConfigureWall(Func<IReadOnlyList<Album.WallFrame>> frames, Func<Album.WallFrame, Vector3> position,
+            Func<Album.WallFrame, bool> open)
+        {
+            _frames = frames;
+            _framePosition = position;
+            _openFrame = open;
+        }
+
+        private Func<IReadOnlyList<Album.WallFrame>> _frames;
+        private Func<Album.WallFrame, Vector3> _framePosition;
+        private Func<Album.WallFrame, bool> _openFrame;
+        private IReadOnlyList<Album.WallFrame> FramesNow => _frames?.Invoke();
+
         /// <summary>The screens [I] opens: the crate's at a crate, else the pack's. Null for one not built.</summary>
         public void ConfigureInventory(IPackScreen packScreen, ICrateScreen crateScreen)
         {
@@ -1000,6 +1017,25 @@ namespace GolemFactory.Player
 
         private InteractionPick SelectNearestThing()
         {
+            InteractionPick pick = SelectNearestBuilt();
+            IReadOnlyList<Album.WallFrame> frames = FramesNow;
+            if (frames == null || _framePosition == null)
+            {
+                return pick;
+            }
+            for (int i = 0; i < frames.Count; i++)
+            {
+                float distance = (_framePosition(frames[i]) - Position).magnitude;
+                if (distance < pick.Distance)
+                {
+                    pick = new InteractionPick(InteractionKind.Frame, i, distance);
+                }
+            }
+            return pick;
+        }
+
+        private InteractionPick SelectNearestBuilt()
+        {
             FillPositions();
             InteractionPick pick = InteractionTargeting.SelectNearest(
                 Position, _nodePositions, _stationPositions, _golemPositions, _boilerPositions, _depotPositions,
@@ -1051,6 +1087,9 @@ namespace GolemFactory.Player
                 case InteractionKind.Outline when i >= 0 && i < OutlineCount:
                     position = CellCentre(_buildMode.Outlines.All[i].Cell);
                     return _buildMode.Outlines.All[i];
+                case InteractionKind.Frame when FramesNow is IReadOnlyList<Album.WallFrame> frames && i >= 0 && i < frames.Count:
+                    position = _framePosition(frames[i]);
+                    return frames[i];
                 default:
                     return null;
             }
@@ -1142,6 +1181,9 @@ namespace GolemFactory.Player
                 case InteractionKind.Supply:
                     targetName = "this spot";
                     detail = "roped off";
+                    break;
+                case InteractionKind.Frame:
+                    detail = ((Album.WallFrame)target).Caption;
                     break;
                 case InteractionKind.Office:
                     targetName = Contracts.ContractText.OfficeName;
@@ -1244,6 +1286,8 @@ namespace GolemFactory.Player
                     bool built = _buildMode.BuildOutlines((Layouts.Outline)target);
                     LastStatusMessage = _buildMode.LastStatusMessage;
                     return built;
+                case InteractionKind.Frame:
+                    return _openFrame != null && _openFrame((Album.WallFrame)target);
                 default:
                     LastStatusMessage = "Nothing in range to interact with.";
                     return false;
@@ -1296,8 +1340,8 @@ namespace GolemFactory.Player
             // A boiler empties like a crate (2026-11-21), and so do a Slag Heap and a Scrap Recycler
             // (2026-11-26): [I] takes the Coke into the pack, so each can always be emptied, and
             // then demolished. An empty one is passed over (2026-11-26), as its prompt offers no
-            // take: [I] then opens the nearest crate or the Pack screen. An outline has nothing to open.
-            InteractionPick pick = SelectNearestThing();
+            // take: [I] then opens the nearest crate or the Pack screen. An outline or a frame has nothing to open.
+            InteractionPick pick = SelectNearestBuilt();
             if (pick.Kind == InteractionKind.Refuel && pick.IsInRange(_interactRange)
                 && ResolveTarget(pick, out _) is ICokeHolder { CokeStock: > 0 } boiler)
             {

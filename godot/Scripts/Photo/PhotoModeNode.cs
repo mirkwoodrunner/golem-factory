@@ -133,6 +133,11 @@ namespace GolemFactory.Nodes
             {
                 Take();
             }
+            else if (e is InputEventKey { PhysicalKeycode: Key.H } && PhotoText.MeansItself(PhotoText.HangKey)
+                || e is InputEventJoypadButton { ButtonIndex: JoyButton.X })
+            {
+                Hang();
+            }
             else if (e is InputEventKey { PhysicalKeycode: Key.B } && PhotoText.MeansItself(PhotoText.BadgesKey)
                 || e is InputEventJoypadButton { ButtonIndex: JoyButton.Y })
             {
@@ -264,7 +269,9 @@ namespace GolemFactory.Nodes
                 });
                 LastPicture = path;
                 _saving = false;
-                Photo.Taken(number, FolderName, flash: !_world.Motion.Reduced);
+                // Hung from the game's own folder, so a game with nowhere to save (the title's showcase) offers none.
+                PendingPhoto hangable = _world.SaveFolder != null ? new PendingPhoto(path, _world.PhotoDetail()) : null;
+                Photo.Taken(number, FolderName, flash: !_world.Motion.Reduced, hangable);
                 _world.Audio.Play(AudioRules.Shutter);
             }
             catch (Exception failure)
@@ -276,6 +283,39 @@ namespace GolemFactory.Nodes
                 }
                 Photo.Failed();
             }
+        }
+
+        /// <summary>
+        /// H, or X: the last photo goes on the workshop's wall (§3, decision 4), copied into the game's album folder so
+        /// it goes with the game's saves. With the wall full the wall's view opens to choose which photo of the player's
+        /// it takes the place of.
+        /// </summary>
+        private async void Hang()
+        {
+            PendingPhoto photo = Photo.Hangable;
+            if (photo == null || _saving)
+            {
+                return;
+            }
+            switch (_world.HangChoice)
+            {
+                case PhotoHang.NoRoom:
+                    Photo.Hung(PhotoText.NoRoom);
+                    return;
+                case PhotoHang.Choose:
+                    _world.ChoosePhotoDown(photo);
+                    return;
+            }
+            MilestoneAlbum album = _world.Album;
+            string game = album.GameId;
+            _saving = true;
+            bool copied = await WallViewNode.CopyIn(photo, _world.SaveFolder, game, album.NextPhotoFile);
+            _saving = false;
+            if (album != _world.Album || game != album.GameId)
+            {
+                return; // a load came between
+            }
+            Photo.Hung(copied && album.HangPhoto(photo.Detail) != null ? PhotoText.Hung : PhotoText.HangFailed);
         }
 
         private void Build()

@@ -134,6 +134,35 @@ namespace GolemFactory.Album
             }
         }
 
+        /// <summary>Every milestone a game can pass, for a tower of <paramref name="towerStages"/> stages: 12 for the tower of four.</summary>
+        public static IEnumerable<string> Ids(int towerStages)
+        {
+            yield return FirstGolem;
+            yield return Golems10;
+            yield return Golems100;
+            yield return Goods1000;
+            yield return Goods100000;
+            for (int stage = 1; stage < towerStages; stage++)
+            {
+                yield return TowerStagePrefix + stage.ToString(CultureInfo.InvariantCulture);
+            }
+            yield return TowerFinished;
+            yield return FirstContract;
+            yield return DocksOpen;
+            yield return RecordGolem;
+        }
+
+        /// <summary>"Day 41", the start of a caption's detail; the whole detail if it has no " · ".</summary>
+        public static string DayOf(string detail)
+        {
+            if (string.IsNullOrEmpty(detail))
+            {
+                return "";
+            }
+            int cut = detail.IndexOf(" · ", StringComparison.Ordinal);
+            return cut < 0 ? detail : detail.Substring(0, cut);
+        }
+
         /// <summary>"The tower's Movement is built", from "The Movement".</summary>
         public static string StageTitle(string stageName)
         {
