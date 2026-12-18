@@ -126,6 +126,27 @@ namespace GolemFactory.Nodes.Scenarios
                 _cameraAt = Camera.GlobalPosition;
                 return null;
             });
+            Do("the version is in the corner, clear of the menu and its hint", () =>
+            {
+                // docs/updates-design.md §1: the project's version, and that this run isn't an export.
+                string expected = "Version " + ProjectSettings.GetSetting("application/config/version").AsString()
+                    + (OS.HasFeature("editor") ? " · from the project" : "");
+                if (Title.VersionText != expected || Title.VersionText == "Version " || Title.VersionText.StartsWith("Version 0.0.0"))
+                {
+                    return $"the corner reads '{Title.VersionText}', not '{expected}'";
+                }
+                Label corner = Title.VersionLabel;
+                Rect2 at = corner.GetGlobalRect();
+                Rect2 screen = Runner.GetViewport().GetVisibleRect();
+                if (!corner.IsVisibleInTree() || at.End.X > screen.End.X || at.End.Y > screen.End.Y || at.Position.X < screen.Size.X / 2f
+                    || at.Position.Y < screen.Size.Y - 60f)
+                {
+                    return $"the version is at {at} on a screen of {screen.Size}";
+                }
+                Rect2 menu = Title.Entries[TitleChoice.Quit].GetGlobalRect().Merge(Title.Entries[TitleChoice.Continue].GetGlobalRect());
+                float textWidth = corner.GetThemeFont("font").GetStringSize(corner.Text, HorizontalAlignment.Left, -1, corner.GetThemeFontSize("font_size")).X;
+                return at.Intersects(menu) || textWidth > at.Size.X ? $"the version ({textWidth:F0} px of text in {at.Size.X:F0}) meets the menu or is cut off" : null;
+            });
             Until("the golems work and the camera drifts", 4, () =>
             {
                 List<GolemEntity> golems = Sandbox.Golems.Where(g => g != null && !g.IsRemoved).ToList();

@@ -1,6 +1,6 @@
 # Updates from inside the game
 
-**Status: the user accepted all six recommendations in §7 on 2026-12-18. Step 1 is next.**
+**Status: the user accepted all six recommendations in §7 on 2026-12-18. Step 1, versions and the release script, is built (§8). Step 2 is next.**
 
 ## The problem
 
@@ -48,14 +48,15 @@ the game again. On the Deck in Game Mode that's the same as quitting any game an
 1. It writes the version into `project.godot`.
 2. It exports the Linux build, with the export script the Deck already uses, and the Windows build.
 3. For each platform, it writes `manifest-linux.json` and `manifest-windows.json`. Each lists the version and every file in the
-   build, with its path, size and SHA-256 checksum.
+   build, with its path, size and SHA-256 checksum, and the release that holds it.
 4. It signs each manifest with a key that lives only on your PC, outside the repo (decision 4).
 5. It zips each full build, `GolemFactory-0.4.1-linux.zip` and `-windows.zip`, for a first install.
 6. **Publishing is a separate switch:** `-Publish` runs `gh release create v0.4.1` with the zips, the manifests, their signatures
    and each changed file. Without it, the script stops with everything ready in `build/release/0.4.1/` and prints the command.
 
-Each release holds every file of the build, so a tester several versions behind still downloads only what differs from
-what they have.
+A release uploads only the files that no earlier release holds. A file with the same bytes as in the last release keeps
+that release's tag in the list, and the game downloads it from there. The list is still the whole build, so a tester several
+versions behind downloads only what differs from what they have.
 
 ## 3. In the game
 
@@ -124,3 +125,33 @@ Each one is shown to you before it's committed.
 | 4 | Are releases signed? | **Yes:** each manifest is signed with a key kept on your PC, and the game holds the public half. A stolen GitHub login then can't push code to your testers. The cost is one key to keep safe. If it's lost, testers reinstall once from a zip made with a new key. | Checksums over HTTPS only. That catches a broken download, but trusts whoever can publish to the repo. |
 | 5 | Which builds? | **Linux for the Deck and Windows,** both from one release script. | Linux only. |
 | 6 | Release channels? | **One,** and every release is for testers. | A "testing" channel beside a "stable" one, chosen in Settings. |
+
+## 8. Step 1 as built
+
+- **The version** is `application/config/version` in `project.godot`, 0.1.0 to start. `Scripts/BuildInfo` reads it, and the
+  title's bottom right corner shows it, outlined so that it reads over the drifting workshop: "Version 0.1.0", with " · from
+  the project" when it runs from the project rather than an export. The playtest report's first line carries the same. The
+  Settings tab's line waits for step 2, with the button beside it.
+- **Core's `Updates/`:** `GameVersion` (three numbers, a tag's leading "v"), `UpdateManifest` and `ManifestFile` (the list,
+  read strictly: a path that leaves the game's folder, a checksum not in 64 lowercase hex digits, or a path twice refuses the
+  whole list), `ReleaseSigning` (ECDSA P-256 with SHA-256, .NET's own), `ReleaseKey` (the game's public half, empty until
+  `keygen`) and `ReleaseBuilder` (describe a build, pick and copy the new files, zip it). A file is uploaded under a name made
+  from its checksum, `<sha256>-GolemFactory.pck`, so two folders, or Linux and Windows, with the same bytes share one upload.
+- **`Tools/Release/ReleaseTool`** is a console program on Core's code, so what it signs is what the game will check:
+  `keygen`, `describe`, `sign` (refused unless the key is the game's), `assets`, `zip` and `verify`. The zip keeps the Linux
+  binary's executable mode for unzipping on the Deck. .NET on Windows marks a zip's entries as made on Windows, and libarchive
+  (the Deck's file manager) and unzip then ignore the Unix mode: the binary came out `-rw-rw-r--` and wouldn't start. The tool
+  marks every entry as made on Unix, and Windows' own `tar`, which is libarchive, lists it as `-rwxr-xr-x`.
+- **`Tools/Release/release.ps1 -Version x`** writes the version, exports both builds, describes them against the last release
+  made in `build/release/`, or the repo's latest release through `gh`, signs, zips and stops with the upload in
+  `build/release/x/upload/`. Only `-Publish` runs `gh release create`.
+- **Measured** with a scratch key, nothing published: a first release is 194 files a platform, 174 MB for Linux and 206 MB
+  for Windows, zipped to 73 MB and 83 MB, and 392 uploads with both zips (GitHub takes up to 1,000 a release). A second release
+  with no change to the game but its version uploads one file a platform, the 2.9 MB pack, and that pack is the same for both:
+  the two game DLLs build to the same bytes each time.
+- **The key isn't made yet.** You make it once, on your PC, with
+  `dotnet run --project Tools/Release/ReleaseTool -- keygen --key <path>` (the script looks in `~/.golem-factory/`), and the
+  public half it writes into `ReleaseKey.cs` is committed. Losing the private half means testers reinstall once from a zip.
+- **Windowed scenarios start with the real cursor off the game's window** (`ScenarioRunner`). A scenario's clicks on the world
+  warp the cursor, and where one run left it sat over the next run's window, where a pointer event sent to a control lit
+  nothing: `title` failed or passed by what ran before it.

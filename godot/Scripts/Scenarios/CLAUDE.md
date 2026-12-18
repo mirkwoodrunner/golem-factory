@@ -82,7 +82,9 @@ already run that frame.
 pixels and scales them itself. Give it the same scaled point and the real mouse lands short, off 1280 x 720.
 `StepScenario.PointAt` and `Click` handle both: give them a control for a button and a point for a tile. A control gets the
 event alone, because moving the real mouse takes the hover away when another window lies over the game's. A tile gets both,
-because the building cursor reads the real mouse. Try a new windowed check at `--resolution 1152x720` too.
+because the building cursor reads the real mouse. Try a new windowed check at `--resolution 1152x720` too. A windowed run
+starts with the real cursor warped off the game's window (`ScenarioRunner._Ready`): a cursor that a previous run left over
+the window kept a control's pointer event from lighting it.
 
 A scenario that clicks a screen's control: see `godot/Scripts/UI/CLAUDE.md` (a control has no
 size until the frame after it's built). Scenario runs never write the player's save or

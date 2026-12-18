@@ -50,6 +50,13 @@ namespace GolemFactory.Nodes
         private Control _settingsView;
         private Control _loadView;
         private Label _notice;
+        private Label _version;
+
+        /// <summary>The version in the corner, for scenarios.</summary>
+        public string VersionText => _version?.Text;
+
+        /// <summary>The version's label, for scenarios.</summary>
+        public Label VersionLabel => _version;
         private readonly Dictionary<TitleChoice, Button> _entries = new Dictionary<TitleChoice, Button>();
         private bool _shown;
         private bool _leaving;
@@ -444,6 +451,19 @@ namespace GolemFactory.Nodes
             hint.OffsetTop = longMenu ? -32f : -56f;
             hint.OffsetBottom = longMenu ? -10f : -34f;
             _main.AddChild(hint);
+
+            // Which build this is, small in the corner, so a tester's report can say (docs/updates-design.md §1).
+            // Outlined: it sits over the drifting workshop, not the menu's shade, and a crate can pass under it.
+            _version = Ugui.Text("Version", BuildInfo.Line, 13, ManagementScreen.ItemNameInk, align: 4);
+            _version.AddThemeColorOverride("font_outline_color", new Color(0.05f, 0.04f, 0.03f, 0.9f));
+            _version.AddThemeConstantOverride("outline_size", 5);
+            _version.AnchorLeft = _version.AnchorRight = 1f;
+            _version.AnchorTop = _version.AnchorBottom = 1f;
+            _version.OffsetLeft = -420f;
+            _version.OffsetRight = -24f;
+            _version.OffsetTop = -34f;
+            _version.OffsetBottom = -12f;
+            _main.AddChild(_version);
 
             BuildSettings();
             BuildLoad();

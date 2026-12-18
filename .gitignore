@@ -10,8 +10,12 @@
 # Local art review scratch (generated comparison images, not part of the build)
 art-review/
 
-# Exported builds (Tools/Deck/export-linux.ps1)
+# Exported builds (Tools/Deck/export-linux.ps1) and releases (Tools/Release/release.ps1)
 build/
+
+# The release tool's .NET output
+Tools/Release/ReleaseTool/bin/
+Tools/Release/ReleaseTool/obj/
 
 # Python bytecode (Tools/ scripts import each other since the art-path helper)
 __pycache__/

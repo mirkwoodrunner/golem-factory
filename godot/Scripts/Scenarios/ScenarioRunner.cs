@@ -162,6 +162,14 @@ namespace GolemFactory.Nodes.Scenarios
                     (int)ProjectSettings.GetSetting("display/window/size/viewport_height", 720));
             }
 
+            // A windowed run starts with the real cursor off the game's window. A scenario's clicks on the world warp
+            // it, and where the last run left it sat over this run's window: a pointer event sent to a control then
+            // lit nothing, and the title's "the pointer lights it" passed or failed by what ran before.
+            if (_name != null && DisplayServer.GetName() != "headless")
+            {
+                Input.WarpMouse(new Vector2(-240f, GetTree().Root.Size.Y / 2f));
+            }
+
             if (_name == null)
             {
                 if (args.Contains("--demo") || args.Contains("--spike-demo"))

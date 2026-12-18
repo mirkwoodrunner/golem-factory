@@ -249,7 +249,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   real keys and clicks, across the scene reloads New game and Continue make
   (`IReloadingScenario`). With no save, Continue is greyed; the staged workshop has at least six
   golems drawn and working, none stopped, the camera at Near drifting with the workshop right of
-  the menu, and the HUD, build menu and guide hidden. D, Tab, 1, I, F1, Escape and the wheel
+  the menu, and the HUD, build menu and guide hidden. The bottom right corner reads the project's version, "Version
+  0.1.0", with " · from the project" when it isn't an export, clear of the menu and not cut off (`docs/updates-design.md` §1).
+  D, Tab, 1, I, F1, Escape and the wheel
   reach nothing. The arrows and S walk the entries past the greyed Continue, the pointer lights
   one, and Quit is chosen. Settings: a rebind (Escape cancels the listening, not the tab), Reset
   keys, Reduced motion stilling the drift, Back, Enter, Escape. New game reloads onto a fresh

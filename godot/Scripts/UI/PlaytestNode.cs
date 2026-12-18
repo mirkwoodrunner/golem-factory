@@ -160,7 +160,7 @@ namespace GolemFactory.Nodes
             try
             {
                 string header =
-                    $"Written {DateTime.Now:yyyy-MM-dd HH:mm} · Godot {Engine.GetVersionInfo()["string"]} · {OS.GetName()}";
+                    $"Written {DateTime.Now:yyyy-MM-dd HH:mm} · {BuildInfo.Line} · Godot {Engine.GetVersionInfo()["string"]} · {OS.GetName()}";
                 File.WriteAllText(ReportFile, _session.Compose(header, Now));
             }
             catch (Exception e)
