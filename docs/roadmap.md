@@ -45,6 +45,8 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
   All four steps of its §6 are built: the rhythm and the habits, the greeting and the voices, the record, and the name. Not yet played by hand.
 - **Photo mode and milestones** (`photo-milestones-design.md`, approved 2026-12-17): photo mode, and milestones hung as pictures on the
   workshop's wall. All three steps of its §6 are built: photo mode, the milestones and their pictures, and the wall. Not yet played by hand.
+- **Updates from inside the game** (`updates-design.md`, approved 2026-12-18): versions, a release script, and the title's check,
+  download and swap, for testers on the Deck and friends' PCs. Step 1, versions and the release script, is next.
 - **Open questions for play**, from the design pass. Whether the city's plots
   (`city-dressing-design.md`, built 2026-12-15) are worth a voucher beside a cart's rungs, and which
   of their placeholder pieces to redraw. Whether chapters 1 and 3 still crank too long (the boiler's 10 Plate

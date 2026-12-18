@@ -41,6 +41,7 @@ Read the docs before making design calls, not just the code:
 - `docs/finale-design.md` -- what finishing the Clock Tower plays, and its end card (built). §0: invariants.
 - `docs/golem-character-design.md` -- golems' habits, greetings, records and names. §0: invariants.
 - `docs/photo-milestones-design.md` -- photo mode, and milestones hung as pictures on the workshop's wall. §0: invariants.
+- `docs/updates-design.md` -- versions, signed releases on GitHub, and updating from the title screen. §0: invariants.
 - `docs/crossings-design.md` -- a steam pipe passing under a belt, two buildings on one tile. §0: invariants.
 - `docs/region-design.md` -- the second region, the Docks: east of the street, from chapter 9.
 - `docs/golem-sales-design.md` -- golem orders at the City Office from chapter 5; the Golem Foundry.
