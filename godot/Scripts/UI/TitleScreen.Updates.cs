@@ -1,4 +1,5 @@
 using Godot;
+using GolemFactory.Menus;
 using GolemFactory.Updates;
 
 namespace GolemFactory.Nodes
@@ -34,7 +35,7 @@ namespace GolemFactory.Nodes
             _updatePlate.OffsetRight = -18f;
             _updatePlate.OffsetTop = -76f;
             _updatePlate.OffsetBottom = -40f;
-            _updatePlate.AddChild(Ugui.Fill(Ugui.Rect("Back", new Color(0.07f, 0.05f, 0.035f, 0.9f))));
+            _updatePlate.AddChild(Ugui.Fill(Ugui.Rect("Back", PlateBack)));
             ColorRect edge = Ugui.Rect("Edge", new Color(ManagementScreen.HeaderInk, 0.75f));
             edge.AnchorRight = 1f;
             edge.OffsetBottom = 1f;
@@ -69,6 +70,10 @@ namespace GolemFactory.Nodes
                 return;
             }
             GameUpdater updater = GameUpdates.Current;
+            if (_menu.OfferUpdate(UpdateText.HasAction(updater)))
+            {
+                ShowSelection();
+            }
             bool pad = InputDevices.PadInUse;
             if (updater == _updateFor && (updater == null || updater.Version == _updateShown) && pad == _updatePad)
             {
@@ -92,6 +97,28 @@ namespace GolemFactory.Nodes
             _updatePlate.MouseDefaultCursorShape = updater.CanUpdate || updater.State == UpdateState.Downloading
                 ? Control.CursorShape.PointingHand : Control.CursorShape.Arrow;
         }
+
+        /// <summary>
+        /// Lights the plate as the menu lights an entry while Up and Down have it (<see cref="TitleChoice.Update"/>), so a pad
+        /// or the arrows show where A or Enter will act.
+        /// </summary>
+        private void ShowPlateSelection()
+        {
+            if (_updatePlate == null)
+            {
+                return;
+            }
+            bool lit = _menu.Selected == TitleChoice.Update && _menu.UpdateOffered;
+            _updatePlate.GetNode<ColorRect>("Back").Color = lit ? ManagementScreen.SelectedTab : PlateBack;
+            _updateText.AddThemeColorOverride("font_color", lit ? ManagementScreen.SelectedTabLabel : ManagementScreen.HeaderInk);
+            _updateBar.Color = lit ? ManagementScreen.SelectedTabLabel : ManagementScreen.HeaderInk;
+        }
+
+        /// <summary>Whether the plate is drawn lit, as the menu's highlighted stop.</summary>
+        public bool UpdatePlateLit => _updatePlate != null && _updatePlate.IsVisibleInTree()
+            && _updatePlate.GetNode<ColorRect>("Back").Color == ManagementScreen.SelectedTab;
+
+        private static readonly Color PlateBack = new Color(0.07f, 0.05f, 0.035f, 0.9f);
 
         /// <summary>U on the title's own view, as the plate says.</summary>
         private static bool IsUpdateKey(InputEvent e) =>

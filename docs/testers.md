@@ -28,7 +28,8 @@ and select the **Gamepad** layout.
 ## Updating
 
 When the title screen opens, the game looks for a newer version. If there is one, the bottom right corner says so, with its
-size. To update, press **U** on a keyboard, **Y** on a controller, or click the notice. The download is usually a few MB.
+size. To update, press **U** on a keyboard, **Y** on a controller, or click the notice. You can also move
+down the menu past **Quit** to the notice and press **A** or **Enter**. The download is usually a few MB.
 When it's done, quit and start the game again.
 
 - Your saves stay where they are: an update changes only the game's own files.

@@ -115,6 +115,7 @@ namespace GolemFactory.Tests.Updates
             Assert.AreEqual(UpdateState.Current, updater.State);
             Assert.IsFalse(updater.CanUpdate);
             Assert.IsNull(UpdateText.Plate(updater, false), "the title says nothing");
+            Assert.IsFalse(UpdateText.HasAction(updater), "nor offers a stop on its menu");
             Assert.AreEqual("This is the newest version.", UpdateText.Status(updater));
         }
 
@@ -132,6 +133,7 @@ namespace GolemFactory.Tests.Updates
             Assert.AreEqual("pack 2, longer".Length, updater.DownloadSize);
             Assert.AreEqual("Version 0.2.0 is ready  ·  0.1 MB  ·  [U] Update", UpdateText.Plate(updater, false));
             Assert.AreEqual("Version 0.2.0 is ready  ·  0.1 MB  ·  [Y] Update", UpdateText.Plate(updater, true));
+            Assert.IsTrue(UpdateText.HasAction(updater), "and a stop on the title's menu, for a pad or the arrows");
         }
 
         [Test]

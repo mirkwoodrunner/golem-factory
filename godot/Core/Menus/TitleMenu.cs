@@ -17,6 +17,13 @@ namespace GolemFactory.Menus
 
         /// <summary>Playtest mode only: a new game from a later chapter (<see cref="ChapterStart"/>).</summary>
         Chapter,
+
+        /// <summary>
+        /// The update plate in the corner (docs/updates-design.md §3), a stop after Quit while it offers something to do
+        /// (<see cref="TitleMenu.OfferUpdate"/>), so a pad or the arrows reach it and A or Enter picks it. Not in
+        /// <see cref="TitleMenu.Entries"/>: the plate draws it, not the menu's column.
+        /// </summary>
+        Update,
     }
 
     /// <summary>
@@ -134,17 +141,39 @@ namespace GolemFactory.Menus
         /// <summary>Up (-1) or down (+1) to the next entry that can be picked, wrapping round.</summary>
         public void Move(int step)
         {
-            int at = IndexOf(Selected);
-            for (int i = 0; i < Entries.Count; i++)
+            IReadOnlyList<TitleChoice> stops = Stops;
+            int at = IndexOf(Selected, stops);
+            for (int i = 0; i < stops.Count; i++)
             {
-                at = ((at + Math.Sign(step)) % Entries.Count + Entries.Count) % Entries.Count;
-                if (IsEnabled(Entries[at]))
+                at = ((at + Math.Sign(step)) % stops.Count + stops.Count) % stops.Count;
+                if (IsEnabled(stops[at]))
                 {
-                    Selected = Entries[at];
+                    Selected = stops[at];
                     return;
                 }
             }
         }
+
+        /// <summary>Whether the update plate is a stop: it offers an update, a retry, or a download to stop.</summary>
+        public bool UpdateOffered { get; private set; }
+
+        /// <summary>
+        /// Makes the update plate a stop after Quit, or takes it away; taken away while highlighted, the highlight goes
+        /// back to <see cref="DefaultFocus"/>. True when it changed what is highlighted.
+        /// </summary>
+        public bool OfferUpdate(bool offered)
+        {
+            UpdateOffered = offered;
+            if (offered || Selected != TitleChoice.Update)
+            {
+                return false;
+            }
+            Selected = DefaultFocus;
+            return true;
+        }
+
+        /// <summary>What Up and Down walk: <see cref="Entries"/>, then the update plate while it is offered.</summary>
+        private IReadOnlyList<TitleChoice> Stops => UpdateOffered ? Entries.Append(TitleChoice.Update).ToList() : Entries;
 
         /// <summary>Highlights <paramref name="choice"/> (the pointer moved onto it); a greyed entry is refused.</summary>
         public bool Select(TitleChoice choice)
@@ -157,11 +186,11 @@ namespace GolemFactory.Menus
             return true;
         }
 
-        private int IndexOf(TitleChoice choice)
+        private static int IndexOf(TitleChoice choice, IReadOnlyList<TitleChoice> stops)
         {
-            for (int i = 0; i < Entries.Count; i++)
+            for (int i = 0; i < stops.Count; i++)
             {
-                if (Entries[i] == choice)
+                if (stops[i] == choice)
                 {
                     return i;
                 }
@@ -172,7 +201,7 @@ namespace GolemFactory.Menus
         /// <summary>The save Continue loads, or null.</summary>
         public SaveSummary? Newest => _newest;
 
-        public bool IsEnabled(TitleChoice choice) =>
+        public bool IsEnabled(TitleChoice choice) => choice == TitleChoice.Update ? UpdateOffered :
             Entries.Contains(choice) && ((choice != TitleChoice.Continue && choice != TitleChoice.Load) || _newest != null);
 
         /// <summary>Where the keyboard starts: Continue when there is a save, else New game.</summary>
@@ -187,6 +216,7 @@ namespace GolemFactory.Menus
             TitleChoice.Settings => "Settings",
             TitleChoice.Quit => "Quit",
             TitleChoice.Chapter => "Start at chapter",
+            TitleChoice.Update => "Update",
             _ => "",
         };
 

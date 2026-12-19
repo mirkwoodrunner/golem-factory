@@ -13,7 +13,8 @@ namespace GolemFactory.Nodes
     /// (<see cref="PadFocus.ControlsIn"/>). LB and RB change tab. A presses a button (a checkbox
     /// ticks); LT and RT step a slider, as they turn the Workbench's dials. The right stick scrolls
     /// the tab: a long list, or the Ledger's chart, which a mouse drags. B, or Start as it opened
-    /// it, closes.
+    /// it, closes. On the Ledger, X claims the open pane's card and Y spends a voucher on it: the pane sits over the chart's
+    /// corner, out of the ring's way from the plaques (<see cref="LedgerTab.PadClaim"/>).
     ///
     /// <para>
     /// Settings' key buttons are left out: capturing a key is the keyboard's (by design, with a
@@ -55,6 +56,7 @@ namespace GolemFactory.Nodes
             {
                 return;
             }
+            Ledger?.ShowPadKeys(InputDevices.PadInUse);
             if (!InputDevices.PadInUse)
             {
                 _pad.Hide();
@@ -86,6 +88,22 @@ namespace GolemFactory.Nodes
                 if (Input.IsActionJustPressed(BuildCursorNode.RotateAction))
                 {
                     StepTab(+1);
+                }
+                // The Ledger's pane is out of the ring's way, over the chart's corner: X claims, Y spends a voucher.
+                if (_tabs.ActiveTab == ManagementTab.TechTree && Ledger != null)
+                {
+                    if (Input.IsActionJustPressed(PlayerNode.Carry))
+                    {
+                        Ledger.PadClaim();
+                        if (!IsOpen)
+                        {
+                            return; // Watch again closes the screen
+                        }
+                    }
+                    else if (Input.IsActionJustPressed(PlayerNode.Inventory))
+                    {
+                        Ledger.PadVoucher();
+                    }
                 }
                 if (_pad.Current(PadStops()) is Stop at)
                 {

@@ -98,6 +98,30 @@ namespace GolemFactory.Tests.Menus
         }
 
         [Test]
+        public void AnOfferedUpdate_IsAStopAfterQuit_AndGoingAwayTakesTheHighlightBack()
+        {
+            var menu = new TitleMenu(new[] { new SaveSummary("a.json", new DateTime(2026, 11, 5, 9, 0, 0)) }, Now);
+            Assert.IsFalse(menu.IsEnabled(TitleChoice.Update), "nothing offered: no stop");
+            menu.Move(-1);
+            Assert.AreEqual(TitleChoice.Quit, menu.Selected, "up from the top wraps to Quit");
+
+            Assert.IsFalse(menu.OfferUpdate(true));
+            Assert.IsTrue(menu.IsEnabled(TitleChoice.Update));
+            CollectionAssert.DoesNotContain(menu.Entries, TitleChoice.Update, "the plate draws it, not the column");
+            menu.Move(1);
+            Assert.AreEqual(TitleChoice.Update, menu.Selected, "down from Quit reaches the plate");
+            menu.Move(1);
+            Assert.AreEqual(TitleChoice.Continue, menu.Selected, "and wraps round");
+            menu.Move(-1);
+            Assert.AreEqual(TitleChoice.Update, menu.Selected, "up from the top reaches it too");
+
+            Assert.IsTrue(menu.OfferUpdate(false), "installed: the highlight moved");
+            Assert.AreEqual(menu.DefaultFocus, menu.Selected);
+            Assert.IsFalse(menu.Select(TitleChoice.Update));
+            Assert.IsFalse(menu.OfferUpdate(false), "already gone: nothing moved");
+        }
+
+        [Test]
         public void AnUnreadableSave_IsGreyedAndSaysSo_AndAnOlderGoodOneIsOffered()
         {
             var bad = new SaveSummary("bad.json", new DateTime(2026, 11, 5, 15, 0, 0), readable: false);

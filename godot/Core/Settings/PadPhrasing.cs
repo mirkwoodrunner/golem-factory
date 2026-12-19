@@ -46,7 +46,7 @@ namespace GolemFactory.Settings
 
             // Management's tabs.
             P(@"open (the Workshop tab|the Ledger|Save / Load)", "open $1 with L1 or R1"),
-            P(@"click Claim on ", "press A on Claim beside "),
+            P(@"click Claim on ", "press X to claim "), // the pane opens on the card the guide asks for; X claims it
             P(@"click Upgrade on the ", "press A on Upgrade beside the "),
 
             // A golem's card shows for the one the pad's cursor rests on: the cell ahead (D5.2).

@@ -334,6 +334,11 @@ bullet is kept as history.
   **LT and RT step a slider**, as they turn the Workbench's dials. **The right stick scrolls the
   tab**, both ways: a long list, or the Ledger's wide chart, which the mouse drags. B, or Start
   as it opened it, closes.
+- **The Ledger's pane has its own buttons** (2026-12-19, found on the Deck after 0.2.0). The pane sits over the chart's
+  corner, outside the chart's scrolling list, so the ring walking the plaques never reached its Claim: on the Deck it took the
+  touch screen. A on a plaque opens its pane as before; then **X presses Claim** (or Watch again on the last plaque) and **Y
+  presses Voucher**, and while the pad is in use the buttons say so: "[X] Claim", "[Y] Voucher". X and Y did nothing on the
+  Management screen before.
 - **Settings' key buttons are left out.** Capturing a key is the keyboard's job, and a pad press
   there would wait for a key the pad can't give.
 - **`PadFocus` change:** a list laid out freely (columns 0) moves by position, and within one

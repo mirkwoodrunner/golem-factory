@@ -456,6 +456,56 @@ namespace GolemFactory.Nodes
 
         private static Color Dim(Color c) => new Color(c.R * 0.55f, c.G * 0.55f, c.B * 0.55f, c.A);
 
+        // --- By pad (docs/steam-deck-design.md D6) ------------------------------------------
+
+        /// <summary>The pad's buttons for the pane's own: X claims (or watches the finale again), Y spends a voucher.</summary>
+        public const string PadClaimKey = "X";
+        public const string PadVoucherKey = "Y";
+
+        private bool? _padKeysShown;
+
+        /// <summary>
+        /// Names the pad's buttons on the pane's while the pad is in use: the pane sits over the chart's corner, out of the
+        /// ring's way from the plaques, so its buttons have their own on the pad rather than a stop to walk to.
+        /// </summary>
+        public void ShowPadKeys(bool pad)
+        {
+            if (_paneClaim == null || _padKeysShown == pad)
+            {
+                return;
+            }
+            _padKeysShown = pad;
+            _paneClaim.GetNode<Label>("Label").Text = pad ? $"[{PadClaimKey}] Claim" : "Claim";
+            _paneVoucher.GetNode<Label>("Label").Text = pad ? $"[{PadVoucherKey}] Voucher" : "Voucher";
+            _paneWatch.GetNode<Label>("Label").Text = pad ? $"[{PadClaimKey}] {ClockTower.FinaleCard.WatchAgain}" : ClockTower.FinaleCard.WatchAgain;
+        }
+
+        /// <summary>The pad's X: the pane's Claim, or its Watch again on the last plaque. A greyed Claim does nothing.</summary>
+        public void PadClaim()
+        {
+            if (_pane == null || !_pane.Visible)
+            {
+                return;
+            }
+            if (_paneClaim.Visible)
+            {
+                PadFocus.Press(_paneClaim);
+            }
+            else if (_paneWatch.Visible)
+            {
+                PadFocus.Press(_paneWatch);
+            }
+        }
+
+        /// <summary>The pad's Y: the pane's Voucher, while it's offered.</summary>
+        public void PadVoucher()
+        {
+            if (_pane != null && _pane.Visible && _paneVoucher.Visible)
+            {
+                PadFocus.Press(_paneVoucher);
+            }
+        }
+
         private void RefreshPane()
         {
             if (!_readout.HasSelection)
