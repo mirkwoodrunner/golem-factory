@@ -246,6 +246,9 @@ namespace GolemFactory.Nodes
                 case TitleChoice.Quit:
                     QuitAction();
                     break;
+                case TitleChoice.Update:
+                    GameUpdates.Act(); // the highlight stays, so A again stops the download
+                    break;
             }
         }
 
@@ -555,6 +558,7 @@ namespace GolemFactory.Nodes
         /// <summary>Lights the selected entry amber, as Management lights its tab; a greyed one stays dark.</summary>
         private void ShowSelection()
         {
+            ShowPlateSelection();
             foreach (KeyValuePair<TitleChoice, Button> entry in _entries)
             {
                 bool enabled = _menu.IsEnabled(entry.Key);

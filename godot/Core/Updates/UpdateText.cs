@@ -69,6 +69,13 @@ namespace GolemFactory.Updates
             }
         }
 
+        /// <summary>
+        /// Whether the plate offers something to do, the times it names a key: update, try again, or stop a download. Then
+        /// it is a stop on the title's menu too (<see cref="Menus.TitleMenu.OfferUpdate"/>).
+        /// </summary>
+        public static bool HasAction(GameUpdater updater) =>
+            updater != null && (updater.State == UpdateState.Downloading || updater.CanUpdate);
+
         /// <summary>Settings' status line, which also says when all is well.</summary>
         public static string Status(GameUpdater updater)
         {

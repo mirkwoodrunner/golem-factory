@@ -36,7 +36,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `settings` | the Settings tab with real keys, clicks and the wheel | `menus-design.md` §4 |
 | `accessibility` | Reduced motion and colour-blind marks on the `moods` street | `menus-design.md` §5 |
 | `title` | the title screen, across a reload | `menus-design.md` §6 |
-| `updates` | the title's update plate and Settings' Updates section against releases in a folder: offered, stopped, installed, going back, by key, mouse and pad, refusals; in an export, updating itself | `updates-design.md` §3 |
+| `updates` | the title's update plate and Settings' Updates section against releases in a folder: offered, stopped, installed, going back, by key, mouse and pad (the plate a stop on the menu), refusals; in an export, updating itself | `updates-design.md` §3 |
 | `slots` | save slots and the autosave, across reloads | `menus-design.md` §7 |
 | `overview` | the factory overview: map, production graph, alerts history | `menus-design.md` §8 |
 | `creative` | Creative Mode, across reloads | `menus-design.md` §9 |

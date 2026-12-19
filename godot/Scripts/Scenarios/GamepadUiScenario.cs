@@ -394,6 +394,40 @@ namespace GolemFactory.Nodes.Scenarios
                 Axis(JoyAxis.RightX, 0f);
                 return LedgerScroll.ScrollHorizontal > _ledgerScroll ? null : $"scroll {LedgerScroll.ScrollHorizontal} from {_ledgerScroll}";
             });
+            PressButton("A on the ring's plaque", JoyButton.A);
+            Do("its pane opens", () => Menu.Ledger.PaneBody != "" ? null : "A on a plaque opened no pane");
+            Do("R4's card on offer and paid for, its pane open as A on its plaque opens it", () =>
+            {
+                Menu.Ledger.Readout.Select("r4.ironsmelting");
+                Sandbox.TechTree.Ledger.RecordItem(ItemType.Scrap);
+                Sandbox.TechTree.Ledger.RecordItem(ItemType.Coke);
+                AssemblyLine.DraftableCardDefinition card = Menu.Ledger.Readout.SelectedCard;
+                if (card == null || Sandbox.AssemblyLine.IsClaimed(card))
+                {
+                    return "R4's card is " + (card == null ? "missing" : "already claimed");
+                }
+                foreach (var cost in AssemblyLine.AssemblyLineState.PriceOf(card))
+                {
+                    Sandbox.Buffers.Deposit(Sandbox.StockpileBufferId, cost.itemType, cost.quantity);
+                }
+                return null;
+            });
+            Do("a frame for the pane to redraw", () => null);
+            Do("its Claim names the pad's X", () =>
+            {
+                Button claim = Menu.Ledger.PaneClaim;
+                string label = claim.GetNode<Label>("Label").Text;
+                if (!claim.IsVisibleInTree() || claim.Disabled || label != "[" + LedgerTab.PadClaimKey + "] Claim")
+                {
+                    return $"Claim visible {claim.IsVisibleInTree()}, disabled {claim.Disabled}, '{label}'";
+                }
+                ScenarioCapture.Shot(Runner.GetViewport(), "pad-ledger-claim");
+                return null;
+            });
+            PressButton("X", JoyButton.X);
+            Do("X claimed it: the vault has the card, the pane says so", () =>
+                Sandbox.Workbench.VaultAppendages.Any(a => a.name == "AssembleIronSmelting") && Menu.Ledger.PaneUnlock == "Claimed"
+                    ? null : $"pane '{Menu.Ledger.PaneUnlock}', {Sandbox.AssemblyLineBoard.Status}");
             PressButton("B", JoyButton.B);
             Do("B closed the menu", () =>
             {
@@ -401,7 +435,7 @@ namespace GolemFactory.Nodes.Scenarios
                 {
                     return "still open";
                 }
-                Log("the menu by pad: LB and RB changed tab, RT and LT stepped a slider, A ticked a checkbox, the right stick panned the Ledger, B closed");
+                Log("the menu by pad: LB and RB changed tab, RT and LT stepped a slider, A ticked a checkbox, the right stick panned the Ledger, A opened a plaque and X claimed its card, B closed");
                 return null;
             });
         }

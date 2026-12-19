@@ -67,7 +67,7 @@ namespace GolemFactory.Nodes.Scenarios
             Do("done", () =>
             {
                 Log("offered 0.2.0 as the title opened; U downloaded and stopped it, the mouse installed it; Settings went back to 0.1.0; " +
-                    "the pad, picked up on the title, installed it with Y; another key's release refused; no connection said nothing");
+                    "the pad, picked up on the title, reached the plate on the menu and installed it with A, Y stopping it; another key's release refused; no connection said nothing");
                 return null;
             });
         }
@@ -250,7 +250,7 @@ namespace GolemFactory.Nodes.Scenarios
         {
             Do("restarted on 0.1.0, looking as the title opens", () =>
             {
-                Use("0.1.0", new FolderReleases(_releases) { ChunkDelay = TimeSpan.FromMilliseconds(5) });
+                Use("0.1.0", new FolderReleases(_releases) { ChunkDelay = TimeSpan.FromMilliseconds(25) });
                 _ = _updater.Check();
                 return null;
             });
@@ -261,11 +261,32 @@ namespace GolemFactory.Nodes.Scenarios
                 ? null : $"pad in use {InputDevices.PadInUse}, hint '{Title.MainHintText}'");
             Until("the plate names the pad's Y", 120, () =>
                 Title.UpdatePlateText == "Version 0.2.0 is ready  ·  1.4 MB  ·  [Y] Update" ? null : $"'{Title.UpdatePlateText}'");
-            Do("Y", () => { PadButton(JoyButton.Y, true); return null; });
+            Do("the plate isn't lit before the menu reaches it", () => Title.UpdatePlateLit ? "it's lit already" : null);
+            for (int press = 0; press < 9; press++)
+            {
+                Do("down, toward the plate", () => { if (!Title.UpdatePlateLit) PadButton(JoyButton.DpadDown, true); return null; });
+                Do("down up", () => { PadButton(JoyButton.DpadDown, false); return null; });
+                Do("one step", () => null); // the title polls the pad: a press it read, then a frame clear of it
+            }
+            Do("down past Quit reaches the plate, lit", () => Title.UpdatePlateLit ? null : "the d-pad never reached the plate");
+            Do("capture", () => { ScenarioCapture.Shot(Runner.GetViewport(), "update-pad-selected"); return null; });
+            Do("A", () => { PadButton(JoyButton.A, true); return null; });
+            Do("A up", () => { PadButton(JoyButton.A, false); return null; });
+            Until("A on the plate downloads it", 120, () =>
+                _updater.State == UpdateState.Downloading && _updater.Downloaded > 0 ? null : $"{_updater.State} {_updater.Problem}");
+            Do("and the title never left", () => Title.IsOpen && !Title.SettingsOpen && !Title.LoadOpen ? null : "A did something else too");
+            Do("Y stops it", () => { PadButton(JoyButton.Y, true); return null; });
             Do("Y up", () => { PadButton(JoyButton.Y, false); return null; });
+            Until("stopped, the plate still lit to try again", 120, () =>
+                _updater.State == UpdateState.Failed && _updater.Problem == UpdateProblem.Cancelled && Title.UpdatePlateLit
+                    ? null : $"{_updater.State} {_updater.Problem}, lit {Title.UpdatePlateLit}");
+            Do("A again", () => { PadButton(JoyButton.A, true); return null; });
+            Do("A up again", () => { PadButton(JoyButton.A, false); return null; });
             Until("installed by pad", 120, () =>
                 _updater.State == UpdateState.Installed && Folder(Pack) == _newPack ? null : $"{_updater.State} {_updater.Problem}");
-            Do("and the title never left", () => Title.IsOpen && !Title.SettingsOpen && !Title.LoadOpen ? null : "Y did something else too");
+            Do("installed, the plate is no stop: the highlight is back on the menu", () => !Title.UpdatePlateLit
+                && Title.Entries.Values.Any(e => e.SelfModulate == ManagementScreen.SelectedTab) ? null : "the highlight stayed on the plate");
+            Do("and the title never left", () => Title.IsOpen && !Title.SettingsOpen && !Title.LoadOpen ? null : "the pad did something else too");
         }
 
         // --- Refusals ---------------------------------------------------------------------------

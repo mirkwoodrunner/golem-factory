@@ -280,8 +280,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   scrolling. Restarted on 0.2.0, Check for updates says it's the newest and offers "Go back to 0.1.0" with the note in its
   line; going back restores 0.1.0's files and leaves nothing kept; the start-up setting turns off and on by click; Escape back,
   the title says 0.1.0 is back. Then the pad picked up on the title, from the keyboard: the hint and the plate name the pad's
-  buttons, and Y installs. A release signed with another key is refused and the title says why; no connection at the start
-  says nothing. Captures `update-offered`, `update-downloading`, `update-installed`, `update-settings`. With
+  buttons; the d-pad walks down past Quit to the plate, which lights; A downloads, Y stops it with the plate still lit, and A
+  again installs; installed, the highlight goes back to the menu. A release signed with another key is refused and the title says why; no connection at the start
+  says nothing. Captures `update-offered`, `update-downloading`, `update-installed`, `update-pad-selected`, `update-settings`. With
   `--update-release-folder=<folder>`, run in an exported build, it updates that build's own folder instead, with the key it
   holds (§9).
 - `slots` (Sandbox, across reloads): the save slots and the autosave (`docs/menus-design.md` §7)
@@ -474,7 +475,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   last row, scrolled into view; with Discard on, X throws away all of a good and X again nothing of
   the next; A on Undo puts it back, and again does nothing, the ring staying on it; B closes. Start opens the menu: RB and LB change tab (LB heard by
   nothing behind it); on Settings the ring starts on Master, never on a key button; LT and RT
-  step it; A ticks and unticks Mute; the right stick pans the Ledger; B closes. A at an empty cart
+  step it; A ticks and unticks Mute; the right stick pans the Ledger; A on the ring's plaque
+  opens its pane; with R4's card on offer and paid for, its Claim reads "[X] Claim" and X claims it, the vault taking the card
+  (capture `pad-ledger-claim`); B closes. A at an empty cart
   spot opens the cart panel; the ring walks to the Coal cart and A adds it; B closes. With the
   first contract posted, A at the City Office's door opens the notice (nothing taken by that A),
   A takes it, Y closes. Last, with a save in a slot, a reload to the title: five stick motion

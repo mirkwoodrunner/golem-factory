@@ -175,7 +175,9 @@ Each one is shown to you before it's committed.
   check.
 - **The title** (`TitleScreen.Updates`) shows a plate over the version: "Version 0.2.0 is ready · 1.4 MB · [U] Update", with
   [Y] while the pad is in use, a bar while it downloads, and "Quit and start again to play it" once installed. U, the pad's Y
-  and a click update, or stop a download. The look at the start says nothing on the title when it fails for want of a
+  and a click update, or stop a download. While it offers something to do, the plate is also a stop on the title's menu,
+  after Quit (Core's `TitleMenu.OfferUpdate`): Up and Down reach it by pad or arrows, it lights as an entry does, and A or
+  Enter acts. On the Deck that needs no button learned first (asked 2026-12-19, after 0.2.0). The look at the start says nothing on the title when it fails for want of a
   connection; a look asked for in Settings says why.
 - **Settings** has an Updates section in the left column: its buttons on the heading's row, as Keys' reset is, then one line
   saying the version and where things are (with the note that a newer save might not load in the older version, beside
