@@ -34,6 +34,8 @@
     "music.belts": {"generator": "synth_music.py", "layers": 4},
     "music.waltz": {"generator": "synth_music.py", "layers": 4},
     "music.lamps": {"generator": "synth_music.py", "layers": 4},
+    "music.night": {"generator": "synth_music.py", "layers": 4},
+    "music.tower": {"generator": "synth_music.py", "layers": 4},
     "music.tower-fanfare": {"generator": "synth_music.py"},
     "amb.tower-bell": {"generator": "synth_music.py"},
     "amb.tower-stroke": {"generator": "synth_music.py"},

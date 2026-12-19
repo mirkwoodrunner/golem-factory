@@ -391,7 +391,8 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   strokes sounds, lights more windows and draws the camera back, to 21 cells with every window lit at 8 PM. Then a lantern is up for
   each of the 40 golems on the floor, and they climb, to the finale's own music with the factory's silent. The card comes up
   with the factory's numbers, counted without the long night's windows. An Escape while it comes up, Tab and a click on the city leave it there, and a click on Keep building closes it. It ends with the lanterns out and with the HUD
-  back, the player's zoom, the tool still in hand and the player where they stood. A save and a load keep the long night, which ends at
+  back, the player's zoom, the tool still in hand and the player where they stood. A rest follows, and its end
+  starts `music.tower` first, on the plan and the player, though the lamps are lit (`docs/music-design.md` §2). A save and a load keep the long night, which ends at
   8 AM. A save in the middle plays it from the start. The Ledger's last plaque plays it again by day:
   the tower wears the stage before, then night falls and every window lights while the city's own time only ticks on. Its card plays it once more, and after it the day, the hands and the windows
   are given back. Escape held for the whole circle skips to the card with the same hour and city, its repeats don't close it, and the factory's music comes back.

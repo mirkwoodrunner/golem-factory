@@ -6,7 +6,7 @@ namespace GolemFactory.Audio
     /// <summary>
     /// Which piece of music plays, and when (docs/music-design.md §2): pieces one after another, a
     /// rest of the factory alone between them, in a shuffled order, from the pieces that have joined
-    /// with the Clock Tower's stages. Owned by <see cref="AudioDirector"/>.
+    /// with the Clock Tower's stages, the night's while the lamps are lit. Owned by <see cref="AudioDirector"/>.
     /// It counts wall-clock seconds, never ticks, so the music doesn't speed up at 4x and goes on while
     /// the game is paused (§0.4). No rule reads it (§0.1).
     /// </summary>
@@ -26,7 +26,10 @@ namespace GolemFactory.Audio
         private readonly Func<string, float> _lengthOf;
         private readonly Random _random;
         private readonly Func<string, int> _joinsAt;
+        private readonly Func<string, bool> _isNight;
         private readonly HashSet<string> _played = new HashSet<string>();
+        private readonly HashSet<string> _joinedBefore = new HashSet<string>();
+        private bool _chosen;
         private float _left = FirstPieceAfterSeconds;
         private bool _held;
 
@@ -34,8 +37,11 @@ namespace GolemFactory.Audio
         /// <param name="lengthOf">A piece's length in seconds, or 0 when not known.</param>
         /// <param name="seed">The session's seed for the order and the rests.</param>
         /// <param name="joinsAt">How many of the tower's stages a piece waits for; none waits when not given.</param>
-        public MusicPlan(IEnumerable<string> pieces, Func<string, float> lengthOf, int seed, Func<string, int> joinsAt = null)
+        /// <param name="isNight">Whether a piece is the night's; none is when not given.</param>
+        public MusicPlan(IEnumerable<string> pieces, Func<string, float> lengthOf, int seed, Func<string, int> joinsAt = null,
+            Func<string, bool> isNight = null)
         {
+            _isNight = isNight ?? (_ => false);
             _pieces = new List<string>(pieces ?? Array.Empty<string>());
             _lengthOf = lengthOf ?? (_ => 0f);
             _random = new Random(seed);
@@ -47,6 +53,9 @@ namespace GolemFactory.Audio
 
         /// <summary>How many of the Clock Tower's stages are built, read when a piece is chosen; none when not set.</summary>
         public Func<int> Stages { get; set; }
+
+        /// <summary>Whether the street's lamps are lit, read when a piece is chosen: the next is a night piece then.</summary>
+        public Func<bool> Night { get; set; }
 
         /// <summary>Creative: every piece has joined from the start (docs/music-design.md §2).</summary>
         public bool EveryPiece { get; set; }
@@ -142,9 +151,11 @@ namespace GolemFactory.Audio
         }
 
         /// <summary>
-        /// The next piece, from those that have joined: every one plays once before any plays again, so
-        /// a piece that has just joined comes before a repeat; and never the same piece twice in a row
-        /// when there is another. Null when none has joined. Runs once a piece, not once a frame.
+        /// The next piece, from those that have joined. A piece that joined since the last choice plays
+        /// now, day or night: the tower's piece first after the finale. Otherwise the night's pieces
+        /// while the lamps are lit and the day's when not, each playing once before any plays again,
+        /// and never the same piece twice in a row when there is another. A piece already playing when
+        /// the lamps change plays to its end. Null when none has joined. Runs once a piece, not once a frame.
         /// </summary>
         private string Next()
         {
@@ -160,11 +171,24 @@ namespace GolemFactory.Audio
             {
                 return null;
             }
-            List<string> fresh = joined.FindAll(piece => !_played.Contains(piece));
+            List<string> pool = _chosen ? joined.FindAll(piece => !_joinedBefore.Contains(piece)) : new List<string>();
+            _joinedBefore.Clear();
+            _joinedBefore.UnionWith(joined);
+            _chosen = true;
+            if (pool.Count == 0)
+            {
+                bool night = Night?.Invoke() == true;
+                pool = joined.FindAll(piece => _isNight(piece) == night);
+                if (pool.Count == 0)
+                {
+                    pool = joined;
+                }
+            }
+            List<string> fresh = pool.FindAll(piece => !_played.Contains(piece));
             if (fresh.Count == 0)
             {
-                _played.Clear();
-                fresh = joined;
+                _played.ExceptWith(pool);
+                fresh = pool;
             }
             if (fresh.Count > 1)
             {

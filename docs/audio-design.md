@@ -65,6 +65,8 @@ The roadmap's list, as slots. "Trigger" is the one place in code that asks for i
 | `ui.shutter` | UI | a picture taken in photo mode (`photo-milestones-design.md` §1) | a camera's shutter, synthesized (`Tools/Audio/synth_ui.py`) |
 | `music.workshop` | Music | `MusicPlan` (`music-design.md` §2): a piece, then a rest of 60 to 150 s | a piece of four MP3 layers in step, faded in by factory size (§4); it replaced the 11-second loop `music.layer.1`…`.4` on 2026-12-18 |
 | `music.belts`, `music.waltz`, `music.lamps` | Music | the same, once the tower's stage 1, 2 or 3 is built (`joinsAtStage`); all from the start in Creative | the day's other pieces, made as `music.workshop` is |
+| `music.night` | Music | the same, in place of the day's pieces while the street's lamps are lit (`night`) | the night's quieter piece |
+| `music.tower` | Music | the same, once the finale has played (`joinsAtStage` 4), and first after it | the tower's piece, on the finale's tune |
 | `music.tower-fanfare` | Music | `ClockTowerStageCompletedEvent` | ducks the layers while it plays |
 | `amb.tower-bell` | Ambience | 8 AM and 8 PM, once the tower is finished (`day-night-design.md` §7) | the fanfare's bell, low, struck twice |
 | `voice.scavenger`, `voice.overclocker`, `voice.presser`, `voice.hauler`, `voice.zeppelin` | Effects | a golem greets the player (`golem-character-design.md` §2); played at the golem's own pitch | a short chirp, high for the Scavenger and low for the Zeppelin |

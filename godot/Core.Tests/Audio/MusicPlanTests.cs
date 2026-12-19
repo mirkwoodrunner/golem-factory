@@ -199,6 +199,51 @@ namespace GolemFactory.Tests.Audio
         }
 
         [Test]
+        public void WhileTheLampsAreLit_TheNightPiecePlays_AndAPiecePlayingThenPlaysToItsEnd()
+        {
+            bool night = false;
+            var plan = new MusicPlan(new[] { "w", "b", "n" }, _ => Length, 5, isNight: piece => piece == "n") { Night = () => night };
+            plan.Advance(MusicPlan.FirstPieceAfterSeconds, false);
+            Assert.AreNotEqual("n", plan.Playing, "by day, a day piece");
+            string day = plan.Playing;
+            night = true;
+            plan.Advance(Length - 1f, false);
+            Assert.AreEqual(day, plan.Playing, "the lamps coming on don't stop it");
+            for (int i = 0; i < 3; i++)
+            {
+                plan.Advance(plan.Left, false);
+                plan.Advance(plan.Left, false);
+                Assert.AreEqual("n", plan.Playing, "at night, the night's piece, again after each rest");
+            }
+            night = false;
+            plan.Advance(plan.Left, false);
+            plan.Advance(plan.Left, false);
+            Assert.AreNotEqual("n", plan.Playing, "by day again, a day piece");
+        }
+
+        [Test]
+        public void ThePieceThatJoinedWithTheFinale_PlaysFirstAfterIt_EvenAtNight()
+        {
+            int stages = 3;
+            var plan = new MusicPlan(new[] { "w", "n", "t" }, _ => Length, 2, piece => piece == "t" ? 4 : 0, piece => piece == "n")
+            {
+                Stages = () => stages,
+                Night = () => true,
+            };
+            plan.Advance(MusicPlan.FirstPieceAfterSeconds, false);
+            Assert.AreEqual("n", plan.Playing);
+            stages = 4;
+            plan.Advance(1f, true); // the finale has the music
+            plan.Advance(0.1f, false);
+            Assert.IsTrue(plan.Resting, "a rest follows the finale");
+            plan.Advance(plan.Left, false);
+            Assert.AreEqual("t", plan.Playing, "the tower's piece, first, though the lamps are lit");
+            plan.Advance(plan.Left, false);
+            plan.Advance(plan.Left, false);
+            Assert.AreEqual("n", plan.Playing, "then the night's again");
+        }
+
+        [Test]
         public void Creative_HasEveryPieceFromTheStart()
         {
             var joinsAt = new Dictionary<string, int> { ["w"] = 0, ["b"] = 1, ["c"] = 2, ["d"] = 3 };
@@ -237,14 +282,22 @@ namespace GolemFactory.Tests.Audio
             {
                 MusicPlan music = world.Audio.Music;
                 Assert.AreEqual(4, world.ClockTower.Site.StageCount);
-                CollectionAssert.AreEqual(new[] { "music.workshop" }, music.Pieces.Where(music.HasJoined));
+                CollectionAssert.AreEquivalent(new[] { "music.workshop", "music.night" }, music.Pieces.Where(music.HasJoined));
                 string[] joined = { "music.belts", "music.waltz", "music.lamps" };
                 for (int stage = 1; stage <= 3; stage++)
                 {
                     world.ClockTower.Site.RestoreProgress(stage, 0L, false);
                     Assert.IsTrue(music.HasJoined(joined[stage - 1]), $"stage {stage}");
-                    Assert.AreEqual(stage + 1, music.Pieces.Count(music.HasJoined), $"stage {stage}");
+                    Assert.AreEqual(stage + 2, music.Pieces.Count(music.HasJoined), $"stage {stage}, with the night's piece");
                 }
+                Assert.IsFalse(music.HasJoined("music.tower"), "not before the tower is finished");
+                world.ClockTower.Site.RestoreProgress(3, 0L, true);
+                world.Finale.TowerFinished();
+                Assert.IsFalse(music.HasJoined("music.tower"), "nor while its finale waits to play");
+                world.Finale.Restore(false, 0L);
+                Assert.IsTrue(music.Pieces.All(music.HasJoined), "the tower's piece joins once the finale has played");
+                CollectionAssert.AreEqual(new[] { "music.night" }, world.Audio.Slots.Values.Where(s => s.night).Select(s => s.name));
+                Assert.AreEqual(world.Sky.LampsLit, music.Night(), "the night is the lamps'");
             }
             finally
             {

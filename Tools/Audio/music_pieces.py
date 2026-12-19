@@ -149,6 +149,9 @@ class Piece:
     FINAL = (('D3', 'F3', 'A3', 'D4'), 'D2', 'D5')  # the held chord: pad, bass, the music box's last note
     BASS = ((0, 1.0), (2, 1.5), (3, 1.0))  # (beat, times the root), in the main sections
     BASS_SOFT = ((0, 1.0), (2, 1.0))  # in the bridge and the outro
+    BOX_PER_BEAT = 2  # the music box's notes a beat in the main sections: eighths
+    TICK, TOCK = 0.16, 0.07  # the clockwork's levels
+    TUNE = 0.11  # the celesta's level outside the bridge
 
     @classmethod
     def beat(cls):
@@ -185,7 +188,7 @@ class Piece:
             for v in pad:
                 t.put(tone(freq(v), BAR + 1.0, attack=0.5, decay=1.8, partials=PAD, detune=0.002), 0.10, b * BAR)
             # sparse in the intro, thinning in the outro, eighths elsewhere; in B a note higher
-            eighths = 2 * self.METER
+            eighths = self.BOX_PER_BEAT * self.METER
             steps = self.METER if name == 'intro' else (max(0, eighths - 2 * i) if name == 'outro' else eighths)
             for s in range(steps):
                 note = arp[s % len(arp)]
@@ -228,8 +231,8 @@ class Piece:
                 if name != 'B':  # B is lighter: the tocks only
                     tick = mix(tone(1800, L, attack=0.0005, decay=0.012, partials=((1, 1.0), (2.4, 0.3))),
                                bandpass(noise(L, rng), 2000, 7000) * envelope(k, 0.0005, 0.006))
-                    t.put(tick, 0.16, t0)
-                t.put(tone(1200, L, attack=0.0005, decay=0.01, partials=((1, 1.0), (2.7, 0.2))), 0.07, t0 + BEAT / 2)
+                    t.put(tick, self.TICK, t0)
+                t.put(tone(1200, L, attack=0.0005, decay=0.01, partials=((1, 1.0), (2.7, 0.2))), self.TOCK, t0 + BEAT / 2)
             if i == n - 1 or name == 'C':  # every bar of the bridge, too
                 for k2 in range(4):
                     m = int(RATE * 0.03)
@@ -245,7 +248,7 @@ class Piece:
             if not mel:
                 continue
             for beat, beats, note in mel:
-                level = 0.11 if name != 'C' else 0.09
+                level = self.TUNE if name != 'C' else 0.09
                 t.put(tone(freq(note), beats * BEAT + 1.0, attack=0.01, decay=0.9, partials=CELESTA, detune=0.001),
                       level, b * BAR + beat * BEAT)
                 if name == "A''" and beats >= 2:  # the return, with a high answer
@@ -366,7 +369,56 @@ class AetherLamps(Piece):
                 ('C', C_CH, C_MEL), ("A''", A_CH, A_MEL), ('outro', ['Em', 'C', 'Am', 'B'], None)]
 
 
-PIECES = {'music.workshop': Workshop, 'music.belts': BeltLine, 'music.waltz': SteamWaltz, 'music.lamps': AetherLamps}
+# --- Lamplight --------------------------------------------------------------------------------------------------------
+# The night's piece: it plays while the street's lamps are lit (docs/music-design.md §2, decision 4). G minor at 66,
+# the music box in quarters over the pad, the bass only on one and three, the ticks soft, the tune low and long.
+# B is in B-flat major. About 2 minutes 7 seconds.
+
+class Lamplight(Piece):
+    BPM = 66
+    SEED = 'lamplight'
+    CH = {c: chord(c) for c in ('Gm', 'Eb', 'Bb', 'F', 'Cm', 'D')}
+    BOX_PER_BEAT = 1
+    BASS = ((0, 1.0), (2, 1.5))
+    BASS_SOFT = ((0, 1.0),)
+    TICK, TOCK = 0.07, 0.04
+    TUNE = 0.08
+    FINAL = (('G2', 'Bb2', 'D3', 'G3'), 'G1', 'G5')
+    A_CH = ['Gm', 'Eb', 'Bb', 'F', 'Gm', 'Eb', 'Cm', 'D']
+    A_MEL = melody('D5:2 G5:2', 'Bb5:3 G5:1', 'F5:2 D5:2', 'A5:3 F5:1', 'G5:2 Bb5:2', 'G5:1.5 F5:.5 Eb5:2',
+                   'Eb5:2 C5:2', 'D5:2 F#5:2')
+    B_CH = ['Bb', 'F', 'Gm', 'Eb', 'Bb', 'F', 'Eb', 'F']
+    B_MEL = melody('F5:3 D5:1', 'C5:2 F5:2', 'G5:2 Bb5:2', 'G5:4', 'D6:2 Bb5:2', 'A5:2 F5:2', 'G5:2 Bb5:2', 'A5:4')
+    A2_MEL = A_MEL[:6] + melody('Eb5:2 G5:2', 'F#5:2 A5:2')
+    SECTIONS = [('intro', ['Gm', 'Eb', 'Bb', 'D'], None), ('A', A_CH, A_MEL), ('B', B_CH, B_MEL), ("A'", A_CH, A2_MEL),
+                ('outro', ['Gm', 'Eb', 'Cm', 'D'], None)]
+
+
+# --- The Clock Tower --------------------------------------------------------------------------------------------------
+# The tower's piece: it joins when the tower is finished and plays first after the finale. D major, the fanfare's
+# key, at 84. The theme is the finale's lantern tune, and it ends each time on the fanfare's four notes going up.
+# B is in G major; the bridge turns to B minor. About 2 minutes 26 seconds.
+
+class ClockTowerPiece(Piece):
+    BPM = 84
+    SEED = 'clock-tower'
+    CH = {c: chord(c) for c in ('D', 'G', 'A', 'Bm', 'Em', 'F#m')}
+    FINAL = (('D3', 'F#3', 'A3', 'D4'), 'D2', 'D6')
+    A_CH = ['D', 'G', 'A', 'Bm', 'G', 'A', 'D', 'D']
+    A_MEL = melody('D6:1 A5:1 F#5:2', 'B5:2 A5:1 G5:1', 'E5:3 A5:1', 'F#5:2 A5:1 B5:1', 'D6:2 B5:2',
+                   'A5:2 E5:1 C#6:1', 'D5:1 F#5:1 A5:1 D6:1', 'D6:4')
+    B_CH = ['G', 'D', 'Em', 'Bm', 'G', 'D', 'A', 'A']
+    B_MEL = melody('B5:3 G5:1', 'A5:2 F#5:2', 'G5:1 B5:1 E6:2', 'D6:2 B5:1 F#5:1', 'G5:1 B5:1 D6:2',
+                   'F#5:1.5 G5:.5 A5:2', 'E5:1 A5:1 C#6:1 E6:1', 'C#6:2 A5:1 E5:1')
+    C_CH = ['Bm', 'F#m', 'G', 'D', 'Em', 'Bm', 'G', 'A']
+    C_MEL = melody('B5:4', 'A5:4', 'G5:2 B5:2', 'F#5:4', 'E5:4', 'F#5:4', 'G5:2 B5:2', 'A5:4')
+    A2_MEL = A_MEL[:4] + melody('B5:2 G5:2', 'A5:2 C#6:1 E6:1') + A_MEL[6:]
+    SECTIONS = [('intro', ['D', 'Bm', 'G', 'A'], None), ('A', A_CH, A_MEL), ('B', B_CH, B_MEL), ("A'", A_CH, A2_MEL),
+                ('C', C_CH, C_MEL), ("A''", A_CH, A_MEL), ('outro', ['D', 'G', 'A', 'D'], None)]
+
+
+PIECES = {'music.workshop': Workshop, 'music.belts': BeltLine, 'music.waltz': SteamWaltz, 'music.lamps': AetherLamps,
+          'music.night': Lamplight, 'music.tower': ClockTowerPiece}
 
 
 # --- Finishing and encoding -------------------------------------------------------------------------------------------

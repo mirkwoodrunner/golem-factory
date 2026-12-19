@@ -50,6 +50,12 @@ namespace GolemFactory.Audio
         /// </summary>
         public int joinsAtStage;
 
+        /// <summary>
+        /// A night piece: it plays while the street's lamps are lit, and a day piece doesn't
+        /// (docs/music-design.md §2, decision 4).
+        /// </summary>
+        public bool night;
+
         /// <summary>Whether this slot is a piece of music rather than one file.</summary>
         public bool IsPiece => layers != null && layers.Count > 0;
     }

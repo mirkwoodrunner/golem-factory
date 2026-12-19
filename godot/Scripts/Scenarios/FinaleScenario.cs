@@ -183,11 +183,27 @@ namespace GolemFactory.Nodes.Scenarios
                     : Sandbox.Clock.State == Simulation.ClockState.Paused ? "Space paused the factory"
                     : !Sandbox.Build.IsBuildToolActive ? "the tool in hand is gone" : null;
             });
+            // docs/music-design.md §2, §4: the tower's piece joined with the finale, and plays first after its rest.
+            Until("a rest after it", 8, () => Sandbox.Audio.Music.Resting ? null : $"{Sandbox.Audio.Music.Playing ?? "nothing"} plays");
+            Do("then the tower's piece first, though the lamps are lit", () =>
+            {
+                MusicPlan music = Sandbox.Audio.Music;
+                if (!Sandbox.Sky.LampsLit)
+                {
+                    return "the lamps aren't lit at 8";
+                }
+                Sandbox.Audio.Update(music.Left + 0.01f, null, null, 0);
+                return music.Playing == TowerPiece ? null : $"then {music.Playing ?? "nothing"}";
+            });
+            Until("the player plays it", 1, () => Audio.MusicPlaying == TowerPiece ? null : $"the player plays {Audio.MusicPlaying ?? "nothing"}");
             PlanMorning();
             PlanWatchAgain();
             PlanSkip();
             PlanReduced();
         }
+
+        /// <summary>The piece that joins when the tower is finished (<c>joinsAtStage</c> 4 in audio.json).</summary>
+        private const string TowerPiece = "music.tower";
 
         // --- The card ---------------------------------------------------------------------------------------
 

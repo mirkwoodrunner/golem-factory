@@ -162,6 +162,30 @@
       "res://audio/music.lamps.4.mp3"
     ]
   },
+  "music.night": {
+    "bus": 0,
+    "volumeDb": -8.0,
+    "maxCopies": 1,
+    "night": 1,
+    "layers": [
+      "res://audio/music.night.1.mp3",
+      "res://audio/music.night.2.mp3",
+      "res://audio/music.night.3.mp3",
+      "res://audio/music.night.4.mp3"
+    ]
+  },
+  "music.tower": {
+    "bus": 0,
+    "volumeDb": -8.0,
+    "maxCopies": 1,
+    "joinsAtStage": 4,
+    "layers": [
+      "res://audio/music.tower.1.mp3",
+      "res://audio/music.tower.2.mp3",
+      "res://audio/music.tower.3.mp3",
+      "res://audio/music.tower.4.mp3"
+    ]
+  },
   "amb.tower-bell": {
     "path": "res://audio/amb.tower-bell.wav",
     "bus": 1,

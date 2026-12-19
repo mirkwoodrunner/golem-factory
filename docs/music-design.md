@@ -1,6 +1,6 @@
 # Longer music
 
-**Status: decided 2026-12-18. The user approved the sample and took every recommendation in §7. Steps 1 and 2 are built (§6).** The listening sample is `public/audio/music/workshop-full.m4a`, with
+**Status: decided 2026-12-18. The user approved the sample and took every recommendation in §7. All three steps are built (§6).** The listening sample is `public/audio/music/workshop-full.m4a`, with
 `workshop-layer1.m4a` beside it (kept locally). It's one draft piece, "The Workshop", made by script in today's instruments: 2 minutes 16 seconds in
 seven sections. The first file has all four layers, and the second has the first layer alone, as a small factory hears it.
 
@@ -53,7 +53,8 @@ the tower's tune comes back as a piece.
   A load goes into the running world, so a piece already playing, such as the title's, plays on, and a rest ends at once.
 - **Pieces join as the tower rises** (decision 3). "The Workshop" and the night's piece play from the start. Another day piece joins with
   each of the tower's first three stages, and the tower's piece joins after the finale and plays first after it. Creative has every piece from
-  the start.
+  the start. A piece that has joined since the last choice plays next, day or night; until the finale has played, the music counts
+  the tower's stages before the last, so the tower's piece is new after it even when the finale waited for a screen.
 - **The night** (decision 4): while the street's lamps are lit (`DayCycle.LampsLitAt`), the next piece comes from the night's pieces. A
   piece that's playing when the lamps come on plays to its end. With "Day and night" turned off, it's always day.
 
@@ -103,6 +104,12 @@ Each one is shown to the user before it's committed. The music is sent as sound 
    their files about 16 MB: shorter than §1's two and a half minutes each. The listening files are
    `public/audio/music/belt-line-full.m4a`, `steam-waltz-full.m4a` and `aether-lamps-full.m4a` (kept locally).
 3. **The night's piece and the tower's piece.**
+   **Built 2026-12-19:** "Lamplight" (`music.night`, G minor at 66, 2:07): the music box in quarters, the bass on one
+   and three, the ticks and the tune soft. It's marked `night` in `audio.json`, and the plan reads the world's
+   `Sky.LampsLit`, which "Day and night" off keeps false. "The Clock Tower" (`music.tower`, D major at 84, 2:26): the
+   finale's lantern tune as its theme, each time ending on the fanfare's four notes going up; `joinsAtStage` 4. The
+   `finale` scenario hears it first after the finale's rest at 8 PM. The six pieces are 12 minutes 52 seconds, their
+   files about 24 MB. The listening files are `public/audio/music/lamplight-full.m4a` and `clock-tower-full.m4a`.
 
 **What isn't in it:**
 

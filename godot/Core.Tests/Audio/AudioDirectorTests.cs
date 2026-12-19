@@ -65,7 +65,7 @@ namespace GolemFactory.Tests.Audio
         [Test]
         public void EveryPiece_NamesItsFourLayers_OnTheMusicBus()
         {
-            CollectionAssert.AreEqual(new[] { "music.belts", "music.lamps", "music.waltz", "music.workshop" }, _director.Music.Pieces);
+            CollectionAssert.AreEqual(new[] { "music.belts", "music.lamps", "music.night", "music.tower", "music.waltz", "music.workshop" }, _director.Music.Pieces);
             foreach (AudioSlotDefinition piece in _director.Slots.Values.Where(s => s.IsPiece))
             {
                 CollectionAssert.AreEqual(
