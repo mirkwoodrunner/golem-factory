@@ -31,7 +31,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `font-glyphs` | the fonts cover printable Latin-1 plus → ≥ █ ░ |  |
 | `perf` | the endgame profile: its frame budget, and the garbage a frame makes | `performance-report-template.md` §4 |
 | `art` | the art against `Tools/Art/art_manifest.json` | `art-pipeline-design.md` §7.1 |
-| `audio` | every sound slot loads and is requested at its trigger, counted, never heard | `audio-design.md` §7 |
+| `audio` | every sound slot loads and is requested at its trigger, counted, never heard; a piece plays, its layers' volumes reach the mix, a rest, then stage 1's piece | `audio-design.md` §7, `music-design.md` |
 | `feel` | zoom steps, dust and pops, the card's landing, the alert strip's camera glide | `game-feel-design.md` §6 |
 | `settings` | the Settings tab with real keys, clicks and the wheel | `menus-design.md` §4 |
 | `accessibility` | Reduced motion and colour-blind marks on the `moods` street | `menus-design.md` §5 |
@@ -49,7 +49,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `city-extras` | the civic works' lots in each look, the tram's rails and round, the barge, by the factory's clock, paused and with Reduced motion, across a save | `city-backdrop-design.md` §4 |
 | `roof` | the workshop's roof from the street and the dimmed city from inside: walked out and in, what shows under the roof, what takes it off | `city-backdrop-design.md` §2a |
 | `day-night` | the hour's light indoors and out, the clock's hands, the street's lamps and the carts' lanterns at dusk and dawn, the tower's clock and its strike, the setting that keeps it day, a save at its own hour | `day-night-design.md` |
-| `finale` | what finishing the Clock Tower plays: waiting for a screen, the sweep to 8 PM, eight strokes and the city's windows, a lantern for each golem and its own music, the held skip, a save in the middle, the card, watching it again | `finale-design.md` |
+| `finale` | what finishing the Clock Tower plays: waiting for a screen, the sweep to 8 PM, eight strokes and the city's windows, a lantern for each golem and its own music, then the tower's piece, the held skip, a save in the middle, the card, watching it again | `finale-design.md` |
 | `golem-sales` | golem orders at the City Office, sold by hand | `golem-sales-design.md` |
 | `gamepad` | every verb by pad, joypad events only | `steam-deck-design.md` D4 |
 | `guide-ahead` | the guide's program step over the Workbench ahead of the guide | `guide-chapters-design.md` §9 |

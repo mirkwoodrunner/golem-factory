@@ -144,6 +144,12 @@ namespace GolemFactory.World
 
         private int StagesBuilt() => ClockTower.Site.IsComplete ? ClockTower.Site.StageCount : ClockTower.Site.StageIndex;
 
+        // The tower's piece joins once its finale has played, so that it comes first after it (docs/music-design.md §2):
+        // until then the music counts the stages before the last.
+        private int MusicStages() => Finale != null && (Finale.Due || Finale.HasTheMusic)
+            ? Math.Min(StagesBuilt(), ClockTower.Site.StageCount - 1)
+            : StagesBuilt();
+
         // The tower's new lights wait for its bell, and any wait for a full screen to close: the player sees them.
         private bool CityHidden => Finale?.HoldsCity == true || (Screens.AnyOpen && Finale?.Playing != true) || Camera.TowerPhase == TowerEventPhase.GlideIn
             || (Camera.TowerPhase == TowerEventPhase.Reveal && !Camera.TowerRevealed);
@@ -319,7 +325,7 @@ namespace GolemFactory.World
             Definitions = definitions;
             Audio = new AudioDirector(definitions != null && definitions.Tables.ContainsKey(typeof(AudioSlotDefinition))
                 ? definitions.AudioSlots
-                : null);
+                : null, musicSeed: Environment.TickCount);
             Audio.Attach();
             Belts.Configure(Conveyor, Endpoints, beltSegmentLengthTicks);
             Clock.TicksPerSecond = ticksPerSecond;
@@ -424,6 +430,11 @@ namespace GolemFactory.World
                 Definitions?.Dressing.Values, Vouchers, () => EndlessOpen,
                 cell => Grid.IsOccupied(cell) || GolemOn(cell), free: Creative);
             CityLights = new CityLights(Contracts, StagesBuilt, Creative);
+            // The music's pieces join with the tower's stages, and all at once in Creative; the lamps call the night's
+            // piece, and with "Day and night" off they're never lit (docs/music-design.md §2).
+            Audio.Music.Stages = MusicStages;
+            Audio.Music.EveryPiece = Creative;
+            Audio.Music.Night = () => Sky.LampsLit;
             CityExtras = new CityExtras(Civic, Creative);
             WorkshopView = new WorkshopView(Bounds);
             _underTheRoof = WorkshopView.Hides;
@@ -1037,6 +1048,10 @@ namespace GolemFactory.World
             {
                 Tutorial?.Playtest?.RecordEarlierSaveLoaded(Tutorial.Now);
             }
+
+            // A load's first minute isn't silent (docs/music-design.md §2): a rest ends soon, and a
+            // piece already playing, the title's, plays on.
+            Audio.Music.Loaded();
 
             // A load rebuilding the factory isn't the player placing and wrecking it: no sound,
             // and no landing or dust (Restoring).

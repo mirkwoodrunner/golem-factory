@@ -216,7 +216,14 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   `SandboxWorld.Audio.Requested`, never heard. Every slot in `data/audio.json` loads and the
   buses exist; the `golem-motion` row runs as its fixture and must request each work sound, and
   none over 90 paused frames; then the Workbench's card snap, Engage and Patent, a Claim, placing
-  and demolishing a pipe, and E at a crate each request theirs exactly once.
+  and demolishing a pipe, and E at a crate each request theirs exactly once. The music
+  (`docs/music-design.md`): after the row, `music.workshop` plays in the plan and on the player
+  with each layer at its level; the Music bus is heard (over −60 dB), falls silent (under −70 dB)
+  with every layer faded out while the piece plays on, and is heard again when they return;
+  the piece's end brings a rest, the player stops within the 2 s fade, and the tower's first stage
+  is built in the rest, so its end starts `music.belts`, the piece that joined with it, from its top,
+  and the Music bus hears it. Every piece's files load and last over a minute. The bus is read on the wall clock, in the second half of
+  400 ms listens, since the mix's buffer lags a change.
 - `feel` (Sandbox): game feel (`docs/game-feel-design.md` §6). The wheel steps to Near and the
   camera glides there and back; a depot beside the player lands with dust, pops a good when
   filled, and comes down in dust and is gone; a card dropped in the Workbench lands and the tape
@@ -384,7 +391,8 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   strokes sounds, lights more windows and draws the camera back, to 21 cells with every window lit at 8 PM. Then a lantern is up for
   each of the 40 golems on the floor, and they climb, to the finale's own music with the factory's silent. The card comes up
   with the factory's numbers, counted without the long night's windows. An Escape while it comes up, Tab and a click on the city leave it there, and a click on Keep building closes it. It ends with the lanterns out and with the HUD
-  back, the player's zoom, the tool still in hand and the player where they stood. A save and a load keep the long night, which ends at
+  back, the player's zoom, the tool still in hand and the player where they stood. A rest follows, and its end
+  starts `music.tower` first, on the plan and the player, though the lamps are lit (`docs/music-design.md` §2). A save and a load keep the long night, which ends at
   8 AM. A save in the middle plays it from the start. The Ledger's last plaque plays it again by day:
   the tower wears the stage before, then night falls and every window lights while the city's own time only ticks on. Its card plays it once more, and after it the day, the hands and the windows
   are given back. Escape held for the whole circle skips to the card with the same hour and city, its repeats don't close it, and the factory's music comes back.

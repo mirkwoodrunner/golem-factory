@@ -40,6 +40,7 @@ Read the docs before making design calls, not just the code:
 - `docs/day-night-design.md` -- the hour on the factory's clock, in the light only (built). §0: invariants.
 - `docs/finale-design.md` -- what finishing the Clock Tower plays, and its end card (built). §0: invariants.
 - `docs/golem-character-design.md` -- golems' habits, greetings, records and names. §0: invariants.
+- `docs/music-design.md` -- pieces in place of the 11-second loop, with rests, the night and the tower. §0: invariants.
 - `docs/photo-milestones-design.md` -- photo mode, and milestones hung as pictures on the workshop's wall. §0: invariants.
 - `docs/updates-design.md` -- versions, signed releases on GitHub, and updating from the title screen. §0: invariants.
 - `docs/testers.md` -- for friends testing: the first install on a Deck or Windows, updating, reporting.

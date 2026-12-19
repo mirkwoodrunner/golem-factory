@@ -35,7 +35,8 @@ namespace GolemFactory.Tests.Audio
                 AudioRules.Place, AudioRules.Demolish, AudioRules.Collect, AudioRules.Shutter, AudioRules.TowerFanfare, AudioRules.TowerBell, AudioRules.TowerStroke, AudioRules.FinaleMusic,
             };
             asked.AddRange(AuthoredData.Load().Chassis.Keys.Select(GolemFactory.World.GolemGreetings.VoiceOf));
-            asked.AddRange(Enumerable.Range(1, AudioRules.MusicLayerCount).Select(AudioRules.MusicLayer));
+            // The pieces of music are the data's: the plan plays whichever it names (docs/music-design.md §0.2).
+            asked.AddRange(_director.Music.Pieces);
             foreach (GolemWorkMotion.Motion motion in System.Enum.GetValues(typeof(GolemWorkMotion.Motion)))
             {
                 if (motion != GolemWorkMotion.Motion.None)
@@ -51,15 +52,65 @@ namespace GolemFactory.Tests.Audio
         }
 
         [Test]
-        public void EverySlot_HasItsFileUnderAudio_AndTheLoopsAreTheAmbienceAndMusic()
+        public void EverySlot_HasItsFileUnderAudio_AndTheLoopsAreTheAmbience()
         {
-            foreach (AudioSlotDefinition slot in _director.Slots.Values)
+            foreach (AudioSlotDefinition slot in _director.Slots.Values.Where(s => !s.IsPiece))
             {
                 Assert.AreEqual("res://audio/" + slot.name + ".wav", slot.path, slot.name);
-                bool shouldLoop = slot.name == AudioRules.Workshop || slot.name == AudioRules.Steam
-                    || slot.name.StartsWith("music.layer.");
+                bool shouldLoop = slot.name == AudioRules.Workshop || slot.name == AudioRules.Steam;
                 Assert.AreEqual(shouldLoop, slot.loop, slot.name);
             }
+        }
+
+        [Test]
+        public void EveryPiece_NamesItsFourLayers_OnTheMusicBus()
+        {
+            CollectionAssert.AreEqual(new[] { "music.belts", "music.lamps", "music.night", "music.tower", "music.waltz", "music.workshop" }, _director.Music.Pieces);
+            foreach (AudioSlotDefinition piece in _director.Slots.Values.Where(s => s.IsPiece))
+            {
+                CollectionAssert.AreEqual(
+                    Enumerable.Range(1, AudioRules.MusicLayerCount).Select(k => $"res://audio/{piece.name}.{k}.mp3"),
+                    piece.layers, piece.name);
+                Assert.IsTrue(string.IsNullOrEmpty(piece.path), piece.name + " names layers, not a path");
+                Assert.IsFalse(piece.loop, piece.name + " ends");
+                Assert.AreEqual(AudioBus.Music, piece.bus, piece.name);
+            }
+        }
+
+        [Test]
+        public void APiece_IsNeverQueuedAsASound()
+        {
+            Assert.IsFalse(_director.Play("music.workshop"));
+            Assert.IsEmpty(_director.Pending);
+        }
+
+        [Test]
+        public void TheMusic_RunsOnTheWallClock_ThroughAPause()
+        {
+            _director.SetLength("music.workshop", 136f);
+            var clock = new SimulationClock();
+            clock.Pause();
+            _director.Update(MusicPlan.FirstPieceAfterSeconds + 0.1f, clock, null, 0);
+            Assert.AreEqual("music.workshop", _director.Music.Playing, "the first piece starts with the game paused");
+            _director.Update(136f, clock, null, 0);
+            Assert.IsTrue(_director.Music.Resting, "and ends on the wall clock");
+        }
+
+        [Test]
+        public void TheFinale_StopsThePiece_AndARestFollows()
+        {
+            _director.SetLength("music.workshop", 136f);
+            _director.Update(MusicPlan.FirstPieceAfterSeconds + 0.1f, null, null, 0);
+            _director.LayersRest = true;
+            _director.Update(0.1f, null, null, 0);
+            Assert.IsNull(_director.Music.Playing);
+            Assert.IsFalse(_director.Music.Resting, "held, not resting");
+            _director.Update(600f, null, null, 0);
+            Assert.IsNull(_director.Music.Playing, "nothing begins while the finale has the music");
+            _director.LayersRest = false;
+            _director.Update(0.1f, null, null, 0);
+            Assert.IsTrue(_director.Music.Resting);
+            Assert.GreaterOrEqual(_director.Music.Left, MusicPlan.ShortestRestSeconds - 0.2f);
         }
 
         [Test]
