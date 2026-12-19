@@ -71,6 +71,10 @@ namespace GolemFactory.Nodes
         /// <summary>The volume, in dB, the playing piece's layer is at. For scenarios.</summary>
         public float MusicLayerDb(int layer) =>
             _musicPiece != null && _pieces.TryGetValue(_musicPiece, out AudioStreamSynchronized piece) ? piece.GetSyncStreamVolume(layer - 1) : -80f;
+        /// <summary>How long a piece is, from its first layer's file, or 0 if it didn't load. For scenarios.</summary>
+        public float PieceSeconds(string piece) =>
+            _pieces.TryGetValue(piece, out AudioStreamSynchronized stream) ? (float)stream.GetSyncStream(0).GetLength() : 0f;
+
         public bool IsPlaying(string slot) => _flat.TryGetValue(slot, out AudioStreamPlayer player) && player.Playing;
         private float _hiss;
 

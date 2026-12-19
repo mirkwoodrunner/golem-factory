@@ -168,6 +168,109 @@ namespace GolemFactory.Tests.Audio
         }
 
         [Test]
+        public void APiece_WaitsForItsStage_AndPlaysBeforeAnyRepeat_WhenItJoins()
+        {
+            var joinsAt = new Dictionary<string, int> { ["w"] = 0, ["b"] = 1, ["c"] = 2, ["d"] = 3 };
+            for (int seed = 0; seed < 20; seed++)
+            {
+                int stages = 0;
+                var plan = new MusicPlan(joinsAt.Keys, _ => Length, seed, piece => joinsAt[piece]) { Stages = () => stages };
+                plan.Advance(MusicPlan.FirstPieceAfterSeconds, false);
+                for (int i = 0; i < 3; i++)
+                {
+                    Assert.AreEqual("w", plan.Playing, "only the first piece before any stage");
+                    plan.Advance(plan.Left, false);
+                    plan.Advance(plan.Left, false);
+                }
+                stages = 1;
+                Assert.AreEqual("w", plan.Playing, "a piece playing when a stage is built plays on");
+                plan.Advance(plan.Left, false);
+                plan.Advance(plan.Left, false);
+                Assert.AreEqual("b", plan.Playing, $"seed {seed}: the piece that joined comes next");
+                stages = 3;
+                plan.Advance(plan.Left, false);
+                plan.Advance(plan.Left, false);
+                var next = new List<string> { plan.Playing };
+                plan.Advance(plan.Left, false);
+                plan.Advance(plan.Left, false);
+                next.Add(plan.Playing);
+                CollectionAssert.AreEquivalent(new[] { "c", "d" }, next, $"seed {seed}: both new pieces before any repeat");
+            }
+        }
+
+        [Test]
+        public void Creative_HasEveryPieceFromTheStart()
+        {
+            var joinsAt = new Dictionary<string, int> { ["w"] = 0, ["b"] = 1, ["c"] = 2, ["d"] = 3 };
+            var plan = new MusicPlan(joinsAt.Keys, _ => Length, 3, piece => joinsAt[piece]) { EveryPiece = true };
+            plan.Advance(MusicPlan.FirstPieceAfterSeconds, false);
+            var order = new List<string>();
+            for (int i = 0; i < 4; i++)
+            {
+                order.Add(plan.Playing);
+                plan.Advance(plan.Left, false);
+                plan.Advance(plan.Left, false);
+            }
+            CollectionAssert.AreEquivalent(joinsAt.Keys, order);
+        }
+
+        [Test]
+        public void NoPieceJoinedYet_IsSilence_UntilOneJoins()
+        {
+            int stages = 0;
+            var plan = new MusicPlan(new[] { "b" }, _ => Length, 1, _ => 1) { Stages = () => stages };
+            plan.Advance(1000f, false);
+            Assert.IsNull(plan.Playing);
+            Assert.AreEqual(0, plan.Started);
+            stages = 1;
+            plan.Advance(MusicPlan.FirstPieceAfterSeconds, false);
+            Assert.AreEqual("b", plan.Playing, "within a second of joining");
+        }
+
+        [Test]
+        public void TheWorld_JoinsADayPiece_WithEachOfTheTowersFirstThreeStages()
+        {
+            var definitions = AuthoredData.Load();
+            var world = GolemFactory.World.SandboxWorld.Compose(definitions, GolemFactory.Tests.World.SandboxSetupTests.LoadReal(),
+                GolemFactory.Tests.Data.PlaceableCatalogTests.LoadReal(definitions));
+            try
+            {
+                MusicPlan music = world.Audio.Music;
+                Assert.AreEqual(4, world.ClockTower.Site.StageCount);
+                CollectionAssert.AreEqual(new[] { "music.workshop" }, music.Pieces.Where(music.HasJoined));
+                string[] joined = { "music.belts", "music.waltz", "music.lamps" };
+                for (int stage = 1; stage <= 3; stage++)
+                {
+                    world.ClockTower.Site.RestoreProgress(stage, 0L, false);
+                    Assert.IsTrue(music.HasJoined(joined[stage - 1]), $"stage {stage}");
+                    Assert.AreEqual(stage + 1, music.Pieces.Count(music.HasJoined), $"stage {stage}");
+                }
+            }
+            finally
+            {
+                world.Dispose();
+            }
+        }
+
+        [Test]
+        public void ACreativeWorld_HasEveryPiece()
+        {
+            var definitions = AuthoredData.Load();
+            var setup = GolemFactory.Tests.World.SandboxSetupTests.LoadReal();
+            setup.creativeMode = true;
+            var world = GolemFactory.World.SandboxWorld.Compose(definitions, setup,
+                GolemFactory.Tests.Data.PlaceableCatalogTests.LoadReal(definitions));
+            try
+            {
+                Assert.IsTrue(world.Audio.Music.Pieces.All(world.Audio.Music.HasJoined));
+            }
+            finally
+            {
+                world.Dispose();
+            }
+        }
+
+        [Test]
         public void APieceWithNoLengthYet_LastsTheDefault()
         {
             var plan = new MusicPlan(new[] { "music.workshop" }, _ => 0f, 1);

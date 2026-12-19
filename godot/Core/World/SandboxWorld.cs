@@ -424,6 +424,9 @@ namespace GolemFactory.World
                 Definitions?.Dressing.Values, Vouchers, () => EndlessOpen,
                 cell => Grid.IsOccupied(cell) || GolemOn(cell), free: Creative);
             CityLights = new CityLights(Contracts, StagesBuilt, Creative);
+            // The music's pieces join with the tower's stages, and all at once in Creative (docs/music-design.md §2).
+            Audio.Music.Stages = StagesBuilt;
+            Audio.Music.EveryPiece = Creative;
             CityExtras = new CityExtras(Civic, Creative);
             WorkshopView = new WorkshopView(Bounds);
             _underTheRoof = WorkshopView.Hides;

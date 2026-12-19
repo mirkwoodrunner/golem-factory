@@ -64,6 +64,7 @@ The roadmap's list, as slots. "Trigger" is the one place in code that asks for i
 | `ui.collect` | UI | goods taken from a crate: E, or the Crate screen's Take | decision 3 |
 | `ui.shutter` | UI | a picture taken in photo mode (`photo-milestones-design.md` §1) | a camera's shutter, synthesized (`Tools/Audio/synth_ui.py`) |
 | `music.workshop` | Music | `MusicPlan` (`music-design.md` §2): a piece, then a rest of 60 to 150 s | a piece of four MP3 layers in step, faded in by factory size (§4); it replaced the 11-second loop `music.layer.1`…`.4` on 2026-12-18 |
+| `music.belts`, `music.waltz`, `music.lamps` | Music | the same, once the tower's stage 1, 2 or 3 is built (`joinsAtStage`); all from the start in Creative | the day's other pieces, made as `music.workshop` is |
 | `music.tower-fanfare` | Music | `ClockTowerStageCompletedEvent` | ducks the layers while it plays |
 | `amb.tower-bell` | Ambience | 8 AM and 8 PM, once the tower is finished (`day-night-design.md` §7) | the fanfare's bell, low, struck twice |
 | `voice.scavenger`, `voice.overclocker`, `voice.presser`, `voice.hauler`, `voice.zeppelin` | Effects | a golem greets the player (`golem-character-design.md` §2); played at the golem's own pitch | a short chirp, high for the Scavenger and low for the Zeppelin |
@@ -92,8 +93,8 @@ key fails the load; a missing file fails the `audio` scenario (§7).
     Faded over 4 s, and a layer never drops out because one golem was wrecked (it needs the
     count to fall below 80% of its threshold). A piece starts with the layers the factory has
     then (`music-design.md` §3).
-- **`MusicPlan`** (owned by the director): which piece plays and when, on the wall clock, and the
-  rests between pieces (`music-design.md` §2, §5).
+- **`MusicPlan`** (owned by the director): which piece plays and when, on the wall clock, the
+  rests between pieces, and which pieces have joined with the tower's stages (`music-design.md` §2, §5).
   - `Audible(position, viewCentre, viewHalfSize)`: the off-screen cut, nothing past 25% of a
     screen width off it. Panning and quieting toward the edge are Godot's
     (`AudioStreamPlayer2D`, the camera as listener).

@@ -68,7 +68,8 @@ namespace GolemFactory.Audio
                 }
             }
             pieces.Sort(StringComparer.Ordinal);
-            Music = new MusicPlan(pieces, piece => _lengths.TryGetValue(piece, out float length) ? length : 0f, musicSeed);
+            Music = new MusicPlan(pieces, piece => _lengths.TryGetValue(piece, out float length) ? length : 0f, musicSeed,
+                piece => _slots[piece].joinsAtStage);
         }
 
         /// <summary>Which piece of music plays, and the rests between them (docs/music-design.md §2).</summary>

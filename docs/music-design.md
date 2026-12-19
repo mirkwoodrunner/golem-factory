@@ -1,6 +1,6 @@
 # Longer music
 
-**Status: decided 2026-12-18. The user approved the sample and took every recommendation in §7. Step 1 is built (§6).** The listening sample is `public/audio/music/workshop-full.m4a`, with
+**Status: decided 2026-12-18. The user approved the sample and took every recommendation in §7. Steps 1 and 2 are built (§6).** The listening sample is `public/audio/music/workshop-full.m4a`, with
 `workshop-layer1.m4a` beside it (kept locally). It's one draft piece, "The Workshop", made by script in today's instruments: 2 minutes 16 seconds in
 seven sections. The first file has all four layers, and the second has the first layer alone, as a small factory hears it.
 
@@ -95,6 +95,13 @@ Each one is shown to the user before it's committed. The music is sent as sound 
    `audio` scenario confirmed that a layer's volume reaches the mix while the piece plays. The fanfare doesn't duck
    the music, and never did: §2 of `audio-design.md` says it does, but nothing was built. That's left as it was.
 2. **The day's pieces** and their joining with the tower's stages.
+   **Built 2026-12-19:** "The Belt Line" (`music.belts`, A minor at 100, 2:03), "The Steam Waltz" (`music.waltz`,
+   F major in three at 108, 1:53) and "Aether Lamps" (`music.lamps`, E minor at 96, 2:08), joining at the tower's
+   stages 1, 2 and 3 (`joinsAtStage` in `audio.json`). `music_pieces.py` now writes every piece through one `Piece`
+   engine; "The Workshop" comes out sample for sample as before. A piece that joins mid-round plays before any piece
+   repeats, so a new stage's piece is usually the next one heard. The four day pieces are 8 minutes 20 seconds, and
+   their files about 16 MB: shorter than §1's two and a half minutes each. The listening files are
+   `public/audio/music/belt-line-full.m4a`, `steam-waltz-full.m4a` and `aether-lamps-full.m4a` (kept locally).
 3. **The night's piece and the tower's piece.**
 
 **What isn't in it:**

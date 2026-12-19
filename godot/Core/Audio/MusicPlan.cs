@@ -5,7 +5,8 @@ namespace GolemFactory.Audio
 {
     /// <summary>
     /// Which piece of music plays, and when (docs/music-design.md §2): pieces one after another, a
-    /// rest of the factory alone between them, in a shuffled order. Owned by <see cref="AudioDirector"/>.
+    /// rest of the factory alone between them, in a shuffled order, from the pieces that have joined
+    /// with the Clock Tower's stages. Owned by <see cref="AudioDirector"/>.
     /// It counts wall-clock seconds, never ticks, so the music doesn't speed up at 4x and goes on while
     /// the game is paused (§0.4). No rule reads it (§0.1).
     /// </summary>
@@ -24,22 +25,34 @@ namespace GolemFactory.Audio
         private readonly List<string> _pieces;
         private readonly Func<string, float> _lengthOf;
         private readonly Random _random;
-        private readonly List<string> _bag = new List<string>();
+        private readonly Func<string, int> _joinsAt;
+        private readonly HashSet<string> _played = new HashSet<string>();
         private float _left = FirstPieceAfterSeconds;
         private bool _held;
 
         /// <param name="pieces">The pieces that may play, as slot names.</param>
         /// <param name="lengthOf">A piece's length in seconds, or 0 when not known.</param>
         /// <param name="seed">The session's seed for the order and the rests.</param>
-        public MusicPlan(IEnumerable<string> pieces, Func<string, float> lengthOf, int seed)
+        /// <param name="joinsAt">How many of the tower's stages a piece waits for; none waits when not given.</param>
+        public MusicPlan(IEnumerable<string> pieces, Func<string, float> lengthOf, int seed, Func<string, int> joinsAt = null)
         {
             _pieces = new List<string>(pieces ?? Array.Empty<string>());
             _lengthOf = lengthOf ?? (_ => 0f);
             _random = new Random(seed);
+            _joinsAt = joinsAt ?? (_ => 0);
         }
 
-        /// <summary>Every piece that may play.</summary>
+        /// <summary>Every piece there is, joined or not.</summary>
         public IReadOnlyList<string> Pieces => _pieces;
+
+        /// <summary>How many of the Clock Tower's stages are built, read when a piece is chosen; none when not set.</summary>
+        public Func<int> Stages { get; set; }
+
+        /// <summary>Creative: every piece has joined from the start (docs/music-design.md §2).</summary>
+        public bool EveryPiece { get; set; }
+
+        /// <summary>Whether <paramref name="piece"/> may play yet: it joins with the tower's stages (decision 3).</summary>
+        public bool HasJoined(string piece) => EveryPiece || _joinsAt(piece) <= (Stages?.Invoke() ?? 0);
 
         /// <summary>The piece playing now, or null in a rest, before the first piece, or while the finale has the music.</summary>
         public string Playing { get; private set; }
@@ -88,7 +101,14 @@ namespace GolemFactory.Audio
                 }
                 else
                 {
-                    Begin(Next());
+                    string next = Next();
+                    if (next == null)
+                    {
+                        // No piece has joined: look again in a moment.
+                        _left = FirstPieceAfterSeconds;
+                        break;
+                    }
+                    Begin(next);
                 }
             }
         }
@@ -122,23 +142,36 @@ namespace GolemFactory.Audio
         }
 
         /// <summary>
-        /// The next piece: every piece plays once before any plays again, and never the same piece
-        /// twice in a row when there is another.
+        /// The next piece, from those that have joined: every one plays once before any plays again, so
+        /// a piece that has just joined comes before a repeat; and never the same piece twice in a row
+        /// when there is another. Null when none has joined. Runs once a piece, not once a frame.
         /// </summary>
         private string Next()
         {
-            if (_bag.Count == 0)
+            var joined = new List<string>();
+            foreach (string piece in _pieces)
             {
-                _bag.AddRange(_pieces);
+                if (HasJoined(piece))
+                {
+                    joined.Add(piece);
+                }
             }
-            // The bag holds the last piece only just after it's refilled, and then holds every piece.
-            int pick = _random.Next(_bag.Count);
-            if (_bag.Count > 1 && _bag[pick] == Last)
+            if (joined.Count == 0)
             {
-                pick = (pick + 1 + _random.Next(_bag.Count - 1)) % _bag.Count;
+                return null;
             }
-            string next = _bag[pick];
-            _bag.RemoveAt(pick);
+            List<string> fresh = joined.FindAll(piece => !_played.Contains(piece));
+            if (fresh.Count == 0)
+            {
+                _played.Clear();
+                fresh = joined;
+            }
+            if (fresh.Count > 1)
+            {
+                fresh.Remove(Last);
+            }
+            string next = fresh[_random.Next(fresh.Count)];
+            _played.Add(next);
             return next;
         }
 

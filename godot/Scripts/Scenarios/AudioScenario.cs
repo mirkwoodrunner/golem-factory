@@ -21,7 +21,8 @@ namespace GolemFactory.Nodes.Scenarios
     /// the Workbench's card snap, Engage and Patent, a Claim, placing, demolishing and
     /// collecting each ask for theirs. The music (docs/music-design.md): a piece is playing, its
     /// layers' volumes change while it plays (the Music bus falls silent with none, and comes back),
-    /// a rest follows its end, and the next piece starts from its top.
+    /// a rest follows its end, and with the tower's first stage built in the rest, the next piece is
+    /// the one that joined with it, heard from its top. Every piece's files load.
     /// </summary>
     public sealed class AudioScenario : IScenario
     {
@@ -41,6 +42,9 @@ namespace GolemFactory.Nodes.Scenarios
         private float _musicPosition;
         private float _musicPeak = -200f;
         private string _musicVerdict;
+
+        /// <summary>The piece that joins with the tower's first stage (<c>joinsAtStage</c> in audio.json).</summary>
+        private const string JoinsWithStageOne = "music.belts";
 
         /// <summary>Real milliseconds to listen for: the mix runs on the wall clock, and a headless frame takes less.</summary>
         private const ulong ListenMsec = 400;
@@ -228,21 +232,38 @@ namespace GolemFactory.Nodes.Scenarios
                         _problems.Add("the player still plays in the rest");
                     }
                     float rest = plan.Left;
+                    // The tower's first stage is built in the rest: its piece joins and comes next (docs/music-design.md §2).
+                    _world.ClockTower.Site.RestoreProgress(1, 0L, false);
                     _world.Audio.Update(plan.Left + 0.01f, null, null, 0);
                     _musicVerdict += $", a {rest:F0} s rest";
                     _music = 5;
                     return false;
-                default:
+                case 5:
                     // The next piece, from its top.
-                    if (plan.Started != 2 || plan.Playing != piece || _audio.MusicPlaying != piece)
+                    if (plan.Started != 2 || plan.Playing != JoinsWithStageOne || _audio.MusicPlaying != JoinsWithStageOne)
                     {
-                        _problems.Add($"after the rest the plan plays {plan.Playing ?? "nothing"} (piece {plan.Started}), the player {_audio.MusicPlaying ?? "nothing"}");
+                        _problems.Add($"after the rest and stage 1 the plan plays {plan.Playing ?? "nothing"} (piece {plan.Started}), the player {_audio.MusicPlaying ?? "nothing"}");
+                        return true;
                     }
-                    else if (_audio.MusicPosition > 1f)
+                    if (_audio.MusicPosition > 1f)
                     {
                         _problems.Add($"the next piece began {_audio.MusicPosition:F1} s in");
                     }
-                    _musicVerdict += ", then the piece again from its top";
+                    _musicPosition = _audio.MusicPosition;
+                    Listen();
+                    _music = 6;
+                    return false;
+                default:
+                    if (!Listened())
+                    {
+                        return false;
+                    }
+                    if (_audio.MusicPosition <= _musicPosition || _musicPeak < -60f)
+                    {
+                        _problems.Add($"{JoinsWithStageOne} stands at {_audio.MusicPosition:F2} s, the Music bus at {_musicPeak:F0} dB");
+                    }
+                    _world.ClockTower.Site.RestoreProgress(0, 0L, false);
+                    _musicVerdict += $", then stage 1's {JoinsWithStageOne} from its top at {_musicPeak:F0} dB";
                     return true;
             }
         }
@@ -261,6 +282,13 @@ namespace GolemFactory.Nodes.Scenarios
             if (_audio.MissingSlots.Count > 0)
             {
                 _problems.Add("no file for " + string.Join(", ", _audio.MissingSlots));
+            }
+            foreach (string piece in _world.Audio.Music.Pieces)
+            {
+                if (_audio.PieceSeconds(piece) < 60f)
+                {
+                    _problems.Add($"{piece} lasts {_audio.PieceSeconds(piece):F0} s");
+                }
             }
             if (_audio.LoadedSlots != _world.Audio.Slots.Count)
             {

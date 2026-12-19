@@ -126,6 +126,42 @@
       "res://audio/music.workshop.4.mp3"
     ]
   },
+  "music.belts": {
+    "bus": 0,
+    "volumeDb": -8.0,
+    "maxCopies": 1,
+    "joinsAtStage": 1,
+    "layers": [
+      "res://audio/music.belts.1.mp3",
+      "res://audio/music.belts.2.mp3",
+      "res://audio/music.belts.3.mp3",
+      "res://audio/music.belts.4.mp3"
+    ]
+  },
+  "music.waltz": {
+    "bus": 0,
+    "volumeDb": -8.0,
+    "maxCopies": 1,
+    "joinsAtStage": 2,
+    "layers": [
+      "res://audio/music.waltz.1.mp3",
+      "res://audio/music.waltz.2.mp3",
+      "res://audio/music.waltz.3.mp3",
+      "res://audio/music.waltz.4.mp3"
+    ]
+  },
+  "music.lamps": {
+    "bus": 0,
+    "volumeDb": -8.0,
+    "maxCopies": 1,
+    "joinsAtStage": 3,
+    "layers": [
+      "res://audio/music.lamps.1.mp3",
+      "res://audio/music.lamps.2.mp3",
+      "res://audio/music.lamps.3.mp3",
+      "res://audio/music.lamps.4.mp3"
+    ]
+  },
   "amb.tower-bell": {
     "path": "res://audio/amb.tower-bell.wav",
     "bus": 1,

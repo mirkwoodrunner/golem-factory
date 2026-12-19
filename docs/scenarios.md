@@ -220,8 +220,9 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   (`docs/music-design.md`): after the row, `music.workshop` plays in the plan and on the player
   with each layer at its level; the Music bus is heard (over −60 dB), falls silent (under −70 dB)
   with every layer faded out while the piece plays on, and is heard again when they return;
-  the piece's end brings a rest, the player stops within the 2 s fade, and the rest's end starts
-  the piece again from its top. The bus is read on the wall clock, in the second half of
+  the piece's end brings a rest, the player stops within the 2 s fade, and the tower's first stage
+  is built in the rest, so its end starts `music.belts`, the piece that joined with it, from its top,
+  and the Music bus hears it. Every piece's files load and last over a minute. The bus is read on the wall clock, in the second half of
   400 ms listens, since the mix's buffer lags a change.
 - `feel` (Sandbox): game feel (`docs/game-feel-design.md` §6). The wheel steps to Near and the
   camera glides there and back; a depot beside the player lands with dust, pops a good when

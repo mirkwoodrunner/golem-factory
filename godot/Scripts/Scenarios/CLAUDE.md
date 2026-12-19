@@ -31,7 +31,7 @@ broadly inside a step to get past one: return a failure string instead.
 | `font-glyphs` | the fonts cover printable Latin-1 plus → ≥ █ ░ |  |
 | `perf` | the endgame profile: its frame budget, and the garbage a frame makes | `performance-report-template.md` §4 |
 | `art` | the art against `Tools/Art/art_manifest.json` | `art-pipeline-design.md` §7.1 |
-| `audio` | every sound slot loads and is requested at its trigger, counted, never heard; a piece plays, its layers' volumes reach the mix, a rest, the next piece | `audio-design.md` §7, `music-design.md` |
+| `audio` | every sound slot loads and is requested at its trigger, counted, never heard; a piece plays, its layers' volumes reach the mix, a rest, then stage 1's piece | `audio-design.md` §7, `music-design.md` |
 | `feel` | zoom steps, dust and pops, the card's landing, the alert strip's camera glide | `game-feel-design.md` §6 |
 | `settings` | the Settings tab with real keys, clicks and the wheel | `menus-design.md` §4 |
 | `accessibility` | Reduced motion and colour-blind marks on the `moods` street | `menus-design.md` §5 |

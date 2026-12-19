@@ -44,6 +44,12 @@ namespace GolemFactory.Audio
         /// </summary>
         public List<string> layers = new List<string>();
 
+        /// <summary>
+        /// A piece plays once this many of the Clock Tower's stages are built (docs/music-design.md §2,
+        /// decision 3): 0 from the start. Creative has every piece.
+        /// </summary>
+        public int joinsAtStage;
+
         /// <summary>Whether this slot is a piece of music rather than one file.</summary>
         public bool IsPiece => layers != null && layers.Count > 0;
     }
