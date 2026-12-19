@@ -1,6 +1,6 @@
 # Longer music
 
-**Status: decided 2026-12-18. The user approved the sample and took every recommendation in §7; step 1 is next (§6).** The listening sample is `public/audio/music/workshop-full.m4a`, with
+**Status: decided 2026-12-18. The user approved the sample and took every recommendation in §7. Step 1 is built (§6).** The listening sample is `public/audio/music/workshop-full.m4a`, with
 `workshop-layer1.m4a` beside it (kept locally). It's one draft piece, "The Workshop", made by script in today's instruments: 2 minutes 16 seconds in
 seven sections. The first file has all four layers, and the second has the first layer alone, as a small factory hears it.
 
@@ -50,6 +50,7 @@ the tower's tune comes back as a piece.
   a different length each time, and then the next piece starts.
 - **The order is shuffled:** every piece that has joined plays once before any plays again, and never the same piece twice in a row.
 - **A new game or a load** starts a piece within two seconds, so the first minute isn't silent. The title screen plays the first piece.
+  A load goes into the running world, so a piece already playing, such as the title's, plays on, and a rest ends at once.
 - **Pieces join as the tower rises** (decision 3). "The Workshop" and the night's piece play from the start. Another day piece joins with
   each of the tower's first three stages, and the tower's piece joins after the finale and plays first after it. Creative has every piece from
   the start.
@@ -89,6 +90,10 @@ the tower's tune comes back as a piece.
 Each one is shown to the user before it's committed. The music is sent as sound files.
 
 1. **The player and the plan,** with "The Workshop" as the only piece, and the rests between plays. Today's loop and its four slots go.
+   **Built 2026-12-18:** `Core/Audio/MusicPlan`, the `music.workshop` slot (`layers` in `audio.json`), `AudioNode`'s
+   one player, `Tools/Audio/music_pieces.py`, and `verify_audio.py` on MP3. The piece is 4.4 MB in four layers. The
+   `audio` scenario confirmed that a layer's volume reaches the mix while the piece plays. The fanfare doesn't duck
+   the music, and never did: §2 of `audio-design.md` says it does, but nothing was built. That's left as it was.
 2. **The day's pieces** and their joining with the tower's stages.
 3. **The night's piece and the tower's piece.**
 

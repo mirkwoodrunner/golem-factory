@@ -8,8 +8,9 @@ namespace GolemFactory.Nodes
     /// <summary>
     /// Plays what Core's <see cref="AudioDirector"/> decided (docs/audio-design.md §0 invariant 2):
     /// it makes the buses, loads every slot in <c>data/audio.json</c>, keeps the loops running at
-    /// the levels the director reads, and each frame starts the sounds it queued. It decides
-    /// nothing itself. <see cref="WorldNode"/> adds it, so every scene with a world has one.
+    /// the levels the director reads, plays the piece of music its <see cref="MusicPlan"/> names,
+    /// and each frame starts the sounds it queued. It decides nothing itself. <see cref="WorldNode"/>
+    /// adds it, so every scene with a world has one.
     ///
     /// <para>
     /// Under <c>--scenario</c> (and <c>--demo</c>) the Master bus is muted and the player's
@@ -37,15 +38,39 @@ namespace GolemFactory.Nodes
         // takes it: made for every sound, they were engine objects .NET had to stop the game to clear away.
         private readonly Stack<AudioStreamPlayer2D> _spare = new Stack<AudioStreamPlayer2D>();
         private readonly Dictionary<AudioBus, StringName> _busNames = new Dictionary<AudioBus, StringName>();
-        private static readonly string[] LayerNames = MakeLayerNames();
         private readonly List<string> _missing = new List<string>();
         private readonly float[] _layerLevels = new float[AudioRules.MusicLayerCount];
         // The sounds on their way out, and how loud each still is, 0 to 1.
         private readonly Dictionary<string, float> _fading = new Dictionary<string, float>();
         private AudioDirector _director;
 
+        // The music (docs/music-design.md §5): one player, and each piece its four layers in step.
+        private readonly Dictionary<string, AudioStreamSynchronized> _pieces = new Dictionary<string, AudioStreamSynchronized>();
+        private readonly List<AudioStream> _layerStreams = new List<AudioStream>();
+        private readonly float[] _layerDb = new float[AudioRules.MusicLayerCount];
+        private AudioStreamPlayer _music;
+        private string _musicPiece;
+        private int _musicStarted;
+        private float _musicFade;
+
         /// <summary>How loud a music layer is, 0 to 1, and whether an unplaced sound is playing. For scenarios.</summary>
         public float LayerLevel(int layer) => _layerLevels[layer - 1];
+
+        /// <summary>
+        /// For the <c>audio</c> scenario only: how many layers play, in place of the factory's count, so
+        /// it can hear a layer's volume change while a piece plays. Null is the factory's.
+        /// </summary>
+        internal int? LayersForCheck { get; set; }
+
+        /// <summary>The piece the music player is playing, or null. For scenarios.</summary>
+        public string MusicPlaying => _music != null && _music.Playing ? _musicPiece : null;
+
+        /// <summary>How far into its piece the music player is, in seconds. For scenarios.</summary>
+        public float MusicPosition => _music != null && _music.Playing ? (float)_music.GetPlaybackPosition() : 0f;
+
+        /// <summary>The volume, in dB, the playing piece's layer is at. For scenarios.</summary>
+        public float MusicLayerDb(int layer) =>
+            _musicPiece != null && _pieces.TryGetValue(_musicPiece, out AudioStreamSynchronized piece) ? piece.GetSyncStreamVolume(layer - 1) : -80f;
         public bool IsPlaying(string slot) => _flat.TryGetValue(slot, out AudioStreamPlayer player) && player.Playing;
         private float _hiss;
 
@@ -124,6 +149,13 @@ namespace GolemFactory.Nodes
             Silence();
             _loops.Clear();
             _flat.Clear();
+            _music = null;
+            foreach (AudioStream layer in _layerStreams)
+            {
+                layer.Dispose();
+            }
+            _layerStreams.Clear();
+            _pieces.Clear();
             // Let go of C#'s own hold on each sound now: Godot counts what is still held before
             // .NET disposes its wrappers, so a wrapper the collector hadn't reached yet still read
             // as a leak on some runs and not others.
@@ -180,6 +212,11 @@ namespace GolemFactory.Nodes
 
         private void Load(AudioSlotDefinition slot)
         {
+            if (slot.IsPiece)
+            {
+                LoadPiece(slot);
+                return;
+            }
             if (string.IsNullOrEmpty(slot.path) || !ResourceLoader.Exists(slot.path))
             {
                 _missing.Add(slot.name);
@@ -217,6 +254,39 @@ namespace GolemFactory.Nodes
                 };
                 AddChild(player);
                 _flat[slot.name] = player;
+            }
+        }
+
+        /// <summary>
+        /// A piece of music: its layers as one <see cref="AudioStreamSynchronized"/>, which keeps them in
+        /// step to the sample and lets each layer's volume change while it plays (docs/music-design.md §5).
+        /// </summary>
+        private void LoadPiece(AudioSlotDefinition slot)
+        {
+            var piece = new AudioStreamSynchronized { StreamCount = slot.layers.Count };
+            for (int i = 0; i < slot.layers.Count; i++)
+            {
+                string path = slot.layers[i];
+                if (!ResourceLoader.Exists(path))
+                {
+                    _missing.Add(slot.name);
+                    GD.PushError($"audio.json: {slot.name} has no layer at {path}");
+                    piece.Dispose();
+                    return;
+                }
+                var layer = GD.Load<AudioStream>(path);
+                _layerStreams.Add(layer);
+                piece.SetSyncStream(i, layer);
+                piece.SetSyncStreamVolume(i, -80f);
+            }
+            _streams[slot.name] = piece;
+            _pieces[slot.name] = piece;
+            // The plan times a piece by its first layer: every layer is the same length (§0.3).
+            _director.SetLength(slot.name, (float)piece.GetSyncStream(0).GetLength());
+            if (_music == null)
+            {
+                _music = new AudioStreamPlayer { Name = "Music", Bus = slot.bus.ToString() };
+                AddChild(_music);
             }
         }
 
@@ -262,30 +332,70 @@ namespace GolemFactory.Nodes
         {
             _hiss = Mathf.MoveToward(_hiss, _director.SteamHiss, HissFollowRate * seconds);
             float fade = seconds / (_director.LayersRest ? AudioRules.RestFadeSeconds : AudioRules.LayerFadeSeconds);
+            int layers = LayersForCheck ?? _director.MusicLayers;
             for (int i = 0; i < _layerLevels.Length; i++)
             {
-                _layerLevels[i] = Mathf.MoveToward(_layerLevels[i], i < _director.MusicLayers && !_director.LayersRest ? 1f : 0f, fade);
+                _layerLevels[i] = Mathf.MoveToward(_layerLevels[i], i < layers && !_director.LayersRest ? 1f : 0f, fade);
             }
 
             foreach (KeyValuePair<string, AudioStreamPlayer> entry in _loops)
             {
                 AudioSlotDefinition slot = _director.Slots[entry.Key];
-                float level = 1f;
-                if (entry.Key == AudioRules.Steam)
-                {
-                    level = _hiss;
-                }
-                else
-                {
-                    for (int i = 0; i < _layerLevels.Length; i++)
-                    {
-                        if (entry.Key == LayerNames[i])
-                        {
-                            level = _layerLevels[i];
-                        }
-                    }
-                }
+                float level = entry.Key == AudioRules.Steam ? _hiss : 1f;
                 entry.Value.VolumeDb = slot.volumeDb + AudioRules.SliderToDb(level);
+            }
+            UpdateMusic(seconds);
+        }
+
+        /// <summary>
+        /// Starts the piece the plan has begun from its top, fades one the plan has stopped (the
+        /// finale's, §4: a piece that ends by itself is silent by then), and sets each layer's volume.
+        /// </summary>
+        private void UpdateMusic(float seconds)
+        {
+            MusicPlan plan = _director.Music;
+            if (_music == null)
+            {
+                return;
+            }
+            if (plan.Started != _musicStarted && plan.Playing != null && _pieces.TryGetValue(plan.Playing, out AudioStreamSynchronized next))
+            {
+                _musicStarted = plan.Started;
+                _musicPiece = plan.Playing;
+                // A piece starts with as many layers as the factory has then (§3), rather than fading them in.
+                for (int i = 0; i < _layerLevels.Length; i++)
+                {
+                    _layerLevels[i] = i < _director.MusicLayers && !_director.LayersRest ? 1f : 0f;
+                    _layerDb[i] = float.NaN;
+                }
+                _musicFade = 1f;
+                _music.Stream = next;
+                _music.VolumeDb = _director.Slots[_musicPiece].volumeDb;
+                _music.Play();
+            }
+            if (_musicPiece == null)
+            {
+                return;
+            }
+            if (plan.Playing == null && _music.Playing)
+            {
+                _musicFade = Mathf.MoveToward(_musicFade, 0f, seconds / AudioRules.RestFadeSeconds);
+                _music.VolumeDb = _director.Slots[_musicPiece].volumeDb + AudioRules.SliderToDb(_musicFade);
+                if (_musicFade <= 0f)
+                {
+                    _music.Stop();
+                }
+            }
+            // Set only when a level moves: the stream's volumes are read by the mix as it plays.
+            AudioStreamSynchronized piece = _pieces[_musicPiece];
+            for (int i = 0; i < _layerLevels.Length; i++)
+            {
+                float db = AudioRules.SliderToDb(_layerLevels[i]);
+                if (!(Mathf.Abs(db - _layerDb[i]) < 0.01f))
+                {
+                    piece.SetSyncStreamVolume(i, db);
+                    _layerDb[i] = db;
+                }
             }
         }
 
@@ -352,16 +462,6 @@ namespace GolemFactory.Nodes
             // This node isn't a Node2D, so a child's position is its world position.
             player.Position = GridConversions.PointToWorld(request.Position);
             player.Play();
-        }
-
-        private static string[] MakeLayerNames()
-        {
-            var names = new string[AudioRules.MusicLayerCount];
-            for (int i = 0; i < names.Length; i++)
-            {
-                names[i] = AudioRules.MusicLayer(i + 1);
-            }
-            return names;
         }
 
         // --- Volume controls (decision 4) --------------------------------------------------

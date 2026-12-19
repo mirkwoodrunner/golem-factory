@@ -33,9 +33,7 @@ namespace GolemFactory.Audio
         /// <summary>The finale's own piece, which the factory's layers rest for.</summary>
         public const string FinaleMusic = "music.finale";
 
-        /// <summary>The music layers, quietest first: <c>music.layer.1</c> to <c>.4</c>.</summary>
-        public static string MusicLayer(int layer) => "music.layer." + layer;
-
+        /// <summary>How many layers every piece of music has, quietest first (docs/music-design.md §1).</summary>
         public const int MusicLayerCount = 4;
 
         // --- The steam hiss ------------------------------------------------------------------
@@ -62,7 +60,7 @@ namespace GolemFactory.Audio
         /// <summary>How long a layer takes to fade in or out, in seconds.</summary>
         public const float LayerFadeSeconds = 4f;
 
-        /// <summary>How long the layers take to make way for the finale.</summary>
+        /// <summary>How long a piece takes to make way for the finale.</summary>
         public const float RestFadeSeconds = 2f;
 
         /// <summary>How long a sound told to stop takes to go (<see cref="AudioDirector.FadeOut"/>).</summary>

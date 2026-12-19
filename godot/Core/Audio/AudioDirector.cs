@@ -34,7 +34,8 @@ namespace GolemFactory.Audio
     /// a stroke landing, a golem turning red, a card snapping in, a tower stage -- applies each
     /// slot's copy cap and the off-screen cut, and queues what to start. The audio node drains
     /// the queue each frame and plays it; a test or scenario reads the same queue and counts.
-    /// The loops' levels (the steam hiss, the music layers) are read off it, not queued.
+    /// The loops' levels (the steam hiss, the music's layers) and the piece of music playing are
+    /// read off it, not queued.
     /// </summary>
     public sealed class AudioDirector
     {
@@ -54,10 +55,24 @@ namespace GolemFactory.Audio
         private Vector2 _viewCentre;
         private Vector2 _viewHalfSize;
 
-        public AudioDirector(IReadOnlyDictionary<string, AudioSlotDefinition> slots)
+        /// <param name="musicSeed">The session's seed for the music's order and rests (docs/music-design.md §5).</param>
+        public AudioDirector(IReadOnlyDictionary<string, AudioSlotDefinition> slots, int musicSeed = 0)
         {
             _slots = slots ?? new Dictionary<string, AudioSlotDefinition>();
+            var pieces = new List<string>();
+            foreach (AudioSlotDefinition slot in _slots.Values)
+            {
+                if (slot.IsPiece)
+                {
+                    pieces.Add(slot.name);
+                }
+            }
+            pieces.Sort(StringComparer.Ordinal);
+            Music = new MusicPlan(pieces, piece => _lengths.TryGetValue(piece, out float length) ? length : 0f, musicSeed);
         }
+
+        /// <summary>Which piece of music plays, and the rests between them (docs/music-design.md §2).</summary>
+        public MusicPlan Music { get; }
 
         /// <summary>Every slot, from <c>data/audio.json</c>.</summary>
         public IReadOnlyDictionary<string, AudioSlotDefinition> Slots => _slots;
@@ -71,10 +86,13 @@ namespace GolemFactory.Audio
         /// <summary>The boilers' hiss, 0 to 1 (<see cref="AudioRules.SteamHissVolume"/>).</summary>
         public float SteamHiss { get; private set; }
 
-        /// <summary>How many music layers play (<see cref="AudioRules.MusicLayers"/>).</summary>
+        /// <summary>How many of a piece's layers play (<see cref="AudioRules.MusicLayers"/>), kept through a rest.</summary>
         public int MusicLayers { get; private set; } = 1;
 
-        /// <summary>The finale has the music: no layer plays, and <see cref="MusicLayers"/> are back when it's over.</summary>
+        /// <summary>
+        /// The finale has the music: the piece playing fades out and none begins, and a rest follows
+        /// when it's over (docs/music-design.md §4).
+        /// </summary>
         public bool LayersRest { get; set; }
 
         /// <summary>The sounds told to stop, until <see cref="DrainFading"/>.</summary>
@@ -116,7 +134,7 @@ namespace GolemFactory.Audio
             return drained;
         }
 
-        /// <summary>A slot's length in seconds, from its file: how long one copy counts toward the cap.</summary>
+        /// <summary>A slot's length in seconds, from its file: how long one copy counts toward the cap, or a piece lasts.</summary>
         public void SetLength(string slot, float seconds) => _lengths[slot] = Mathf.Max(0.01f, seconds);
 
         /// <summary>
@@ -137,7 +155,7 @@ namespace GolemFactory.Audio
         /// </summary>
         public bool Play(string slot, Vector2? position = null, float pitch = 1f)
         {
-            if (Suppressed || slot == null || !_slots.TryGetValue(slot, out AudioSlotDefinition def) || def.loop)
+            if (Suppressed || slot == null || !_slots.TryGetValue(slot, out AudioSlotDefinition def) || def.loop || def.IsPiece)
             {
                 return false;
             }
@@ -215,6 +233,7 @@ namespace GolemFactory.Audio
 
             SteamHiss = AudioRules.SteamHissVolume(workingGolems);
             MusicLayers = AudioRules.MusicLayers(count, MusicLayers);
+            Music.Advance(seconds, LayersRest);
         }
 
         /// <summary>A golem's work sound, once per stroke (<see cref="GolemWorkMotion.SoundBeats"/>).</summary>

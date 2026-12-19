@@ -216,7 +216,13 @@ writing a scenario. Update this file when a scenario's checks change. Paths are 
   `SandboxWorld.Audio.Requested`, never heard. Every slot in `data/audio.json` loads and the
   buses exist; the `golem-motion` row runs as its fixture and must request each work sound, and
   none over 90 paused frames; then the Workbench's card snap, Engage and Patent, a Claim, placing
-  and demolishing a pipe, and E at a crate each request theirs exactly once.
+  and demolishing a pipe, and E at a crate each request theirs exactly once. The music
+  (`docs/music-design.md`): after the row, `music.workshop` plays in the plan and on the player
+  with each layer at its level; the Music bus is heard (over −60 dB), falls silent (under −70 dB)
+  with every layer faded out while the piece plays on, and is heard again when they return;
+  the piece's end brings a rest, the player stops within the 2 s fade, and the rest's end starts
+  the piece again from its top. The bus is read on the wall clock, in the second half of
+  400 ms listens, since the mix's buffer lags a change.
 - `feel` (Sandbox): game feel (`docs/game-feel-design.md` §6). The wheel steps to Near and the
   camera glides there and back; a depot beside the player lands with dust, pops a good when
   filled, and comes down in dust and is gone; a card dropped in the Workbench lands and the tape

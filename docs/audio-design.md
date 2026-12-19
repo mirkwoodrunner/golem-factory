@@ -63,7 +63,7 @@ The roadmap's list, as slots. "Trigger" is the one place in code that asks for i
 | `ui.demolish` | UI | a building removed (`BuildingRemoved`) | decision 3 |
 | `ui.collect` | UI | goods taken from a crate: E, or the Crate screen's Take | decision 3 |
 | `ui.shutter` | UI | a picture taken in photo mode (`photo-milestones-design.md` §1) | a camera's shutter, synthesized (`Tools/Audio/synth_ui.py`) |
-| `music.layer.1`…`music.layer.4` | Music | looped together, layers faded in by factory size (§4) | one tempo and key, so they stack |
+| `music.workshop` | Music | `MusicPlan` (`music-design.md` §2): a piece, then a rest of 60 to 150 s | a piece of four MP3 layers in step, faded in by factory size (§4); it replaced the 11-second loop `music.layer.1`…`.4` on 2026-12-18 |
 | `music.tower-fanfare` | Music | `ClockTowerStageCompletedEvent` | ducks the layers while it plays |
 | `amb.tower-bell` | Ambience | 8 AM and 8 PM, once the tower is finished (`day-night-design.md` §7) | the fanfare's bell, low, struck twice |
 | `voice.scavenger`, `voice.overclocker`, `voice.presser`, `voice.hauler`, `voice.zeppelin` | Effects | a golem greets the player (`golem-character-design.md` §2); played at the golem's own pitch | a short chirp, high for the Scavenger and low for the Zeppelin |
@@ -90,7 +90,10 @@ key fails the load; a missing file fails the `audio` scenario (§7).
   - `SteamHissVolume(workingGolems)`: 0 with none, rising (square root) to full by 24.
   - `MusicLayers(golemCount, current)`: layer 1 always; 2 from 4 golems, 3 from 16, 4 from 48.
     Faded over 4 s, and a layer never drops out because one golem was wrecked (it needs the
-    count to fall below 80% of its threshold).
+    count to fall below 80% of its threshold). A piece starts with the layers the factory has
+    then (`music-design.md` §3).
+- **`MusicPlan`** (owned by the director): which piece plays and when, on the wall clock, and the
+  rests between pieces (`music-design.md` §2, §5).
   - `Audible(position, viewCentre, viewHalfSize)`: the off-screen cut, nothing past 25% of a
     screen width off it. Panning and quieting toward the edge are Godot's
     (`AudioStreamPlayer2D`, the camera as listener).
@@ -105,7 +108,9 @@ key fails the load; a missing file fails the `audio` scenario (§7).
   `CrateScreenReadout.Collected`) and the tower's off the event bus. Scenarios count
   `Requested(slot)`.
 - **`Scripts/Audio/AudioNode`** (added by `WorldNode`): makes the buses, loads every slot, runs
-  the loops at the director's levels, tells it the camera's view, and plays its queue.
+  the loops at the director's levels, plays the plan's piece on one player (an
+  `AudioStreamSynchronized` of its layers, each layer's volume set as it plays), tells the
+  director the camera's view, and plays its queue.
 
 ## 5. Mix
 

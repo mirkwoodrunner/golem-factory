@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace GolemFactory.Audio
 {
     /// <summary>The mixer bus a slot plays on (docs/audio-design.md §5).</summary>
@@ -32,7 +34,17 @@ namespace GolemFactory.Audio
         /// <summary>Played where its golem or building stands, panned and quieted by the camera.</summary>
         public bool positional;
 
-        /// <summary>A loop that plays all the time (ambience, music) rather than on request.</summary>
+        /// <summary>A loop that plays all the time (ambience) rather than on request.</summary>
         public bool loop;
+
+        /// <summary>
+        /// A piece of music (docs/music-design.md §0.2): its four layer files, quietest first, each
+        /// <c>res://audio/&lt;name&gt;.&lt;n&gt;.mp3</c>, played in step. A piece has no <see cref="path"/>;
+        /// <see cref="MusicPlan"/> says when it plays.
+        /// </summary>
+        public List<string> layers = new List<string>();
+
+        /// <summary>Whether this slot is a piece of music rather than one file.</summary>
+        public bool IsPiece => layers != null && layers.Count > 0;
     }
 }

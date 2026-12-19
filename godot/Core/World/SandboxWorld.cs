@@ -319,7 +319,7 @@ namespace GolemFactory.World
             Definitions = definitions;
             Audio = new AudioDirector(definitions != null && definitions.Tables.ContainsKey(typeof(AudioSlotDefinition))
                 ? definitions.AudioSlots
-                : null);
+                : null, musicSeed: Environment.TickCount);
             Audio.Attach();
             Belts.Configure(Conveyor, Endpoints, beltSegmentLengthTicks);
             Clock.TicksPerSecond = ticksPerSecond;
@@ -1037,6 +1037,10 @@ namespace GolemFactory.World
             {
                 Tutorial?.Playtest?.RecordEarlierSaveLoaded(Tutorial.Now);
             }
+
+            // A load's first minute isn't silent (docs/music-design.md §2): a rest ends soon, and a
+            // piece already playing, the title's, plays on.
+            Audio.Music.Loaded();
 
             // A load rebuilding the factory isn't the player placing and wrecking it: no sound,
             // and no landing or dust (Restoring).
