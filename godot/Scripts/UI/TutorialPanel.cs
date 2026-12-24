@@ -99,7 +99,7 @@ namespace GolemFactory.Nodes
             _arrow = new TextureRect
             {
                 Name = "Arrow",
-                Texture = GD.Load<Texture2D>("res://art/facing_arrow.png"),
+                Texture = ArtTexture.Load("res://art/facing_arrow.png"),
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Modulate = Amber,
                 Visible = false,
@@ -123,7 +123,7 @@ namespace GolemFactory.Nodes
             _spotFacing = new TextureRect
             {
                 Name = "Facing",
-                Texture = GD.Load<Texture2D>("res://art/facing_arrow.png"),
+                Texture = ArtTexture.Load("res://art/facing_arrow.png"),
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Modulate = Amber,
             };

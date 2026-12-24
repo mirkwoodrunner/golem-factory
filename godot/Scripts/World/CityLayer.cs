@@ -104,11 +104,11 @@ namespace GolemFactory.Nodes
         public override void _Ready()
         {
             ZIndex = FloorLayer.FloorZ;
-            _sheet = GD.Load<Texture2D>(CityArt.SheetPath);
-            _places = GD.Load<Texture2D>(CityArt.PlacesPath);
-            _cobble = GD.Load<Texture2D>(CityArt.CobblePath);
-            _yard = GD.Load<Texture2D>(CityArt.YardPath);
-            _water = GD.Load<Texture2D>(CityArt.WaterPath);
+            _sheet = ArtTexture.Load(CityArt.SheetPath);
+            _places = ArtTexture.Load(CityArt.PlacesPath);
+            _cobble = ArtTexture.Load(CityArt.CobblePath);
+            _yard = ArtTexture.Load(CityArt.YardPath);
+            _water = ArtTexture.Load(CityArt.WaterPath);
 
             _ground = Canvas("Ground");
             _ground.TextureRepeat = TextureRepeatEnum.Enabled;
@@ -137,7 +137,7 @@ namespace GolemFactory.Nodes
             }
 
             // After every chunk, so over the houses; nothing south of a lot reaches into it (CityExtrasTests).
-            _civicSheet = GD.Load<Texture2D>(CityArt.CivicPath);
+            _civicSheet = ArtTexture.Load(CityArt.CivicPath);
             _civic = Canvas("Civic");
             _civic.Draw += DrawCivic;
             _civicLit = Canvas("Lit", _civic);
@@ -499,6 +499,7 @@ namespace GolemFactory.Nodes
         private static List<(int From, int To)> LitRuns(Image sheet, Rect2 front)
         {
             const int bars = 12;
+            int scale = sheet.GetWidth() / CityArt.PlacesSize.X; // its pixels to one of the world's
             var runs = new List<(int From, int To)>();
             int left = (int)front.Position.X, foot = (int)front.End.Y + CityArt.PlacesGlow;
             for (int x = 0; x < (int)front.Size.X; x++)
@@ -506,7 +507,7 @@ namespace GolemFactory.Nodes
                 bool lit = false;
                 for (int y = foot - CityArt.Ground; y < foot && !lit; y++)
                 {
-                    lit = sheet.GetPixel(left + x, y).A > 0f;
+                    lit = sheet.GetPixel((left + x) * scale, y * scale).A > 0f;
                 }
                 if (!lit)
                 {

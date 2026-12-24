@@ -17,7 +17,7 @@ import os
 
 from PIL import Image, ImageDraw
 
-from art_paths import art_dir
+from art_paths import art_dir, save_art
 
 OUT_DIR = art_dir()
 
@@ -154,8 +154,8 @@ def main() -> None:
     for name, make in PICTURES.items():
         path = os.path.join(OUT_DIR, name)
         image = make()
-        image.save(path)
-        print(f"wrote {path} ({image.width}x{image.height})")
+        if save_art(image, path):
+            print(f"wrote {path} ({image.width}x{image.height})")
 
 
 if __name__ == "__main__":

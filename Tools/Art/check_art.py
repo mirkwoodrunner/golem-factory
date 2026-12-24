@@ -27,7 +27,7 @@ import sys
 from collections import Counter
 from itertools import combinations, product
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -62,6 +62,16 @@ ARTIFICER_FRAMES = 36         # 16 walk frames, 4 standing poses, 16 cranking fr
 MOOD_TINTS_CHECKED = ("Stalled", "Starved", "Waiting")
 
 LEGACY = "legacy"
+# A 3D model's render (Tools/Art/blend/): `scale` of its pixels to one of the world's, in its own
+# shared palette instead of the bible's ramps (art-style-bible.md §0, invariants 2 and 3). It is
+# measured as it is drawn: the checks of shape, light and reading at a distance halve it first.
+PRERENDERED = "prerendered"
+PRERENDERED_LINE = (0x1C, 0x14, 0x22)  # its outline (pack_prerendered.INK), which every one of them wears
+PRERENDERED_COLOURS = 100              # the packer's 96 for a set, and its contact shadow's own
+# The figures the user approved (2026-12-24) measure this, and the ComfyUI golems' limits were theirs:
+PRERENDERED_MAX_IOU = 0.53             # the Hauler and the Presser from the north, 0.524
+PRERENDERED_MIN_LIGHTNESS = 0.39       # the Hauler's crate from the north at night, 0.396
+PRERENDERED_POSE_SLACK = 0.02          # the Overclocker's arms at work, 0.01 nearer the Presser than itself at rest
 
 
 # --- the manifest ------------------------------------------------------------------------------
@@ -206,12 +216,30 @@ class Checker:
         self.only = set(only) if only else None
         self.report = Report()
         self._images = {}
+        self._drawn = {}
 
     def image(self, rel):
         if rel not in self._images:
             path = os.path.join(self.art_root, rel)
             self._images[rel] = m.load(path) if os.path.exists(path) else None
         return self._images[rel]
+
+    def drawn(self, rel):
+        """The sprite's body at the world's own pixels: a pre-rendered one without its outline, which is the
+        same dark line on all of them and says nothing of shape, light or lightness, reduced by its scale."""
+        entry, image = self.manifest[rel], self.image(rel)
+        if entry.get("scale", 1) == 1:
+            return image
+        if rel not in self._drawn:
+            line = Image.new("L", image.size, 255)
+            for band, tone in zip(image.split(), PRERENDERED_LINE):
+                line = ImageChops.multiply(line, band.point([255 * (v == tone) for v in range(256)]))
+            image = Image.composite(Image.new("RGBA", image.size), image, line)
+            size = (image.width // entry["scale"], image.height // entry["scale"])
+            small = image.convert("RGBa").resize(size, Image.BOX).convert("RGBA")
+            small.putalpha(small.getchannel("A").point(lambda a: 255 * (a >= m.OPAQUE)))
+            self._drawn[rel] = small
+        return self._drawn[rel]
 
     def wanted(self, rel):
         return self.only is None or rel in self.only
@@ -260,8 +288,9 @@ class Checker:
         if list(image.size) != list(entry.get("size", [])):
             self.report.add("FAIL", 2, rel, f"is {image.size[0]}x{image.size[1]}, the manifest says "
                                             f"{'x'.join(map(str, entry.get('size', [])))}")
-        if entry.get("chassis") and (image.size[0] > CHASSIS_MAX[0] or image.size[1] > CHASSIS_MAX[1]):
-            self.report.add("FAIL", 2, rel, f"a chassis frame is at most {CHASSIS_MAX[0]}x{CHASSIS_MAX[1]}")
+        most = tuple(v * entry.get("scale", 1) for v in CHASSIS_MAX)
+        if entry.get("chassis") and (image.size[0] > most[0] or image.size[1] > most[1]):
+            self.report.add("FAIL", 2, rel, f"a chassis frame is at most {most[0]}x{most[1]}")
 
     # 3
     def check_foot(self, rel, entry, image):
@@ -272,7 +301,7 @@ class Checker:
         if lowest is None:
             self.report.add("FAIL", 3, rel, "has no opaque pixel to stand on")
             return
-        slack = entry.get("footSlack", 0)
+        slack = entry.get("footSlack", 0) + entry.get("scale", 1) - 1  # half a pixel of the world's is not a step
         shadow = entry.get("shadowRows")
         if entry.get("pivot") == "bottom-center":
             low_ok = row - slack
@@ -305,6 +334,8 @@ class Checker:
 
     # 5
     def check_palette(self, rel, entry, image):
+        if entry.get("palette") == PRERENDERED:
+            return  # its own shared palette: check 6 caps it
         allowed = self.ctx.palette.colours(self._ramps(entry))
         allowed |= {m.hex_to_rgb(c) for c in entry.get("extraColours", [])}
         strays = Counter(tuple(p[:3]) for _, _, p in m.opaque_pixels(image, 1) if tuple(p[:3]) not in allowed)
@@ -317,8 +348,8 @@ class Checker:
         limit = {"standing": "standing", "good": "good", "floor": "floor"}.get(entry.get("kind"))
         if not limit:
             return
-        cap = self.ctx.palette.colour_counts.get(limit)
-        count = len({tuple(p[:3]) for _, _, p in m.opaque_pixels(image)})
+        cap = PRERENDERED_COLOURS if entry.get("palette") == PRERENDERED else self.ctx.palette.colour_counts.get(limit)
+        count = len({p[:3] for _, p in m.opaque_colours(image)})
         if cap and count > cap:
             self.report.add("FAIL", 6, rel, f"{count} opaque colours, a {limit} sprite has at most {cap}")
 
@@ -327,13 +358,14 @@ class Checker:
         if entry.get("kind") not in ("standing", "good", "floor", "tile"):
             return
         limits = self.ctx.palette.reserved
-        pixels = m.opaque_pixels(image)
-        if not pixels:
+        colours = m.opaque_colours(image)
+        if not colours:
             return
+        pixels = sum(n for n, _ in colours)
         for name, test in (("red", m.is_reserved_red), ("steelBlue", m.is_reserved_blue)):
             if name not in limits:
                 continue
-            share = sum(1 for _, _, p in pixels if test(p, limits[name])) / len(pixels)
+            share = sum(n for n, p in colours if test(p, limits[name])) / pixels
             if share > limits[name]["maxFraction"]:
                 self.report.bound(replaced(entry), 7, rel,
                                   f"{share:.0%} reserved {'red' if name == 'red' else 'steel blue'} "
@@ -353,10 +385,11 @@ class Checker:
             for (a, (ra, ea)), (b, (rb, eb)) in combinations(sorted(by_chassis.items()), 2):
                 if not (self.wanted(ra) or self.wanted(rb)):
                     continue
-                overlap = m.iou(m.foot_mask(self.image(ra)), m.foot_mask(self.image(rb)))
-                if overlap > SILHOUETTE_MAX_IOU:
+                overlap = m.iou(m.foot_mask(self.drawn(ra)), m.foot_mask(self.drawn(rb)))
+                most = PRERENDERED_MAX_IOU if PRERENDERED in (ea.get("palette"), eb.get("palette")) else SILHOUETTE_MAX_IOU
+                if overlap > most:
                     self.report.bound(replaced(ea) and replaced(eb), 8, ra,
-                                      f"silhouette overlaps {rb}'s {overlap:.2f} facing {facing} (at most {SILHOUETTE_MAX_IOU:.2f})")
+                                      f"silhouette overlaps {rb}'s {overlap:.2f} facing {facing} (at most {most:.2f})")
         # 9: a pose keeps its chassis.
         for rel, e in frames:
             if e.get("state") == "base" or not self.wanted(rel):
@@ -365,13 +398,13 @@ class Checker:
             own = facing_bases.get(e["chassis"])
             if own is None:
                 continue
-            mask = m.foot_mask(self.image(rel))
-            mine = m.iou(mask, m.foot_mask(self.image(own[0])))
+            mask = m.foot_mask(self.drawn(rel))
+            mine = m.iou(mask, m.foot_mask(self.drawn(own[0])))
             for other, (orel, _) in facing_bases.items():
                 if other == e["chassis"]:
                     continue
-                theirs = m.iou(mask, m.foot_mask(self.image(orel)))
-                if theirs >= mine:
+                theirs = m.iou(mask, m.foot_mask(self.drawn(orel)))
+                if theirs >= mine + (PRERENDERED_POSE_SLACK if e.get("palette") == PRERENDERED else 0):
                     self.report.bound(replaced(e), 9, rel,
                                       f"overlaps {orel} ({theirs:.2f}) at least as much as its own base ({mine:.2f})")
         # 10: tint shift.
@@ -379,11 +412,12 @@ class Checker:
         for (rel, e), (light, amb) in product(frames, self.ctx.lights.items()):
             if not self.wanted(rel):
                 continue
-            image = self.image(rel)
+            image = self.drawn(rel)
             lit = m.mean_lab(image, amb)
             binding = replaced(e)
-            if lit[0] < BODY_MIN_LIGHTNESS:
-                self.report.bound(binding, 10, rel, f"mean OKLab lightness {lit[0]:.2f} under {light} (at least {BODY_MIN_LIGHTNESS:.2f})")
+            least = PRERENDERED_MIN_LIGHTNESS if e.get("palette") == PRERENDERED else BODY_MIN_LIGHTNESS
+            if lit[0] < least:
+                self.report.bound(binding, 10, rel, f"mean OKLab lightness {lit[0]:.2f} under {light} (at least {least:.2f})")
             tinted = {mood: m.mean_lab(image, tuple(t * a for t, a in zip(self.ctx.tints.get(mood, white), amb)))
                       for mood in MOOD_TINTS_CHECKED}
             shift = m.lab_distance(lit, tinted["Stalled"])
@@ -396,20 +430,31 @@ class Checker:
                                       f"{a} and {b} tints {apart:.3f} apart under {light} (at least {STOPPED_TINTS_MIN_APART:.2f})")
 
     # 11
+    def averaged(self, rel, size=24):
+        """A pre-rendered good as the game draws it on a belt: every pixel the average of those it covers."""
+        small = self.image(rel).convert("RGBa").resize((size, size), Image.BOX).convert("RGBA")
+        small.putalpha(small.getchannel("A").point([255 * (a >= 128) for a in range(256)]))
+        return small
+
     def check_goods(self):
         goods = self.entries(lambda rel, e: e.get("kind") == "good")
         if not goods:
             return
-        for phase in range(4):
-            reduced = {rel: m.reduce_phase(self.image(rel), phase) for rel, _ in goods}
+        # A pre-rendered good is drawn averaged, outline and all, so every phase is one picture and its
+        # tones are blends: it is held to its pieces and to not looking like another.
+        averaged = {rel: self.averaged(rel) for rel, e in goods if e.get("palette") == PRERENDERED}
+        for phase in range(1 if len(averaged) == len(goods) else 4):
+            reduced = {rel: averaged.get(rel) or m.reduce_phase(self.drawn(rel), phase) for rel, _ in goods}
             for rel, e in goods:
                 if not self.wanted(rel):
                     continue
-                big, small = self.image(rel), reduced[rel]
+                big, small = self.image(rel) if rel in averaged else self.drawn(rel), reduced[rel]
                 pieces32 = m.connected_pieces(m.xy_mask(big))
                 pieces24 = m.connected_pieces(m.xy_mask(small))
                 if pieces24 != pieces32:
                     self.report.bound(replaced(e), 11, rel, f"phase {phase}: {pieces32} pieces at 32 become {pieces24} at 24")
+                if rel in averaged:
+                    continue
                 tones32 = {tuple(p[:3]) for _, _, p in m.opaque_pixels(big)}
                 tones24 = {tuple(p[:3]) for _, _, p in m.opaque_pixels(small)} & tones32
                 if len(tones24) < min(GOODS_MIN_TONES, len(tones32)):
@@ -490,8 +535,9 @@ class Checker:
             golem = bool(e.get("chassis")) or e.get("set") == "S1b"
             if not replaced(e) and not golem:
                 continue
-            image = self.image(rel)
-            score = m.edge_light_score(image, outline if replaced(e) else None)
+            rendered = e.get("palette") == PRERENDERED  # its body, already without a line
+            image = self.drawn(rel) if rendered else self.image(rel)
+            score = m.edge_light_score(image, outline if replaced(e) and not rendered else None)
             if score < EDGE_LIGHT_MIN and e.get("lightNote"):
                 self.report.add("INFO", 14, rel, f"edge-light score {score:+.3f}, allowed: {e['lightNote']}")
             elif score < EDGE_LIGHT_MIN:

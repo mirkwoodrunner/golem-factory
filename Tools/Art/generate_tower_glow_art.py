@@ -14,7 +14,7 @@ import os
 
 from PIL import Image
 
-from art_paths import DEFAULT_ROOT, art_dir
+from art_paths import DEFAULT_ROOT, art_dir, scale_of
 
 OUT_DIR = art_dir()
 
@@ -38,10 +38,12 @@ def make_glow() -> Image.Image:
     tower = Image.open(os.path.join(DEFAULT_ROOT, "clock_tower_stage4.png")).convert("RGBA")
     image = Image.new("RGBA", tower.size, (0, 0, 0, 0))
     src, px = tower.load(), image.load()
+    scale = scale_of("clock_tower_stage4.png")  # its pixels to one of the game's
     for y in range(tower.height):
         for x in range(tower.width):
-            on_face = (x + 0.5 - FACE[0]) ** 2 + (y + 0.5 - FACE[1]) ** 2 <= FACE_RADIUS ** 2
-            in_lantern = LANTERN[0] <= x < LANTERN[2] and LANTERN[1] <= y < LANTERN[3]
+            u, v = (x + 0.5) / scale, (y + 0.5) / scale
+            on_face = (u - FACE[0]) ** 2 + (v - FACE[1]) ** 2 <= FACE_RADIUS ** 2
+            in_lantern = LANTERN[0] <= u < LANTERN[2] and LANTERN[1] <= v < LANTERN[3]
             light = _lit(src[x, y]) if on_face or in_lantern else None
             if light:
                 px[x, y] = light

@@ -36,7 +36,7 @@ import math
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from art_paths import DEFAULT_ROOT, art_dir  # noqa: E402
+from art_paths import DEFAULT_ROOT, art_dir, scale_of  # noqa: E402
 
 from PIL import Image, ImageDraw
 
@@ -514,6 +514,7 @@ TOOL_ARROWS = {
 
 
 TOOL_TALLEST = 54  # inside the rim of a 60 px tile
+TOOL_WIDEST = 43   # clear of its key, where it is short enough to sit beside it
 
 
 def make_tool(sprite: str) -> Image.Image:
@@ -521,8 +522,11 @@ def make_tool(sprite: str) -> Image.Image:
     boiler and the mast are a little less, to stand inside the tile's rim."""
     with Image.open(os.path.join(DEFAULT_ROOT, sprite + ".png")) as f:
         box = f.convert("RGBA").getchannel("A").getbbox()
-    w, h = box[2] - box[0], box[3] - box[1]
+    drawn = scale_of(sprite + ".png")  # a pre-rendered sprite has two pixels to one of the game's
+    w, h = -(-(box[2] - box[0]) // drawn), -(-(box[3] - box[1]) // drawn)
     size = ((w + 1) // 2, (h + 1) // 2) if h <= 2 * TOOL_TALLEST else (w * TOOL_TALLEST // h, TOOL_TALLEST)
+    if size[0] > TOOL_WIDEST:
+        size = (TOOL_WIDEST, size[1] * TOOL_WIDEST // size[0])
     ramps = TOOLS[sprite] or ("outline", "mahogany", "bone", "brass", "copper", "iron", "steam", "fire", "leather", "hair", "slate")
     img = _reduced(sprite + ".png", box, size, _ramps(*ramps), 125)
     for arrow in TOOL_ARROWS.get(sprite, ()):

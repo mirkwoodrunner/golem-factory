@@ -189,8 +189,9 @@ namespace GolemFactory.Nodes
             {
                 var atlas = new TileSetAtlasSource
                 {
-                    Texture = GD.Load<Texture2D>(paths[i]),
+                    Texture = ArtTexture.Load(paths[i]),
                     TextureRegionSize = tileSet.TileSize,
+                    UseTexturePadding = false, // it would be cut from the picture's own pixels, two to one of the tile's
                 };
                 atlas.CreateTile(Vector2I.Zero);
                 ids[i] = tileSet.AddSource(atlas);

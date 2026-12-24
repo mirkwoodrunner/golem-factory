@@ -96,16 +96,22 @@ namespace GolemFactory.Nodes.Scenarios
             var problems = new List<string>();
             foreach ((string rel, JsonElement entry) in _manifest)
             {
-                var texture = ResourceLoader.Load<Texture2D>("res://art/" + rel);
+                Texture2D texture = ArtTexture.Load("res://art/" + rel);
                 if (texture == null)
                 {
                     problems.Add(rel + " does not load");
                     continue;
                 }
+                // The manifest counts the file's pixels; the game draws a pre-rendered sprite at half of them.
                 JsonElement size = entry.GetProperty("size");
-                if (texture.GetWidth() != size[0].GetInt32() || texture.GetHeight() != size[1].GetInt32())
+                int scale = ScaleOf(entry);
+                if (texture.GetWidth() * scale != size[0].GetInt32() || texture.GetHeight() * scale != size[1].GetInt32())
                 {
-                    problems.Add($"{rel} is {texture.GetWidth()}x{texture.GetHeight()}, the manifest says {size[0]}x{size[1]}");
+                    problems.Add($"{rel} is drawn at {texture.GetWidth()}x{texture.GetHeight()}, the manifest says {size[0]}x{size[1]} at {scale} to 1");
+                }
+                if (ArtTexture.IsDouble("res://art/" + rel) != (scale == ArtTexture.Scale))
+                {
+                    problems.Add($"{rel} has scale {scale} in the manifest, and ArtTexture loads it otherwise");
                 }
             }
             _log.Add($"{_manifest.Count} manifest entries load at their sizes");
@@ -123,6 +129,8 @@ namespace GolemFactory.Nodes.Scenarios
             }
             return files.Count == _manifest.Count ? null : $"{files.Count} files, {_manifest.Count} entries";
         }
+
+        private static int ScaleOf(JsonElement entry) => entry.TryGetProperty("scale", out JsonElement scale) ? scale.GetInt32() : 1;
 
         private static void Walk(string dir, string prefix, List<string> into)
         {
@@ -370,12 +378,14 @@ namespace GolemFactory.Nodes.Scenarios
                     // From the file, not the texture: a headless run's dummy renderer has no pixels.
                     low = lowest[rel] = LowestOpaqueRow(Image.LoadFromFile(ProjectSettings.GlobalizePath(sprite.Texture.ResourcePath)));
                 }
-                int line = Mathf.RoundToInt(-sprite.Offset.Y);
-                int slack = entry.TryGetProperty("footSlack", out JsonElement s) ? s.GetInt32() : 0;
+                // In the file's own pixels, as the manifest counts rows.
+                int scale = ScaleOf(entry);
+                int line = Mathf.RoundToInt(-sprite.Offset.Y * scale);
+                int slack = (entry.TryGetProperty("footSlack", out JsonElement s) ? s.GetInt32() : 0) + scale - 1;
                 bool fractional = entry.GetProperty("pivot").ValueKind == JsonValueKind.Array;
                 int floats = line - (low + 1);
-                int bottom = entry.TryGetProperty("shadowRows", out JsonElement rows) ? rows[1].GetInt32() : sprite.Texture.GetHeight() - 1;
-                if (floats > slack + (fractional ? 1 : 0))
+                int bottom = entry.TryGetProperty("shadowRows", out JsonElement rows) ? rows[1].GetInt32() : sprite.Texture.GetHeight() * scale - 1;
+                if (floats > slack + (fractional ? scale : 0))
                 {
                     problems.Add($"{sprite.GetParent()?.Name}/{rel} floats {floats}px above its origin");
                 }

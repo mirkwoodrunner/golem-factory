@@ -33,7 +33,7 @@ import math
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from art_paths import art_dir, DEFAULT_ROOT  # noqa: E402
+from art_paths import art_dir, DEFAULT_ROOT, save_art  # noqa: E402
 
 from PIL import Image, ImageDraw
 
@@ -428,8 +428,8 @@ def save(image: Image.Image, name: str) -> None:
             f"Pass --out-root <dir> to render the originals somewhere else.")
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, name)
-    image.save(path)
-    print(f"wrote {path} ({image.width}x{image.height})")
+    if save_art(image, path):
+        print(f"wrote {path} ({image.width}x{image.height})")
 
 
 PICTURES = {

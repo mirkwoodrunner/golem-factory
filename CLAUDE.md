@@ -180,6 +180,8 @@ above −10. The workshop's roof is the top, at z 10.
   ported tests assert Unity's answers.
 - **Don't name a namespace `...Godot`.** It shadows the engine's `Godot` namespace. The Node layer is
   `GolemFactory.Nodes`.
+- **World sprites load through `ArtTexture.Load`**, never `GD.Load`: they are pre-rendered at two pixels to one of the
+  world's, and it gives them their size in world pixels (`Tools/Art/CLAUDE.md`).
 - **One `WorldNode` replaces Unity's seven Holders.** It must be the scene root's first child, because siblings run
   `_Ready` in tree order and everything looks it up there.
 - **Input actions are registered in code** (`PlayerNode.RegisterInputActions`), not in `project.godot`'s `[input]`

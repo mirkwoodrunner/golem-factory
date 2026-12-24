@@ -351,6 +351,7 @@ namespace GolemFactory.Nodes
                     var icon = new TextureRect
                     {
                         Name = "Icon",
+                        TextureFilter = ArtTexture.Filter,
                         CustomMinimumSize = new Vector2(22f, 22f),
                         ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                         StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
@@ -780,7 +781,7 @@ namespace GolemFactory.Nodes
             string path = PathFor(itemType);
             if (!Loaded.TryGetValue(path, out Texture2D icon))
             {
-                icon = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+                icon = ResourceLoader.Exists(path) ? ArtTexture.Load(path) : null;
                 Loaded[path] = icon;
             }
             return icon;

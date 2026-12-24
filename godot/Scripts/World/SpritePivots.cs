@@ -55,7 +55,7 @@ namespace GolemFactory.Nodes
         /// <summary>A sprite for <paramref name="name"/> whose pivot sits at the node's origin.</summary>
         public static Sprite2D Make(string name)
         {
-            var sprite = new Sprite2D { Texture = GD.Load<Texture2D>("res://art/" + name + ".png") };
+            var sprite = new Sprite2D { Texture = ArtTexture.Load("res://art/" + name + ".png") };
             Apply(sprite, name);
             return sprite;
         }

@@ -83,7 +83,7 @@ namespace GolemFactory.Nodes
 
             // Floor level, with the ghost and the belts: z -1 inside the entity layer's frame.
             ZIndex = -1;
-            _ring = new Sprite2D { Texture = GD.Load<Texture2D>("res://art/interaction_ring.png"), Visible = false };
+            _ring = new Sprite2D { Texture = ArtTexture.Load("res://art/interaction_ring.png"), Visible = false };
             AddChild(_ring);
 
             _overlay = new CanvasLayer { Layer = 5 };

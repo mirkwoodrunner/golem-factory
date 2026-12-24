@@ -88,9 +88,9 @@ namespace GolemFactory.Nodes
 
             // Floor level: beneath every standing thing, above the floor tiles.
             ZIndex = -1;
-            _ghost = new Sprite2D { Texture = GD.Load<Texture2D>("res://art/build_ghost_tile.png"), Visible = false };
+            _ghost = new Sprite2D { Texture = ArtTexture.Load("res://art/build_ghost_tile.png"), Visible = false };
             AddChild(_ghost);
-            _arrow = new Sprite2D { Texture = GD.Load<Texture2D>("res://art/facing_arrow.png") };
+            _arrow = new Sprite2D { Texture = ArtTexture.Load("res://art/facing_arrow.png") };
             _ghost.AddChild(_arrow);
             _reticle = new Sprite2D { Texture = _ghost.Texture, Modulate = ReticleTint, Visible = false };
             AddChild(_reticle);

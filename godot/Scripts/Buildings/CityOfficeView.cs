@@ -63,13 +63,12 @@ namespace GolemFactory.Nodes
             {
                 Centered = false,
                 Offset = new Vector2(-CanvasWidth / 2f, -FootRow),
-                TextureFilter = TextureFilterEnum.Nearest,
             };
             AddChild(_sprite);
             _glow = new Sprite2D
             {
-                Name = "Glow", Centered = false, Offset = _sprite.Offset, TextureFilter = TextureFilterEnum.Nearest,
-                Texture = GD.Load<Texture2D>(GlowSprite), LightMask = 0,
+                Name = "Glow", Centered = false, Offset = _sprite.Offset,
+                Texture = ArtTexture.Load(GlowSprite), LightMask = 0,
             };
             AddChild(_glow);
             _done = _board?.Done.Count ?? 0;
@@ -115,7 +114,7 @@ namespace GolemFactory.Nodes
             if (_open != open)
             {
                 _open = open;
-                _sprite.Texture = GD.Load<Texture2D>(SpritePath);
+                _sprite.Texture = ArtTexture.Load(SpritePath);
             }
             if (_board == null || _fx == null)
             {

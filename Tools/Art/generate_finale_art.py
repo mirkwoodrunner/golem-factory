@@ -12,7 +12,7 @@ import os
 
 from PIL import Image, ImageDraw
 
-from art_paths import art_dir
+from art_paths import art_dir, save_art
 
 OUT_DIR = art_dir()
 
@@ -58,8 +58,8 @@ def make_lantern() -> Image.Image:
 def main() -> None:
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, "paper_lantern.png")
-    make_lantern().save(path)
-    print(f"wrote {path} ({WIDTH}x{HEIGHT})")
+    if save_art(make_lantern(), path):
+        print(f"wrote {path} ({WIDTH}x{HEIGHT})")
 
 
 if __name__ == "__main__":

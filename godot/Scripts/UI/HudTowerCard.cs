@@ -175,7 +175,7 @@ namespace GolemFactory.Nodes
             private const float NameGap = 6f;
             private const float BarHeight = 6f;
 
-            private readonly TextureRect _icon = new TextureRect { MouseFilter = Control.MouseFilterEnum.Ignore };
+            private readonly TextureRect _icon = new TextureRect { TextureFilter = ArtTexture.Filter, MouseFilter = Control.MouseFilterEnum.Ignore };
             private string _good;
 
             internal GoodRow(Control plate, int index)

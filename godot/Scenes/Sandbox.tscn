@@ -39,6 +39,7 @@
 [ext_resource type="Script" path="res://Scripts/Photo/WallViewNode.cs" id="37_wallview"]
 
 [node name="Sandbox" type="Node2D"]
+texture_filter = 4
 
 [node name="World" type="Node" parent="."]
 script = ExtResource("1_world")

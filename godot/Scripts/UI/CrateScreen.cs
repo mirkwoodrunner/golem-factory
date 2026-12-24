@@ -201,6 +201,7 @@ namespace GolemFactory.Nodes
                     Name = "Option",
                     Text = CrateScreenReadout.OptionName(good),
                     TooltipText = CrateScreenReadout.OptionName(good),
+                    TextureFilter = ArtTexture.Filter,
                     Icon = good == null ? null : ItemIcons.Load(good),
                     ClipText = true,
                     CustomMinimumSize = new Vector2(172f, 30f),

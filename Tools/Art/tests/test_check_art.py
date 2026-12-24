@@ -218,6 +218,56 @@ class LightTests(CheckArtCase):
         self.assertFails(self.run_checks(), 14, "x_base_west.png")
 
 
+class PrerenderedTests(CheckArtCase):
+    """Sprites made in Blender: two of their pixels to one of the game's, all in one dark outline."""
+
+    def rendered(self, image, line=check_art.PRERENDERED_LINE):
+        big = image.resize((image.width * 2, image.height * 2), Image.NEAREST)
+        px = big.load()
+        edge = [(x, y) for y in range(big.height) for x in range(big.width) if px[x, y][3] and any(
+            not (0 <= x + i < big.width and 0 <= y + j < big.height and px[x + i, y + j][3])
+            for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+        for x, y in edge:
+            px[x, y] = line + (255,)
+        return big
+
+    def entry(self, **extra):
+        return entry(palette="prerendered", **dict(dict(owner="blender", scale=2), **extra))
+
+    def test_a_left_lit_render_passes_with_colours_the_palette_hasnt(self):
+        self.add("prop.png", self.rendered(_sprites.lit_body()), self.entry())
+        report = self.run_checks()
+        self.assertFalse(report.failed, "; ".join(report.lines()))
+
+    def test_a_right_lit_render_fails_unless_noted(self):
+        image = self.rendered(_sprites.lit_body(lit_from="right"))
+        self.add("prop.png", image, self.entry())
+        self.assertFails(self.run_checks(), 14, "prop.png")
+        self.add("prop.png", image, self.entry(lightNote="dark on its lit side"))
+        self.assertFalse(self.fails(self.run_checks(), 14))
+
+    def test_too_many_colours_fail(self):
+        image = self.rendered(_sprites.lit_body())
+        px = image.load()
+        spots = [(x, y) for y in range(image.height) for x in range(image.width) if px[x, y][3]][:check_art.PRERENDERED_COLOURS + 1]
+        for i, (x, y) in enumerate(spots):
+            px[x, y] = (100 + i, 90, 60, 255)
+        self.add("prop.png", image, self.entry())
+        self.assertFails(self.run_checks(), 6, "prop.png")
+
+    def test_two_golems_of_one_shape_fail(self):
+        body = self.rendered(_sprites.lit_body(width=24, height=32, left=4, right=18, top=6))
+        for stem in ("chassis_a", "chassis_b"):
+            self.add(stem + ".png", body, self.entry(chassis=stem, state="base", facing="south"))
+        self.assertFails(self.run_checks(), 8)
+
+    def test_two_goods_that_look_alike_on_a_belt_fail(self):
+        body = self.rendered(_sprites.block(32, 32, [(4, 4, 24, 24)], _sprites.BRASS[0]))
+        for rel in ("item_a.png", "item_b.png"):
+            self.add(rel, body, self.entry(kind="good", pivot="center"))
+        self.assertFails(self.run_checks(), 11, "item_a.png")
+
+
 class BookkeepingTests(CheckArtCase):
     def test_hand_replaced_must_be_listed_both_ways(self):
         self.add("stall_x.png", _sprites.lit_body(), entry(palette="legacy", owner="hand-replaced"))

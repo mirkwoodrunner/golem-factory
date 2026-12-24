@@ -152,7 +152,7 @@ namespace GolemFactory.Nodes
             _shown = name;
             if (!_textures.TryGetValue(name, out Texture2D texture))
             {
-                _textures[name] = texture = GD.Load<Texture2D>("res://art/" + name + ".png");
+                _textures[name] = texture = ArtTexture.Load("res://art/" + name + ".png");
             }
             _sprite.Texture = texture; // every turning frame shares the bench's canvas and pivot
         }

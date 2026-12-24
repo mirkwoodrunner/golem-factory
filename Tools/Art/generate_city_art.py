@@ -24,7 +24,7 @@ import os
 
 from PIL import Image, ImageDraw
 
-from art_paths import art_dir
+from art_paths import art_dir, save_art
 
 OUT_DIR = art_dir()
 
@@ -529,5 +529,5 @@ PICTURES = {"city_pieces.png": make_pieces, "city_yard.png": make_yard, "worksho
 if __name__ == "__main__":
     os.makedirs(OUT_DIR, exist_ok=True)
     for name, make in PICTURES.items():
-        make().save(os.path.join(OUT_DIR, name))
-        print("wrote", name)
+        if save_art(make(), os.path.join(OUT_DIR, name)):
+            print("wrote", name)

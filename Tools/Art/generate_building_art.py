@@ -28,7 +28,7 @@ Re-runnable and deterministic -- no randomness, so a re-run writes byte-identica
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from art_paths import art_dir, skip_hand_replaced  # noqa: E402
+from art_paths import art_dir, skip_hand_replaced, save_art  # noqa: E402
 
 from PIL import Image, ImageDraw
 
@@ -40,7 +40,7 @@ OUT_DIR = art_dir()
 # hand-replaced. Each name here is also in verify_art.py's KNOWN_HAND_REPLACED. S3's four
 # (2026-10-29) are ComfyUI redraws of this script's pictures, made by env_set.py from
 # public/images/S3/set.json; the recycler and slag heap kept this script's.
-HAND_REPLACED = {"depot.png", "golem_construction_station.png", "pneumatic_post.png", "freight_mast.png"}
+HAND_REPLACED = set()  # S3's four, like every sprite here, are pre-rendered now: save_art keeps them
 
 TRANSPARENT = (0, 0, 0, 0)
 OUTLINE = (28, 18, 22, 255)
@@ -68,8 +68,8 @@ def save(image: Image.Image, name: str) -> None:
 
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, name)
-    image.save(path)
-    print(f"wrote {path} ({image.width}x{image.height})")
+    if save_art(image, path):
+        print(f"wrote {path} ({image.width}x{image.height})")
 
 
 def _shade(color, amount):
@@ -161,8 +161,8 @@ def save_tile(image: Image.Image, name: str) -> None:
         return
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, name)
-    image.save(path)
-    print(f"wrote {path} ({image.width}x{image.height})")
+    if save_art(image, path):
+        print(f"wrote {path} ({image.width}x{image.height})")
 
 
 def _pipe_arm(draw, image, side: str, hot: bool = False) -> None:

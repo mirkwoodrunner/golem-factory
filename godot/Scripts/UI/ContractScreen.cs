@@ -192,12 +192,13 @@ namespace GolemFactory.Nodes
             var icon = new TextureRect
             {
                 Name = "Icon",
+                TextureFilter = ArtTexture.Filter,
                 CustomMinimumSize = new Vector2(28f, 28f),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
-                Texture = row.Action == ContractAction.DressCity ? GD.Load<Texture2D>(CityDressingView.RowIcon) : ItemIcons.Load(row.ItemType),
+                Texture = row.Action == ContractAction.DressCity ? ArtTexture.Load(CityDressingView.RowIcon) : ItemIcons.Load(row.ItemType),
             };
             line.AddChild(icon);
 
@@ -244,12 +245,12 @@ namespace GolemFactory.Nodes
                 Name = "Office",
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                TextureFilter = ArtTexture.Filter,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 // Its front, the door and the notice board: the whole office is too tall for a square.
                 Texture = new AtlasTexture
                 {
-                    Atlas = GD.Load<Texture2D>(CityOfficeView.OpenSprite),
+                    Atlas = ArtTexture.Load(CityOfficeView.OpenSprite),
                     Region = new Rect2(0f, CityOfficeView.FootRow - CityOfficeView.CanvasWidth + 1, CityOfficeView.CanvasWidth, CityOfficeView.CanvasWidth),
                 },
             }, 0f, 1f, 0f, 1f, 16f, -10f, 64f, 64f, 0f, 1f);

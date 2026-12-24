@@ -50,7 +50,7 @@ namespace GolemFactory.Nodes
             for (int i = 0; i < PackGlance.Places; i++)
             {
                 _counts[i] = HudStyle.Title("Count" + i, "", CountInk);
-                _icons[i] = new TextureRect { Name = "Icon" + i, Size = new Vector2(IconSize, IconSize), MouseFilter = Control.MouseFilterEnum.Ignore };
+                _icons[i] = new TextureRect { Name = "Icon" + i, TextureFilter = ArtTexture.Filter, Size = new Vector2(IconSize, IconSize), MouseFilter = Control.MouseFilterEnum.Ignore };
                 _cells[i] = new Control { Name = "Good" + i, MouseFilter = Control.MouseFilterEnum.Pass, Visible = false };
                 _cells[i].AddChild(new ColorRect
                 {

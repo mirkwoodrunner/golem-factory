@@ -18,7 +18,7 @@ import math
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from art_paths import art_dir, DEFAULT_ROOT  # noqa: E402
+from art_paths import art_dir, DEFAULT_ROOT, save_art  # noqa: E402
 import random
 
 from PIL import Image, ImageDraw
@@ -139,8 +139,7 @@ def rng_board_tone(board, seed):
 # The five market carts in godot/art/ are a ComfyUI redraw, softened by hand to sit in the
 # street, and they replaced this script's pictures. Writing these there would quietly put the
 # old carts back, so they are skipped; --out-root <dir> still renders the originals.
-HAND_REPLACED = {"stall_scrap.png", "stall_coal.png", "stall_copper_ore.png",
-                 "stall_zinc_ore.png", "stall_aether.png"}
+HAND_REPLACED = set()  # the carts are pre-rendered now, like the rest: save_art keeps them
 
 
 def _save(img, name):
@@ -150,8 +149,8 @@ def _save(img, name):
         return
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, name)
-    img.save(path)
-    print("wrote %s (%dx%d)" % (os.path.abspath(path), img.width, img.height))
+    if save_art(img, path):
+        print("wrote %s (%dx%d)" % (os.path.abspath(path), img.width, img.height))
 
 
 # The tone each row carries ACROSS the tile boundary, keyed on the row and nothing else -- so

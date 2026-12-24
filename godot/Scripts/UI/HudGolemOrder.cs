@@ -37,9 +37,7 @@ namespace GolemFactory.Nodes
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.Scale,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
-                // Each pixel the average of four of the sprite's. Nearest keeps one in four, and an
-                // outline one pixel wide came out in pieces.
-                TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+                TextureFilter = ArtTexture.Filter,
             };
             Plate.AddChild(_portrait);
             Plate.AddChild(_line);
@@ -89,9 +87,9 @@ namespace GolemFactory.Nodes
         {
             // The board only ever orders a chassis that is defined.
             string stem = GolemFrames.Stem(world.Definitions.Chassis[chassis].chassisSprite);
-            var texture = GD.Load<Texture2D>("res://art/" + GolemFrames.FileName(stem, GolemFrameKey.Base(Facing.South)));
+            var texture = ArtTexture.Load("res://art/" + GolemFrames.FileName(stem, GolemFrameKey.Base(Facing.South)));
             // No wider or taller than it's drawn, in pairs of pixels: some golems are much smaller than others.
-            Rect2I drawn = texture.GetImage().GetUsedRect();
+            Rect2I drawn = ArtTexture.UsedRect(texture);
             Vector2I from = drawn.Position / 2;
             Vector2I to = (drawn.End + Vector2I.One) / 2;
             _golem.Atlas = texture;

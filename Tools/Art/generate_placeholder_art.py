@@ -9,7 +9,7 @@ pixel art later without touching any code. Re-run to regenerate; output goes to 
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from art_paths import art_dir, skip_hand_replaced  # noqa: E402
+from art_paths import art_dir, skip_hand_replaced, save_art  # noqa: E402
 from PIL import Image, ImageDraw
 
 OUT_DIR = art_dir()
@@ -119,8 +119,8 @@ def save(img: Image.Image, name: str) -> None:
         return
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, name)
-    img.save(path)
-    print(f"wrote {path} ({img.width}x{img.height})")
+    if save_art(img, path):
+        print(f"wrote {path} ({img.width}x{img.height})")
 
 
 def upscale(img: Image.Image, factor: int) -> Image.Image:

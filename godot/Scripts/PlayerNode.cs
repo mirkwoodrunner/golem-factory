@@ -83,14 +83,14 @@ namespace GolemFactory.Nodes
                 for (int frame = 0; frame < ArtificerWalkAnimation.FramesPerDirection; frame++)
                 {
                     _frames[ArtificerWalkAnimation.ComputeSpriteIndex((ArtificerFacing)row, frame)] =
-                        GD.Load<Texture2D>($"res://art/artificer_walk_{rows[row]}_{frame}.png");
+                        ArtTexture.Load($"res://art/artificer_walk_{rows[row]}_{frame}.png");
                 }
                 _frames[ArtificerWalkAnimation.ComputeStandingSpriteIndex((ArtificerFacing)row)] =
-                    GD.Load<Texture2D>($"res://art/artificer_stand_{rows[row]}.png");
+                    ArtTexture.Load($"res://art/artificer_stand_{rows[row]}.png");
                 for (int frame = 0; frame < ArtificerWalkAnimation.CrankFramesPerDirection; frame++)
                 {
                     _frames[ArtificerWalkAnimation.ComputeCrankSpriteIndex((ArtificerFacing)row, frame)] =
-                        GD.Load<Texture2D>($"res://art/artificer_crank_{rows[row]}_{frame}.png");
+                        ArtTexture.Load($"res://art/artificer_crank_{rows[row]}_{frame}.png");
                 }
             }
 

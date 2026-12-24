@@ -73,7 +73,7 @@ namespace GolemFactory.Nodes.Scenarios
                         return $"no picture {landmark.Width} x {landmark.Depth} cells for the {landmark.Name}";
                     }
                 }
-                int player = GD.Load<Texture2D>("res://art/artificer_stand_down.png").GetImage().GetUsedRect().Size.Y;
+                int player = ArtTexture.UsedRect(ArtTexture.Load("res://art/artificer_stand_down.png")).Size.Y;
                 if (CityArt.Ground <= player)
                 {
                     return $"a house's ground floor is {CityArt.Ground} px, and the player stands {player}";

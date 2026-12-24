@@ -318,6 +318,7 @@ namespace GolemFactory.Nodes
             var icon = new TextureRect
             {
                 Name = "Icon",
+                TextureFilter = ArtTexture.Filter,
                 CustomMinimumSize = new Vector2(24f, 24f),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,

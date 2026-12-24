@@ -282,9 +282,9 @@ namespace GolemFactory.Nodes
             CustomMinimumSize = size,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            TextureFilter = ArtTexture.Filter,
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            Texture = GD.Load<Texture2D>("res://art/" + sprite + ".png"),
+            Texture = ArtTexture.Load("res://art/" + sprite + ".png"),
         };
 
         private void BuildCards()

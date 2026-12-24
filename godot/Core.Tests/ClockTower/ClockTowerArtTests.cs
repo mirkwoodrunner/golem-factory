@@ -35,8 +35,9 @@ namespace GolemFactory.Tests.EditMode
             Assert.AreEqual(expected, ClockTowerArt.Stage(completed));
 
         [Test]
-        public void EveryPicture_IsGenerated_AtTheSharedCanvasSize()
+        public void EveryPicture_IsAtTwiceTheSharedCanvasSize()
         {
+            const int scale = 2; // pre-rendered: two of its pixels to one of the world's
             string art = Path.Combine(Path.GetDirectoryName(AuthoredData.DataDirectory), "art");
             var names = new[] { ClockTowerArt.Site }
                 .Concat(Enumerable.Range(0, ClockTowerArt.FinalPicture + 1).Select(ClockTowerArt.Stage));
@@ -51,8 +52,8 @@ namespace GolemFactory.Tests.EditMode
                     stream.Read(header, 0, 24);
                     int width = (header[16] << 24) | (header[17] << 16) | (header[18] << 8) | header[19];
                     int height = (header[20] << 24) | (header[21] << 16) | (header[22] << 8) | header[23];
-                    Assert.AreEqual(ClockTowerArt.CanvasWidth, width, name);
-                    Assert.AreEqual(ClockTowerArt.CanvasHeight, height, name);
+                    Assert.AreEqual(ClockTowerArt.CanvasWidth * scale, width, name);
+                    Assert.AreEqual(ClockTowerArt.CanvasHeight * scale, height, name);
                 }
             }
         }

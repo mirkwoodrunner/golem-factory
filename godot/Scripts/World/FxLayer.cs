@@ -120,8 +120,8 @@ namespace GolemFactory.Nodes
             {
                 (string path, Color fallback) = Art[kind];
                 entry = ResourceLoader.Exists(path)
-                    ? (GD.Load<Texture2D>(path), Colors.White)
-                    : (ResourceLoader.Exists(Puff) ? GD.Load<Texture2D>(Puff) : null, fallback);
+                    ? (ArtTexture.Load(path), Colors.White)
+                    : (ResourceLoader.Exists(Puff) ? ArtTexture.Load(Puff) : null, fallback);
                 _textures[kind] = entry;
             }
             return entry;

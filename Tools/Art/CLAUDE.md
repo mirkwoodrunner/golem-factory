@@ -4,6 +4,19 @@ root unless they say otherwise. The project font rule stays in the root.
 
 # Art
 
+- **The world's sprites are pre-rendered from Blender models** (292, owner `blender` in the manifest; approved by the user
+  2026-12-24, `docs/art-pipeline-design.md` §9, decision 24). Models, scripts and how to work: `Tools/Art/blend/PROGRESS.md`.
+  To change one: edit its `build_*.py`, render it, pack it (`pack_prerendered.py`, or `pack_sheets.py` for the city's
+  sheets), then `python Tools/Art/blend/install.py`, the only step that writes them into `godot/art/`. Run
+  `generate_hud_art.py` after a building, and `generate_tower_glow_art.py` after the tower's last stage.
+- **They hold two pixels to one of the world's** (`scale: 2`). `ArtTexture.Load` halves them as it loads: load a world sprite
+  through it, never `GD.Load`, and ask it for `UsedRect`; `GetImage()` gives the file's own pixels. A new world sprite drawn
+  one to one goes in `ArtTexture.Single`. The `art` scenario holds both to the manifest.
+- **A generator saves through `art_paths.save_art`**, which leaves a pre-rendered file alone; `--out-root` still draws the old one.
+- **What is said below of ComfyUI, the 28 golem frames, the carts, the tower, S3's buildings and the Artificer's six steps is
+  how the sprites before these were made.** They are in git (`git show 6e89987:godot/art/<name>`). Their canvases, foot
+  rows and pivots still hold; their pictures don't. `golem_set.py verify` compares with those, so it no longer applies.
+
 - **The art lives in `godot/art/`**, including `UI/…`. The generators in `Tools/Art/` write
   here. Their root comes from `Tools/Art/art_paths.py`, and `--out-root <dir>` redirects any
   of them.
@@ -17,7 +30,7 @@ root unless they say otherwise. The project font rule stays in the root.
   `HAND_REPLACED` set and `art_paths.skip_hand_replaced`, so `--out-root` still renders the
   original for `verify_art.py` to report as hand-replaced. A name in `HAND_REPLACED` is also in
   `verify_art.py`'s `KNOWN_HAND_REPLACED` (art-pipeline-design.md §2, step 13).
-- Texture filtering is nearest-neighbour project-wide. Standing sprites are placed with
+- Texture filtering is nearest-neighbour in the UI, and `ArtTexture.Filter` in the world. Standing sprites are placed with
   `GridConversions.StandOnCell`, Unity's BottomCenter pivot. The six pipe tiles are
   centre-pivoted (they rotate in quarter turns). 9-slice UI uses `StyleBoxTexture` margins.
   Those are set where each sprite is drawn, in G5 and G7, not by an import pass.

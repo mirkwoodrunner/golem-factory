@@ -37,7 +37,7 @@ namespace GolemFactory.Nodes
             _world = WorldNode.Find(this);
             _lanterns = new TileBatch("Lanterns", GD.Load<Shader>(ShaderPath), 176f, OverTheRoof, capacity: 128);
             _lanterns.Node.LightMask = 0;
-            var picture = GD.Load<Texture2D>("res://art/" + Picture + ".png");
+            var picture = ArtTexture.Load("res://art/" + Picture + ".png");
             _lanterns.Material.SetShaderParameter("picture", picture);
             _lanterns.Material.SetShaderParameter("picture_px", picture.GetSize());
             _lanterns.Node.Visible = false;

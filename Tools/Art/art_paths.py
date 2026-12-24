@@ -12,6 +12,7 @@ scratch folder, which is how Tools/Art/verify_art.py proves a regeneration repro
 committed art without touching it. Subfolders (UI/Workbench, UI/TechTree) are kept beneath
 whichever root is used.
 """
+import json
 import os
 import sys
 
@@ -41,6 +42,29 @@ def writes_into_godot_art(folder: str) -> bool:
     root = os.path.normcase(os.path.abspath(DEFAULT_ROOT))
     here = os.path.normcase(os.path.abspath(folder))
     return here == root or here.startswith(root + os.sep)
+
+
+def prerendered() -> set:
+    """The sprites that are 3D models' renders (Tools/Art/blend/): owner `blender` in the manifest."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "art_manifest.json"), encoding="utf-8") as f:
+        return {rel for rel, entry in json.load(f).items() if entry.get("owner") == "blender"}
+
+
+def scale_of(rel: str) -> int:
+    """How many of a committed sprite's pixels are one of the world's: 2 for a pre-rendered one."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "art_manifest.json"), encoding="utf-8") as f:
+        return json.load(f).get(rel, {}).get("scale", 1)
+
+
+def save_art(image, path: str) -> bool:
+    """Saves a generated sprite, unless godot/art/ holds a pre-rendered one of that name: --out-root still
+    writes the original, which verify_art.py reports. Returns whether it was written."""
+    folder, name = os.path.split(path)
+    if writes_into_godot_art(folder) and os.path.relpath(path, DEFAULT_ROOT).replace(os.sep, "/") in prerendered():
+        print("skipped %s: godot/art/ holds the pre-rendered one" % name)
+        return False
+    image.save(path)
+    return True
 
 
 def skip_hand_replaced(name: str, hand_replaced, folder: str) -> bool:

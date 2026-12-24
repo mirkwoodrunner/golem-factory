@@ -21,6 +21,8 @@ import tempfile
 
 from PIL import Image
 
+from art_paths import prerendered
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 COMMITTED = os.path.join(REPO, "godot", "art")
@@ -48,19 +50,9 @@ GENERATORS = [
 # Sprites whose committed version was drawn by hand over the generated placeholder, so the
 # generator's output is expected to differ. Filled from this script's first run against the
 # art Unity shipped; a file that drifts and is NOT listed here fails the check.
-KNOWN_HAND_REPLACED = {
-    # The Clock Tower's 192x640 redraw (ComfyUI, composited by hand) replaced
-    # generate_clock_tower_art.py's 192x448 pictures; see that script's docstring.
-    "clock_tower_site.png", "clock_tower_stage0.png", "clock_tower_stage1.png",
-    "clock_tower_stage2.png", "clock_tower_stage3.png", "clock_tower_stage4.png",
-    # The five market carts: a ComfyUI redraw softened to the props' look, which replaced
-    # generate_topdown_environment.py's stalls; that script skips them (HAND_REPLACED).
-    "stall_scrap.png", "stall_coal.png", "stall_copper_ore.png", "stall_zinc_ore.png",
-    "stall_aether.png",
-    # S3's four buildings: ComfyUI redraws (env_set.py, public/images/S3/set.json) of
-    # generate_building_art.py's, which skips them (HAND_REPLACED).
-    "depot.png", "golem_construction_station.png", "pneumatic_post.png", "freight_mast.png",
-}
+# None since the 3D models (Tools/Art/blend/) replaced the tower, the carts and S3's buildings: a
+# pre-rendered sprite is the manifest's owner `blender`, and is reported apart, not failed.
+KNOWN_HAND_REPLACED = set()
 
 
 def same_pixels(a: str, b: str) -> bool:
@@ -81,6 +73,7 @@ def main() -> int:
             return 1
 
     generated, identical, pixel_same, drifted, hand, missing = set(), [], [], [], [], []
+    rendered, from_models = prerendered(), []
     for root, _, files in os.walk(scratch):
         for name in files:
             if not name.endswith(".png"):
@@ -90,6 +83,8 @@ def main() -> int:
             ours = os.path.join(COMMITTED, rel)
             if not os.path.exists(ours):
                 missing.append(rel)
+            elif rel in rendered:
+                from_models.append(rel)
             elif open(ours, "rb").read() == open(os.path.join(root, name), "rb").read():
                 identical.append(rel)
             elif same_pixels(ours, os.path.join(root, name)):
@@ -107,7 +102,7 @@ def main() -> int:
     not_generated = sorted(committed - generated)
 
     print(f"generated {len(generated)}: {len(identical)} byte-identical, "
-          f"{len(pixel_same)} pixel-identical, {len(hand)} hand-replaced (expected), "
+          f"{len(pixel_same)} pixel-identical, {len(hand)} hand-replaced and {len(from_models)} pre-rendered (expected), "
           f"{len(drifted)} DRIFTED, {len(missing)} not committed")
     for label, items in (("DRIFTED", drifted), ("not committed", missing), ("hand-replaced", hand)):
         for rel in sorted(items):

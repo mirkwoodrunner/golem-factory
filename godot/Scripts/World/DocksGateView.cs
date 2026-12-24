@@ -45,7 +45,7 @@ namespace GolemFactory.Nodes
                 return;
             }
             _open = open;
-            _sprite.Texture = GD.Load<Texture2D>("res://art/" + Shown + ".png");
+            _sprite.Texture = ArtTexture.Load("res://art/" + Shown + ".png");
             SpritePivots.Apply(_sprite, Shown);
         }
     }
