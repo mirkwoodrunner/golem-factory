@@ -56,13 +56,12 @@ namespace GolemFactory.Nodes
                 _pool = new Sprite2D
                 {
                     Name = "LanternSpill", Texture = LightTexture.Banded(), Material = _added, LightMask = 0,
-                    TextureFilter = TextureFilterEnum.Nearest,
                     ZIndex = -1, // on the ground, under whoever walks there
                     Position = new Vector2(LanternColumn + 12f, 0f),
                     Scale = new Vector2(1f, 0.6f) * LightTexture.ScaleFor(World.LightingRules.LanternRadiusCells),
                 };
                 AddChild(_pool);
-                _lantern = new Sprite2D { Name = "Lantern", TextureFilter = TextureFilterEnum.Nearest };
+                _lantern = new Sprite2D { Name = "Lantern" };
                 AddChild(_lantern);
             }
             if (_lantern == null)
@@ -75,7 +74,7 @@ namespace GolemFactory.Nodes
             string name = !hangs ? null : Sky.LampsLit ? SupplyArt.LanternSprite : SupplyArt.UnlitLanternSprite;
             if (name != LanternShown && name != null)
             {
-                _lantern.Texture = GD.Load<Texture2D>("res://art/" + name + ".png");
+                _lantern.Texture = ArtTexture.Load("res://art/" + name + ".png");
                 SpritePivots.Apply(_lantern, name); // on a cart's canvas
             }
             LanternShown = name;
@@ -105,7 +104,7 @@ namespace GolemFactory.Nodes
             }
             Shown = name;
             ShowLantern();
-            _sprite.Texture = GD.Load<Texture2D>("res://art/" + name + ".png");
+            _sprite.Texture = ArtTexture.Load("res://art/" + name + ".png");
             SpritePivots.Apply(_sprite, name); // every cart shares the spot's 96x120 canvas and pivot
         }
     }

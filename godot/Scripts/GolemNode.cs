@@ -287,7 +287,7 @@ namespace GolemFactory.Nodes
             AddChild(_body);
             ApplyFrame(carried: false);
 
-            _arrow = new Sprite2D { Texture = GD.Load<Texture2D>("res://art/facing_arrow.png"), Modulate = ArrowTint, ZIndex = 1 };
+            _arrow = new Sprite2D { Texture = ArtTexture.Load("res://art/facing_arrow.png"), Modulate = ArrowTint, ZIndex = 1 };
             AddChild(_arrow);
 
             // The routing tiles live on the floor, not on the golem: top-level, so they stay on
@@ -303,7 +303,7 @@ namespace GolemFactory.Nodes
             // The landing outline while carried: the build ghost's tile and colours (red where
             // [G] would refuse), with the facing arrow on it as the build cursor draws one.
             _dropTile = MakeTile(Colors.White);
-            _dropArrow = new Sprite2D { Texture = GD.Load<Texture2D>("res://art/facing_arrow.png") };
+            _dropArrow = new Sprite2D { Texture = ArtTexture.Load("res://art/facing_arrow.png") };
             _dropTile.AddChild(_dropArrow);
 
             _badgeLayer = SharedBadgeLayer();
@@ -356,7 +356,7 @@ namespace GolemFactory.Nodes
             tile.Modulate = Colors.White;
             var arrow = new Sprite2D
             {
-                Texture = GD.Load<Texture2D>("res://art/facing_arrow.png"),
+                Texture = ArtTexture.Load("res://art/facing_arrow.png"),
                 Modulate = TileArrowTint,
                 Scale = Vector2.One * 0.6f,
             };
@@ -381,7 +381,7 @@ namespace GolemFactory.Nodes
         {
             var tile = new Sprite2D
             {
-                Texture = GD.Load<Texture2D>("res://art/build_ghost_tile.png"),
+                Texture = ArtTexture.Load("res://art/build_ghost_tile.png"),
                 Modulate = tint,
                 TopLevel = true,
                 ZIndex = -1,
@@ -440,7 +440,7 @@ namespace GolemFactory.Nodes
         {
             if (!BodyTextures.TryGetValue(sprite, out Texture2D texture))
             {
-                texture = GD.Load<Texture2D>("res://art/" + sprite);
+                texture = ArtTexture.Load("res://art/" + sprite);
                 BodyTextures[sprite] = texture;
             }
             return texture;
@@ -697,7 +697,7 @@ namespace GolemFactory.Nodes
                     {
                         continue;
                     }
-                    _puffs[i] = new Sprite2D { Texture = GD.Load<Texture2D>(PuffSprite), ShowBehindParent = false, ZIndex = 0 };
+                    _puffs[i] = new Sprite2D { Texture = ArtTexture.Load(PuffSprite), ShowBehindParent = false, ZIndex = 0 };
                     AddChild(_puffs[i]);
                 }
 

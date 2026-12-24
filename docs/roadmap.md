@@ -22,6 +22,8 @@ program runs Always On. The golem cap is a fixed 112. Contracts and golem orders
   template). Try the playtest script with no mouse or keyboard (D6's exit). Run
   `export-linux.ps1 -DeckHost steamdeck -RunPerf` for D8's numbers. The machine-side work through D8
   is done (`steam-deck-design.md` §7).
+- **The pre-rendered art** (2026-12-24, `art-pipeline-design.md` §9, decision 24): the world's sprites made as 3D models in
+  Blender, at twice the size. In the game, and not yet played by hand.
 - **The HUD** (`hud-design.md`, approved 2026-12-15): instruments in place of text panels. The user took
   every recommendation (its §8). All five steps of its §7 are built: the font and the plates; the city's
   column (the tower's card, the contract, the golem order, the guide); the tool rack (pictures, dimming,

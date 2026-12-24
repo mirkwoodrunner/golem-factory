@@ -83,7 +83,7 @@ namespace GolemFactory.Nodes
 
         public override void _Ready()
         {
-            _tile = GD.Load<Texture2D>("res://art/build_ghost_tile.png");
+            _tile = ArtTexture.Load("res://art/build_ghost_tile.png");
             AddChild(_floor);
             AddChild(_standing);
             AddChild(_box);

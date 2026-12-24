@@ -573,7 +573,7 @@ namespace GolemFactory.Nodes
 
             string sprite = _session.DraftChassis?.chassisSprite;
             _portrait.Texture = string.IsNullOrEmpty(sprite) ? null
-                : GD.Load<Texture2D>("res://art/" + (sprite.EndsWith(".png") ? sprite : sprite + ".png"));
+                : ArtTexture.Load("res://art/" + (sprite.EndsWith(".png") ? sprite : sprite + ".png"));
             _chassisName.Text = _session.ChassisNameLine;
             bool named = _session.TargetGolem != null;
             _nameField.Visible = _die.Visible = named;
@@ -761,7 +761,7 @@ namespace GolemFactory.Nodes
             viewport.AddChild(pane);
             _portrait = Ugui.Place(new TextureRect
             {
-                Name = "ChassisPortrait", ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                Name = "ChassisPortrait", TextureFilter = ArtTexture.Filter, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = Control.MouseFilterEnum.Ignore,
             }, 0.1f, 0.33f, 0.9f, 0.95f);
             pane.AddChild(_portrait);

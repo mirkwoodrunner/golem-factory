@@ -78,8 +78,8 @@ namespace GolemFactory.Nodes
             ZIndex = Z;
             LightMask = 0;
             Visible = false;
-            _sheet = GD.Load<Texture2D>(SheetPath);
-            _glowSheet = GD.Load<Texture2D>(GlowPath);
+            _sheet = ArtTexture.Load(SheetPath);
+            _glowSheet = ArtTexture.Load(GlowPath);
             _glow.Draw += () => DrawBays(_glow, _glowSheet);
             AddChild(_glow);
             _stacks.Draw += () =>

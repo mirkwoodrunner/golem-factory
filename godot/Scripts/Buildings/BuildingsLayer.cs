@@ -402,7 +402,7 @@ namespace GolemFactory.Nodes
                 return;
             }
             SpriteName = name;
-            _sprite.Texture = GD.Load<Texture2D>("res://art/" + name + ".png");
+            _sprite.Texture = ArtTexture.Load("res://art/" + name + ".png");
             _sprite.Centered = false;
             _sprite.Offset = new Vector2(-ClockTowerArt.CanvasWidth / 2f, -ClockTowerArt.CanvasHeight);
             // Only the finished tower has a clock, so its hands and its light come with that picture.
@@ -440,7 +440,7 @@ namespace GolemFactory.Nodes
                 return;
             }
             SpriteName = name;
-            _sprite.Texture = GD.Load<Texture2D>("res://art/" + name + ".png");
+            _sprite.Texture = ArtTexture.Load("res://art/" + name + ".png");
             if (centred)
             {
                 _sprite.Centered = true;
@@ -738,8 +738,8 @@ namespace GolemFactory.Nodes
                 return cached;
             }
             Texture2D texture = _entry != null && _entry.ShapeSprites.TryGetValue("item:" + itemType, out string name)
-                ? GD.Load<Texture2D>("res://art/" + name + ".png")
-                : _fallbackItem ??= GD.Load<Texture2D>("res://art/" + Shape("fallbackItem", "ghost_placeholder") + ".png");
+                ? ArtTexture.Load("res://art/" + name + ".png")
+                : _fallbackItem ??= ArtTexture.Load("res://art/" + Shape("fallbackItem", "ghost_placeholder") + ".png");
             _itemTextures[itemType ?? ""] = texture;
             return texture;
         }

@@ -42,8 +42,8 @@ namespace GolemFactory.Nodes
             var canvas = new Vector2(-ClockTowerArt.CanvasWidth / 2f, -ClockTowerArt.CanvasHeight);
             _glow = new Sprite2D
             {
-                Name = "Glow", Centered = false, Offset = canvas, TextureFilter = TextureFilterEnum.Nearest,
-                Texture = GD.Load<Texture2D>(GlowSprite), LightMask = 0,
+                Name = "Glow", Centered = false, Offset = canvas,
+                Texture = ArtTexture.Load(GlowSprite), LightMask = 0,
             };
             AddChild(_glow);
             ColorRect hands = ShaderRect.Hands("Hands", HandsSize, 16f, 10f, 3f, 3f, out _hands);

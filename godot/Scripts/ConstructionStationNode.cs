@@ -28,7 +28,7 @@ namespace GolemFactory.Nodes
             }
 
             Position = GridConversions.CellToWorld(new Vector2I(Station.Cell.x, Station.Cell.y));
-            var sprite = new Sprite2D { Texture = GD.Load<Texture2D>("res://art/golem_construction_station.png") };
+            var sprite = new Sprite2D { Texture = ArtTexture.Load("res://art/golem_construction_station.png") };
             GridConversions.StandOnCell(sprite);
             AddChild(sprite);
         }

@@ -22,7 +22,7 @@ import os
 
 from PIL import Image, ImageDraw
 
-from art_paths import art_dir
+from art_paths import art_dir, save_art
 from generate_city_art import (CELL, CLAY, CLOTH, COURSE, DARK_PANE, EARTH, GLOW, GLOW_HOT, GLOW_LOW, INK, INK_SOFT,
                                IRON, PANE_GLINT, ROOFS, WALL, WALLS, WOOD, _courses, _hash, _ramp)
 
@@ -850,5 +850,5 @@ PICTURES = {"city_places.png": make_places, "city_civic.png": make_civic}
 if __name__ == "__main__":
     os.makedirs(OUT_DIR, exist_ok=True)
     for name, make in PICTURES.items():
-        make().save(os.path.join(OUT_DIR, name))
-        print("wrote", name)
+        if save_art(make(), os.path.join(OUT_DIR, name)):
+            print("wrote", name)

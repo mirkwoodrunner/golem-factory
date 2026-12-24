@@ -22,6 +22,8 @@ __pycache__/
 
 # Art pipeline working files (docs/art-pipeline-design.md): images stay local, the JSON inputs are kept
 public/images/**/*.png
+# Renders of Tools/Art/blend, made again from the models there
+public/images/blender/
 public/images/**/*.wav
 public/images/**/drafts/
 public/images/S1/brass_presser/v1/

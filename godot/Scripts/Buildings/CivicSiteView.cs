@@ -39,7 +39,6 @@ namespace GolemFactory.Nodes
             {
                 Centered = false,
                 Offset = new Vector2(-CanvasWidth / 2f, -FootRow),
-                TextureFilter = TextureFilterEnum.Nearest,
             };
             AddChild(_sprite);
             _built = _civic?.StagesBuilt ?? 0;
@@ -54,7 +53,7 @@ namespace GolemFactory.Nodes
             if (_open != open)
             {
                 _open = open;
-                _sprite.Texture = GD.Load<Texture2D>(SpritePath);
+                _sprite.Texture = ArtTexture.Load(SpritePath);
             }
             int built = _civic?.StagesBuilt ?? 0;
             if (built > _built && _fx != null)

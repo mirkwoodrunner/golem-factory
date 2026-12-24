@@ -135,9 +135,8 @@ namespace GolemFactory.Nodes
             return new NinePatchRect
             {
                 Name = "Plot",
-                Texture = GD.Load<Texture2D>(PlotArt),
+                Texture = ArtTexture.Load(PlotArt),
                 PatchMarginLeft = PlotCorner, PatchMarginRight = PlotCorner, PatchMarginTop = PlotCorner, PatchMarginBottom = PlotCorner,
-                TextureFilter = TextureFilterEnum.Nearest,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 ZIndex = -1, // chalk on the ground
                 Position = GridConversions.CellToWorld(site.Cell) - new Vector2(side, side) / 2f,
@@ -149,7 +148,7 @@ namespace GolemFactory.Nodes
         private sealed partial class PieceView : Node2D
         {
             private readonly SandboxWorld _world;
-            private readonly Sprite2D _sprite = new Sprite2D { TextureFilter = TextureFilterEnum.Nearest };
+            private readonly Sprite2D _sprite = new Sprite2D();
             private readonly PointLight2D _light;
             private DressingPiece _piece;
             private bool _lit;
@@ -209,7 +208,7 @@ namespace GolemFactory.Nodes
                     return;
                 }
                 Art = art;
-                _sprite.Texture = GD.Load<Texture2D>("res://art/" + art + ".png");
+                _sprite.Texture = ArtTexture.Load("res://art/" + art + ".png");
                 GridConversions.StandOnCell(_sprite);
             }
 

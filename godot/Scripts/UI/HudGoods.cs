@@ -106,7 +106,7 @@ namespace GolemFactory.Nodes
 
         private void AddCell()
         {
-            var icon = new TextureRect { Name = "Icon" + _cells.Count, MouseFilter = MouseFilterEnum.Ignore };
+            var icon = new TextureRect { Name = "Icon" + _cells.Count, TextureFilter = ArtTexture.Filter, MouseFilter = MouseFilterEnum.Ignore };
             Label name = Ugui.Text("Name" + _cells.Count, "", HudStyle.SentenceSize, NameInk);
             Label count = HudStyle.Title("Count" + _cells.Count, "", CountInk);
             AddChild(icon);

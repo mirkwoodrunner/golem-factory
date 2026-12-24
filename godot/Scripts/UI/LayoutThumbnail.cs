@@ -44,7 +44,7 @@ namespace GolemFactory.Nodes
                 Scale = Vector2.One * scale,
                 // Cell 0,0 is the south-west one, and a node's y points south.
                 Position = new Vector2((size.X - (layout.Size.x - 1) * tile) / 2f, (size.Y + (layout.Size.y + Headroom - 1) * tile) / 2f).Round(),
-                TextureFilter = TextureFilterEnum.Linear,
+                TextureFilter = ArtTexture.Filter,
             });
         }
 

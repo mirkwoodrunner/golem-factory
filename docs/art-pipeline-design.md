@@ -1302,3 +1302,11 @@ Each records the decision and, where it differs, what this document first recomm
     was already script-drawn in the HUD's palette; only the locked plaque's bar, which struck
     through the text, was dropped (`generate_tech_tree_art.py`). The overlays stay as they
     are. *First recommended:* exactly this.
+24. **The world's sprites pre-rendered from 3D models** (the user, 2026-12-24), as Donkey Kong Country's
+    were: 292 of them, golems, the Artificer, buildings, carts, goods, ground and city, modelled in
+    Blender and rendered at twice the size, the standing ones in one dark outline. The user chose the
+    Artificer's eyes (size B) and tilt (4°), and asked for the higher resolution and for a fire that
+    isn't flat. Offered the sets in the game, the answer was to merge and publish them. The models,
+    their scripts and the install step are in `Tools/Art/blend/` (`PROGRESS.md`). This replaces the
+    world's pictures of the decisions above, not the UI's. Their checks differ where the medium does:
+    `check_art.py`'s `PRERENDERED_*` limits.

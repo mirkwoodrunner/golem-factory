@@ -85,17 +85,23 @@ def opaque_pixels(image, threshold=OPAQUE):
     return [(x, y, px[x, y]) for y in range(h) for x in range(w) if px[x, y][3] >= threshold]
 
 
+def opaque_colours(image, threshold=OPAQUE):
+    """(count, rgba) of each colour with alpha >= threshold."""
+    return [(n, c) for n, c in image.getcolors(image.width * image.height) if c[3] >= threshold]
+
+
 def mean_lab(image, tint=(1.0, 1.0, 1.0), threshold=OPAQUE):
     """The mean OKLab colour of the opaque pixels, each multiplied by an RGB tint first."""
-    pixels = opaque_pixels(image, threshold)
-    if not pixels:
+    colours = opaque_colours(image, threshold)
+    if not colours:
         return (0.0, 0.0, 0.0)
     total = [0.0, 0.0, 0.0]
-    for _, _, rgba in pixels:
+    for n, rgba in colours:
         lab = oklab(tuple(min(255.0, c * t) for c, t in zip(rgba[:3], tint)))
         for i in range(3):
-            total[i] += lab[i]
-    return tuple(t / len(pixels) for t in total)
+            total[i] += n * lab[i]
+    pixels = sum(n for n, _ in colours)
+    return tuple(t / pixels for t in total)
 
 
 def foot_mask(image, threshold=OPAQUE):

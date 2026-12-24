@@ -341,6 +341,7 @@ namespace GolemFactory.Nodes
             var portrait = new TextureRect
             {
                 CustomMinimumSize = new Vector2(PortraitSize, PortraitSize),
+                TextureFilter = ArtTexture.Filter,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
@@ -352,7 +353,7 @@ namespace GolemFactory.Nodes
             string path = "res://art/" + (sprite.EndsWith(".png") ? sprite : sprite + ".png");
             if (sprite.Length > 0 && ResourceLoader.Exists(path))
             {
-                portrait.Texture = GD.Load<Texture2D>(path);
+                portrait.Texture = ArtTexture.Load(path);
             }
             line.AddChild(portrait);
 
@@ -478,7 +479,7 @@ namespace GolemFactory.Nodes
         private static StyleBoxTexture NineSlice(string path, int margin) =>
             new StyleBoxTexture
             {
-                Texture = GD.Load<Texture2D>(path),
+                Texture = ArtTexture.Load(path),
                 TextureMarginLeft = margin,
                 TextureMarginRight = margin,
                 TextureMarginTop = margin,

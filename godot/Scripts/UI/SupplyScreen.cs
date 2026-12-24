@@ -109,7 +109,7 @@ namespace GolemFactory.Nodes
             SupplyPanel panel = _world.SupplyPanel;
             _title.Text = panel.Title(Spot);
             _holding.Text = panel.Status(Spot);
-            _cart.Texture = GD.Load<Texture2D>("res://art/" + SupplyArt.SpriteFor(Spot) + ".png");
+            _cart.Texture = ArtTexture.Load("res://art/" + SupplyArt.SpriteFor(Spot) + ".png");
             IReadOnlyList<SupplyRow> rows = panel.Rows(Spot);
             string signature = Signature(rows);
             if (signature == _signature)
@@ -196,6 +196,7 @@ namespace GolemFactory.Nodes
             var icon = new TextureRect
             {
                 Name = "Icon",
+                TextureFilter = ArtTexture.Filter,
                 CustomMinimumSize = new Vector2(28f, 28f),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
@@ -247,7 +248,7 @@ namespace GolemFactory.Nodes
                 Name = "Cart",
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                TextureFilter = ArtTexture.Filter,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             }, 0f, 1f, 0f, 1f, 16f, -10f, 64f, 80f, 0f, 1f);
             _panel.AddChild(_cart);

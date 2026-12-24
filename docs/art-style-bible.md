@@ -28,12 +28,16 @@ An art pass must not break any of these. Each names what catches a violation tod
    (`1f / 56f`). Transparent rows under the feet make a sprite float
    (`Tools/Art/trim_character_alpha.py` exists because five golems did). Caught by: the `world`
    scenario ("standing sprites sort at their feet") and `check_art.py`'s foot-row check.
-2. **PPU 64.** One cell is 64 × 64 art pixels (`GridConversions.CellPixels`). Every world sprite
-   is drawn at scale 1, so one art pixel is one world pixel. There is no second resolution: no
-   sprite is authored at 2× and scaled down in the engine.
-3. **Nearest-neighbour everywhere.** `project.godot` sets
-   `textures/canvas_textures/default_texture_filter=0`. No import sets its own filter, and no
-   art relies on smoothing. A soft edge is drawn, in pixels, or not at all.
+2. **PPU 64, from pictures of 128.** One cell is 64 × 64 world pixels (`GridConversions.CellPixels`).
+   Since 2026-12-24 the world's sprites are pre-rendered in Blender at two pixels to one of the
+   world's (`art-pipeline-design.md` §9, decision 24). `ArtTexture.Load` gives each its half size, so
+   every pivot, region and position in the code stays in world pixels: a world sprite is loaded
+   through it, never with `GD.Load`. The few still drawn one to one are its `Single` list, which the
+   `art` scenario holds to the manifest's `scale`. Sizes and rows below are in world pixels.
+3. **The world is smoothed, the UI is not.** The scene root has `ArtTexture.Filter` (linear with
+   mipmaps), because the usual zoom shows a pre-rendered sprite at about a quarter of its pixels. A
+   UI control that shows a world sprite sets it too. Everything else keeps `project.godot`'s nearest,
+   `textures/canvas_textures/default_texture_filter=0`.
 4. **Canvas sizes and pivots that code reads stay fixed** unless the same change edits the code
    and its test. The list is §6 and the manifest (`Tools/Art/art_manifest.json`,
    `art-pipeline-design.md` §5.1). The ones most likely to be broken by accident:
@@ -67,7 +71,8 @@ An art pass must not break any of these. Each names what catches a violation tod
    steam", grey means "waiting, fine" (`docs/onboarding-feedback-design.md` §3). No sprite uses
    a large area of saturated red or of steel blue as its own colour (§5.3), so a tint or badge is
    never mistaken for paint, or paint for a fault.
-9. **Every replaced sprite is accounted for.** A hand-replaced file is in its generator's
+9. **Every replaced sprite is accounted for.** A pre-rendered file has owner `blender` in the
+   manifest, and `art_paths.save_art` keeps the generators off it. A hand-replaced file is in its generator's
    `HAND_REPLACED` (or the generator refuses to write it, as the tower's does), in
    `verify_art.py`'s `KNOWN_HAND_REPLACED`, in the manifest with owner `hand-replaced`, and in
    `CLAUDE.md`'s art section. Caught by: `verify_art.py` (a drifted file not in the list fails)
@@ -77,8 +82,8 @@ An art pass must not break any of these. Each names what catches a violation tod
     user wants replaced moves to `hand-replaced`; it never stays "generated" with different
     pixels.
 11. **The route the user chose, and only that route, ships.** Shipped art is made through
-    ComfyUI with tool-only cleanup (roadmap decision 3, narrowed by decision 4 here), or by a
-    generator in `Tools/Art/`. The user's hand touches only a frame the user marked on a review
+    ComfyUI with tool-only cleanup (roadmap decision 3, narrowed by decision 4 here), by a
+    generator in `Tools/Art/`, or pre-rendered from a Blender model (decision 24). The user's hand touches only a frame the user marked on a review
     sheet. **The Steampunk UI pack was replaced** in S6 (decisions 9 and 22): its files are
     gone, and nothing is taken from it. Throwaway mockups go to `public/images/`,
     never `godot/art/` (`CLAUDE.md`, "AI image generation"). The chassis and the Artificer came

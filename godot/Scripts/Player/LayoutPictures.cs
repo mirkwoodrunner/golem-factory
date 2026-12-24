@@ -18,7 +18,7 @@ namespace GolemFactory.Nodes
     {
         private readonly Dictionary<string, (Texture2D texture, Vector2 offset)> _pictures = new Dictionary<string, (Texture2D, Vector2)>();
         private readonly Dictionary<string, PlaceableEntry> _entries;
-        private readonly Texture2D _arrow = GD.Load<Texture2D>("res://art/facing_arrow.png");
+        private readonly Texture2D _arrow = ArtTexture.Load("res://art/facing_arrow.png");
 
         public LayoutPictures(SandboxWorld world) => _entries = world.AllPlaceables.ToDictionary(p => p.Key);
 
